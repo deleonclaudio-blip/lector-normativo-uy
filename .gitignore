@@ -1,2 +1,5 @@
 replica/screens/
 replica/reviews.csv
+data/
+node_modules/
+.next/

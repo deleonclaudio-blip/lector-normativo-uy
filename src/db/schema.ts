@@ -1,0 +1,195 @@
+// Fuente de verdad del esquema. Las migraciones se generan con drizzle-kit;
+// replica/schema.sql se regenera desde acá y no se edita a mano.
+// La búsqueda de texto completo (FTS5) no la modela Drizzle: está en src/db/fts.sql.
+import { sql } from "drizzle-orm";
+import {
+  sqliteTable,
+  text,
+  integer,
+  index,
+  uniqueIndex,
+  check,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+// Tiempos en UTC, como milisegundos desde epoch. updated_at lo fija Drizzle en cada update.
+const timestamps = {
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
+};
+
+// Un solo usuario: no hay columna de dueño ni cuentas. Si algún día hay alumnos, se agrega user_id acá.
+
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    number: text("number"), // "19293", "266/2017"; texto porque hay formatos mixtos
+    year: integer("year"),
+    title: text("title").notNull(),
+    shortTitle: text("short_title"), // "CPP", "CP"
+    source: text("source").notNull(), // impo | bjn | manual
+    sourceUrl: text("source_url"),
+    sourceLegend: text("source_legend"), // "Documento Actualizado", tal cual lo informa IMPO
+    promulgatedAt: text("promulgated_at"), // fecha civil ISO (AAAA-MM-DD): no es un instante
+    publishedAt: text("published_at"),
+    fetchedAt: integer("fetched_at", { mode: "timestamp_ms" }), // fecha de corte que ve el usuario (FT26)
+    ...timestamps,
+  },
+  (t) => [
+    check(
+      "documents_kind",
+      sql`${t.kind} in ('constitucion','codigo','texto_ordenado','ley','decreto_ley','decreto','resolucion','acordada_scj','sentencia','otro')`,
+    ),
+    check("documents_source", sql`${t.source} in ('impo','bjn','manual')`),
+    uniqueIndex("documents_kind_number_year").on(t.kind, t.number, t.year),
+    index("documents_kind_year").on(t.kind, t.year),
+  ],
+);
+
+export const sections = sqliteTable(
+  "sections",
+  {
+    id: id(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    parentId: text("parent_id").references((): AnySQLiteColumn => sections.id, {
+      onDelete: "cascade",
+    }),
+    level: text("level").notNull(),
+    number: text("number"), // "266", "266 bis", "I"
+    heading: text("heading"), // epígrafe: "(Debido proceso legal)" o "TÍTULO I - ..."
+    text: text("text"),
+    sourceNotes: text("source_notes"), // notas de IMPO, mostradas como de IMPO, nunca como propias
+    position: integer("position").notNull(), // orden de lectura dentro del documento
+    // Una reimportación nunca borra un artículo: si desaparece de la fuente queda marcado.
+    // Así no se pierden notas, favoritos ni enlaces del usuario.
+    sourceState: text("source_state").notNull().default("present"),
+    ...timestamps,
+  },
+  (t) => [
+    check(
+      "sections_level",
+      sql`${t.level} in ('libro','parte','titulo','capitulo','seccion','articulo','disposicion')`,
+    ),
+    check("sections_source_state", sql`${t.sourceState} in ('present','missing_in_source')`),
+    uniqueIndex("sections_document_position").on(t.documentId, t.position),
+    index("sections_document_number").on(t.documentId, t.number),
+    index("sections_parent").on(t.parentId),
+  ],
+);
+
+export const judgments = sqliteTable(
+  "judgments",
+  {
+    documentId: text("document_id")
+      .primaryKey()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    court: text("court").notNull(), // SCJ, TAP 1º, JLP 3º...
+    judgmentNumber: text("judgment_number"),
+    decidedAt: text("decided_at"), // fecha civil ISO
+    matter: text("matter"),
+    iue: text("iue"),
+    judges: text("judges"),
+    ...timestamps,
+  },
+  (t) => [index("judgments_court_decided").on(t.court, t.decidedAt)],
+);
+
+// Lo que da valor al proyecto: las notas propias. restrict: no se borra un artículo o documento con notas.
+export const notes = sqliteTable(
+  "notes",
+  {
+    id: id(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "restrict" }),
+    sectionId: text("section_id").references(() => sections.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull().default("nota"),
+    body: text("body").notNull(), // Markdown
+    ...timestamps,
+  },
+  (t) => [
+    check("notes_kind", sql`${t.kind} in ('nota','docencia','revisar')`),
+    index("notes_document_section").on(t.documentId, t.sectionId),
+    index("notes_kind_updated").on(t.kind, t.updatedAt),
+  ],
+);
+
+export const links = sqliteTable(
+  "links",
+  {
+    id: id(),
+    fromDocumentId: text("from_document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    fromSectionId: text("from_section_id").references(() => sections.id, { onDelete: "restrict" }),
+    toDocumentId: text("to_document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    toSectionId: text("to_section_id").references(() => sections.id, { onDelete: "restrict" }),
+    relation: text("relation").notNull(),
+    origin: text("origin").notNull(), // de dónde salió el vínculo
+    comment: text("comment"),
+    ...timestamps,
+  },
+  (t) => [
+    check(
+      "links_relation",
+      sql`${t.relation} in ('cita','modifica','deroga','reglamenta','interpreta','aplica','instancia_anterior','instancia_posterior')`,
+    ),
+    check("links_origin", sql`${t.origin} in ('impo_nota','detectado','manual')`),
+    uniqueIndex("links_unique").on(t.fromSectionId, t.toSectionId, t.relation),
+    index("links_from").on(t.fromDocumentId, t.fromSectionId),
+    index("links_to").on(t.toDocumentId, t.toSectionId),
+  ],
+);
+
+export const favorites = sqliteTable(
+  "favorites",
+  {
+    id: id(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    sectionId: text("section_id").references(() => sections.id, { onDelete: "restrict" }),
+    label: text("label"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("favorites_unique").on(t.documentId, t.sectionId),
+    index("favorites_created").on(t.createdAt),
+  ],
+);
+
+// Registro de cada importación: da la fecha de corte y permite ver qué cambió.
+export const importRuns = sqliteTable(
+  "import_runs",
+  {
+    id: id(),
+    documentId: text("document_id").references(() => documents.id, { onDelete: "cascade" }),
+    sourceUrl: text("source_url").notNull(),
+    status: text("status").notNull(),
+    sectionsAdded: integer("sections_added").notNull().default(0),
+    sectionsChanged: integer("sections_changed").notNull().default(0),
+    sectionsMissing: integer("sections_missing").notNull().default(0),
+    error: text("error"),
+    ...timestamps,
+  },
+  (t) => [
+    check("import_runs_status", sql`${t.status} in ('ok','failed')`),
+    index("import_runs_document_created").on(t.documentId, t.createdAt),
+  ],
+);
