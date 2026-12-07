@@ -1,0 +1,32 @@
+import { asc, desc, eq } from "drizzle-orm";
+import type { DB } from "@/db/client";
+import { documents, sections } from "@/db/schema";
+
+export function listDocuments(db: DB) {
+  return db
+    .select({
+      id: documents.id,
+      title: documents.title,
+      shortTitle: documents.shortTitle,
+      number: documents.number,
+      year: documents.year,
+      fetchedAt: documents.fetchedAt,
+    })
+    .from(documents)
+    .orderBy(desc(documents.fetchedAt))
+    .all();
+}
+
+export function getDocument(db: DB, id: string) {
+  const doc = db.select().from(documents).where(eq(documents.id, id)).get();
+  if (!doc) return null;
+  const parts = db
+    .select()
+    .from(sections)
+    .where(eq(sections.documentId, id))
+    .orderBy(asc(sections.position))
+    .all();
+  return { doc, sections: parts };
+}
+
+export type DocumentWithSections = NonNullable<ReturnType<typeof getDocument>>;

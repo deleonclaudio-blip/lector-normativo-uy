@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Tokens mínimos hasta que replica-design defina el sistema. Los componentes usan solo estos. */
+@theme {
+  --color-ink: #1d2329;
+  --color-ink-muted: #5b6670;
+  --color-paper: #fbfaf7;
+  --color-surface: #ffffff;
+  --color-line: #dcd8cf;
+  --color-accent: #7a2e1d;
+  --color-accent-soft: #f6e7df;
+  --color-mark: #fbe7a1;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-reading: 1.0625rem;
+  --container-reading: 42rem;
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+article:target {
+  background: var(--color-accent-soft);
+}
