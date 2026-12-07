@@ -1,0 +1,16 @@
+# Normas del lector. `npm run import -- --corpus` las importa o actualiza todas.
+# Una dirección de IMPO por línea; lo que sigue a # es comentario.
+https://www.impo.com.uy/bases/constitucion/1967-1967
+https://www.impo.com.uy/bases/codigo-penal/9155-1933
+https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014
+https://www.impo.com.uy/bases/codigo-general-proceso/15982-1988
+https://www.impo.com.uy/bases/codigo-ninez-adolescencia/17823-2004
+https://www.impo.com.uy/bases/decretos-ley/14294-1974   # estupefacientes
+https://www.impo.com.uy/bases/leyes/17060-1998          # Ley Cristal (funcionarios públicos)
+https://www.impo.com.uy/bases/leyes/17514-2002          # violencia doméstica
+https://www.impo.com.uy/bases/leyes/17815-2004          # violencia sexual contra niños, adolescentes o incapaces
+https://www.impo.com.uy/bases/leyes/18026-2006          # genocidio, lesa humanidad, crímenes de guerra
+https://www.impo.com.uy/bases/leyes/19120-2013          # modificación del Código Penal
+https://www.impo.com.uy/bases/leyes/19574-2017          # lavado de activos
+https://www.impo.com.uy/bases/leyes/19580-2017          # violencia hacia las mujeres basada en género
+https://www.impo.com.uy/bases/leyes/19643-2018          # trata de personas

@@ -1,6 +1,7 @@
 // Uso: npm run import -- https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014
+//      npm run import -- --corpus   (todas las normas de corpus.txt)
 // Pide la norma una sola vez a los datos abiertos de IMPO, guarda el JSON crudo y la importa.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { openDb } from "../src/db/client";
 import { migrateDb } from "../src/db/migrate";
@@ -8,9 +9,15 @@ import { importNorm } from "../src/lib/impo/import";
 import { decodeImpoJson, normalizeImpoUrl, parseImpoNorm } from "../src/lib/impo/parse";
 
 async function main() {
-  const urls = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const urls = args.includes("--corpus")
+    ? readFileSync("corpus.txt", "utf8")
+        .split("\n")
+        .map((l) => l.replace(/#.*/, "").trim())
+        .filter(Boolean)
+    : args;
   if (!urls.length) {
-    console.error("Uso: npm run import -- <url de una norma en impo.com.uy> [otra url ...]");
+    console.error("Uso: npm run import -- <url de una norma en impo.com.uy> [otra url ...]  |  npm run import -- --corpus");
     process.exit(1);
   }
   const db = openDb();

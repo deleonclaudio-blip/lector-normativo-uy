@@ -1,7 +1,7 @@
 # Architecture: lector-normativo-uy (reconstrucción de las funciones centrales de Cade App)
 
 Alcance: versión acotada, **un solo usuario**, local, sin cuentas ni servidor público.
-Corpus: Constitución, CP, CPP (Ley 19.293), CGP y leyes penales que se elijan, importados de IMPO; sentencias de BJN que se vinculen a mano.
+Corpus: Constitución, CP, CPP (Ley 19.293), CGP, Código de la Niñez y la Adolescencia y leyes penales (DL 14.294; leyes 17.060, 17.514, 17.815, 18.026, 19.120, 19.574, 19.580, 19.643), importados de IMPO (lista en `corpus.txt`); sentencias de BJN que se vinculen a mano.
 
 ## Stack
 
