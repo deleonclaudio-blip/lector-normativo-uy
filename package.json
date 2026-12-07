@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "backup": "tsx scripts/backup.ts",
-    "export-notes": "tsx scripts/export-notes.ts"
+    "export-notes": "tsx scripts/export-notes.ts",
+    "skill": "tsx scripts/build-skill.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
