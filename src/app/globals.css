@@ -17,7 +17,7 @@
 }
 
 html {
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 7.5rem; /* encabezado + barra de búsqueda en la norma */
 }
 
 body {
@@ -33,4 +33,8 @@ body {
 
 article:target {
   background: var(--color-accent-soft);
+}
+
+mark[data-current] {
+  outline: 2px solid var(--color-accent);
 }

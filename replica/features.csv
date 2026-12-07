@@ -7,25 +7,25 @@ FT05,Buscar dentro de los resultados,resultados,should,S02,F03,yes,no,
 FT06,Ordenar resultados por fecha,resultados,should,S02,F03,yes,no,
 FT07,Búsqueda avanzada por tipo / número / rango de fechas / órgano,búsqueda,should,S08 S02,F03,yes,no,inferido de 'Modificar búsqueda' y 'Búsqueda guiada'
 FT08,Leer documento completo con encabezado (tipo número título fechas),lector,must,S03,F01 F02,yes,yes,
-FT09,Índice navegable del documento hasta artículo,lector,must,S06 S03,F01,yes,no,
-FT10,Buscar término dentro del documento con anterior/siguiente,lector,must,S12 S03,F01,yes,no,
+FT09,Índice navegable del documento hasta artículo,lector,must,S06 S03,F01,yes,yes,índice en árbol con rango de artículos; libros y títulos abiertos por defecto
+FT10,Buscar término dentro del documento con anterior/siguiente,lector,must,S12 S03,F01,yes,yes,resaltado sin tildes ni mayúsculas; contador y anterior/siguiente; Enter/Shift+Enter
 FT11,Aumentar / disminuir tamaño de letra,lector,should,S03,F01,yes,no,
-FT12,Notas de vigencia sobre el documento o artículo,lector,must,S03,F01,yes,partial,se muestran las notas de IMPO como de IMPO; las notas propias van en el hito 2
-FT13,Enlaces inline a otras normas citadas,enlaces,must,S03,F04,yes,no,
+FT12,Notas de vigencia sobre el documento o artículo,lector,must,S03,F01,yes,yes,notas de IMPO plegadas y diferenciadas de las propias
+FT13,Enlaces inline a otras normas citadas,enlaces,must,S03,F04,yes,yes,enlaces de las notas de IMPO: a normas cargadas abren el lector; el resto va a IMPO
 FT14,Lista de documentos vinculados con contador,enlaces,should,S07 S03,F04,yes,no,
-FT15,Volver al punto exacto de lectura tras seguir un enlace,lector,should,S03,F04,yes,no,
-FT16,Marcar documento como favorito,favoritos,must,S03 S10,F05,yes,no,
-FT17,Lista de favoritos,favoritos,must,S10,F05,yes,no,
+FT15,Volver al punto exacto de lectura tras seguir un enlace,lector,should,S03,F04,yes,partial,los enlaces internos usan anclas: el botón Atrás del navegador vuelve al punto de lectura; no hay recordatorio de posición propio
+FT16,Marcar documento como favorito,favoritos,must,S03 S10,F05,yes,yes,estrella por artículo y por norma
+FT17,Lista de favoritos,favoritos,must,S10,F05,yes,yes,
 FT18,Copiar cita formal del documento,citar,should,S11 S03,F06,yes,no,
-FT19,Comentario / nota personal sobre un documento,lector,could,S03,,yes,no,en el original no está claro si es nota privada o envío a CADE
-FT20,Reportar error en un documento,lector,could,S03,,yes,no,en uso propio se reduce a una marca 'revisar'
+FT19,Comentario / nota personal sobre un documento,lector,could,S03,,yes,yes,notas propias por artículo o norma: tipos nota / docencia / revisar; página Mis notas; búsqueda en notas
+FT20,Reportar error en un documento,lector,could,S03,,yes,partial,"tipo de nota ""Revisar"" como lista de pendientes; no se envía a nadie (uso propio)"
 FT21,Pestañas de trabajo múltiples,navegación,could,S01,,yes,no,
 FT22,Explorar la base por tipo y año,navegación,should,S09,,yes,no,
 FT23,Modos de búsqueda (simple / profunda / guiada),búsqueda,could,S01,F01,yes,no,
 FT24,Sentencias con sede / número / fecha / materia,lector,should,S02 S03,F01,yes,no,corpus desde BJN
 FT25,Historia jurisprudencial (vincular 1ª / 2ª instancia / casación),enlaces,could,S07,F04,yes,no,
 FT26,Fecha de corte y enlace a fuente oficial (IMPO / BJN) en cada documento,lector,must,S03,F01,yes,yes,fecha de corte + leyenda IMPO + enlace + atribución Decreto 54/017
-FT27,Estados vacío / sin conexión / no encontrado,general,must,S02 S10 S03,,yes,partial,"vacío, sin resultados, búsqueda inválida y norma inexistente hechos; sin conexión no aplica (local)"
+FT27,Estados vacío / sin conexión / no encontrado,general,must,S02 S10 S03,,yes,yes,vacíos en favoritos y notas; sin resultados; búsqueda inválida; norma inexistente; sin conexión no aplica (todo local)
 FT28,Lectura sin conexión de documentos guardados,lector,could,S03 S10,F05,yes,no,CADE Códigos lo hace; no confirmado en Cade App
 FT29,Asistente IA con respuestas citadas,asistente,could,S04,,yes,skip,fuera del primer corte
 FT30,Asistentes: comparar / resumir / analizar / redactar / transcribir / OCR,asistente,could,S01,,yes,skip,fuera del primer corte

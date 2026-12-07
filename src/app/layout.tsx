@@ -23,9 +23,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="hidden flex-1 sm:block">
               <SearchForm />
             </div>
-            <Link href="/buscar" className="ml-auto rounded border border-line px-3 py-1.5 text-sm sm:hidden">
-              Buscar
-            </Link>
+            <nav aria-label="Principal" className="ml-auto flex items-center gap-3 text-sm sm:ml-0">
+              <Link href="/buscar" className="rounded border border-line px-3 py-1.5 sm:hidden">
+                Buscar
+              </Link>
+              <Link href="/favoritos" className="hover:text-accent hover:underline">
+                Favoritos
+              </Link>
+              <Link href="/notas" className="hover:text-accent hover:underline">
+                Notas
+              </Link>
+            </nav>
           </div>
         </header>
         <main id="contenido" className="mx-auto max-w-5xl px-4 py-8">

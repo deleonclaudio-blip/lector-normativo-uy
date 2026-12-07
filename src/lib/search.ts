@@ -124,7 +124,44 @@ export function resolveDirectRef(db: DB, ref: DirectRef): { documentId: string; 
   return row ?? null;
 }
 
-/** "art:81-bis" → "art-81-bis", para usar como ancla en la URL. */
+/** "art:81-bis" → "art-81-bis"; "h:LIBRO I|TITULO II" → "h-libro-i-titulo-ii". Ancla para la URL. */
 export function anchorFor(sectionKey: string): string {
-  return sectionKey.replace(/^art:/, "art-").replace(/[^a-z0-9-]/gi, "-");
+  return sectionKey
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9~]+/g, "-")
+    .replace(/~/g, "-v")
+    .replace(/-+$/, "");
+}
+
+export interface NoteHit {
+  noteId: string;
+  kind: string;
+  snippet: string;
+  documentId: string;
+  shortTitle: string | null;
+  documentTitle: string;
+  sectionKey: string | null;
+  sectionNumber: string | null;
+}
+
+/** Búsqueda en las notas propias (mismas reglas que en los artículos). */
+export function searchNotes(db: DB, input: string, limit = 10): NoteHit[] {
+  const fts = toFtsQuery(input);
+  if (!fts) return [];
+  return db.$client
+    .prepare(
+      `select n.id as noteId, n.kind, snippet(notes_fts, 0, ?, ?, '…', 24) as snippet,
+              d.id as documentId, d.short_title as shortTitle, d.title as documentTitle,
+              s.key as sectionKey, s.number as sectionNumber
+       from notes_fts
+       join notes n on n.rowid = notes_fts.rowid
+       join documents d on d.id = n.document_id
+       left join sections s on s.id = n.section_id
+       where notes_fts match ?
+       order by bm25(notes_fts)
+       limit ?`,
+    )
+    .all(MARK_START, MARK_END, fts, limit) as NoteHit[];
 }

@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
+import { DocFind } from "@/components/DocFind";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { Highlighted } from "@/components/Highlighted";
+import { NoteEditor } from "@/components/NoteEditor";
+import { NoteItem } from "@/components/NoteItem";
+import { SourceNotes } from "@/components/SourceNotes";
+import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { formatCivilDate, formatInstant } from "@/lib/format";
+import { countHits, termsOf } from "@/lib/highlight";
+import { loadedDocumentPaths } from "@/lib/impoLinks";
+import { LEVEL_LABEL } from "@/lib/labels";
 import { anchorFor } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +23,6 @@ export async function generateMetadata({ params }: PageProps<"/doc/[id]">): Prom
   const data = getDocument(getDb(), id);
   return { title: data ? (data.doc.shortTitle ?? data.doc.title) : "Norma no encontrada" };
 }
-
-const LEVEL_LABEL: Record<string, string> = {
-  parte: "Parte",
-  libro: "Libro",
-  titulo: "Título",
-  capitulo: "Capítulo",
-  seccion: "Sección",
-  subseccion: "Subsección",
-};
 
 function headingClass(level: string) {
   switch (level) {
@@ -36,18 +38,40 @@ function headingClass(level: string) {
   }
 }
 
-export default async function DocumentPage({ params }: PageProps<"/doc/[id]">) {
+type Section = DocumentWithSections["sections"][number];
+type Note = ReturnType<typeof notesForDocument>[number];
+
+export default async function DocumentPage({ params, searchParams }: PageProps<"/doc/[id]">) {
   const { id } = await params;
-  const data = getDocument(getDb(), id);
+  const sp = await searchParams;
+  const query = typeof sp.q === "string" ? sp.q.trim() : "";
+  const db = getDb();
+  const data = getDocument(db, id);
   if (!data) notFound();
   const { doc, sections } = data;
+
+  const terms = termsOf(query);
+  const notesBySection = new Map<string, Note[]>();
+  for (const n of notesForDocument(db, id)) {
+    const k = n.sectionId ?? "";
+    notesBySection.set(k, [...(notesBySection.get(k) ?? []), n]);
+  }
+  const favs = new Set(favoritesForDocument(db, id).map((f) => f.sectionId ?? ""));
+  const loaded = loadedDocumentPaths(db);
   const articleCount = sections.filter((s) => s.level === "articulo").length;
+  const hits = terms.length
+    ? sections.reduce((n, s) => n + countHits(s.heading, terms) + countHits(s.text, terms), 0)
+    : 0;
+  const docNotes = notesBySection.get("") ?? [];
 
   return (
     <div className="mx-auto max-w-reading">
-      <header className="space-y-3 border-b border-line pb-6">
+      <header className="space-y-3 pb-4">
         {doc.shortTitle && <p className="text-sm font-medium uppercase tracking-wide text-accent">{doc.shortTitle}</p>}
-        <h1 className="font-serif text-3xl font-semibold leading-tight">{doc.title}</h1>
+        <h1 className="font-serif text-3xl font-semibold leading-tight">
+          {doc.title}
+          <FavoriteButton documentId={doc.id} sectionId={null} active={favs.has("")} what="la norma" />
+        </h1>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {doc.number && (
             <>
@@ -71,20 +95,42 @@ export default async function DocumentPage({ params }: PageProps<"/doc/[id]">) {
             </>
           )}
           <dt className="text-ink-muted">Artículos</dt>
-          <dd>{articleCount}</dd>
+          <dd>
+            {articleCount} · <Link href={`/doc/${doc.id}/indice`} className="text-accent underline">ver índice</Link>
+          </dd>
         </dl>
         <SourceBox doc={doc} />
+        <section aria-label="Notas sobre la norma" className="space-y-2">
+          {docNotes.map((n) => (
+            <NoteItem key={n.id} note={n} />
+          ))}
+          <NoteEditor documentId={doc.id} sectionId={null} label="+ Nota sobre toda la norma" />
+        </section>
       </header>
+
+      <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur">
+        <DocFind query={query} total={hits} />
+      </div>
 
       <div className="pb-16">
         {sections.map((s) =>
-          s.level === "articulo" ? (
-            <Article key={s.id} section={s} />
+          s.level !== "articulo" && s.sourceState === "missing_in_source" ? null : s.level === "articulo" ? (
+            <Article
+              key={s.id}
+              documentId={doc.id}
+              section={s}
+              terms={terms}
+              notes={notesBySection.get(s.id) ?? []}
+              favorite={favs.has(s.id)}
+              loaded={loaded}
+            />
           ) : (
-            <h2 key={s.id} className={headingClass(s.level)}>
+            <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
               {LEVEL_LABEL[s.level] ? `${LEVEL_LABEL[s.level]} ${s.number ?? ""}`.trim() : null}
               {s.heading && (
-                <span className="block text-[0.9em] font-normal">{s.heading}</span>
+                <span className="block text-[0.9em] font-normal">
+                  <Highlighted text={s.heading} terms={terms} />
+                </span>
               )}
             </h2>
           ),
@@ -123,15 +169,38 @@ function SourceBox({ doc }: { doc: DocumentWithSections["doc"] }) {
   );
 }
 
-function Article({ section }: { section: DocumentWithSections["sections"][number] }) {
+function Article({
+  documentId,
+  section,
+  terms,
+  notes,
+  favorite,
+  loaded,
+}: {
+  documentId: string;
+  section: Section;
+  terms: string[];
+  notes: Note[];
+  favorite: boolean;
+  loaded: Map<string, string>;
+}) {
+  const anchor = anchorFor(section.key);
   const missing = section.sourceState === "missing_in_source";
   return (
-    <article id={anchorFor(section.key)} className="mt-6 rounded px-2 py-1 -mx-2">
-      <h3 className="font-serif text-base font-semibold">
-        <a href={`#${anchorFor(section.key)}`} className="hover:underline">
-          Artículo {section.number}
-        </a>
-        {section.heading && <span className="font-normal italic"> · {section.heading}</span>}
+    <article id={anchor} className="-mx-2 mt-6 rounded px-2 py-1">
+      <h3 className="flex items-start gap-1 font-serif text-base font-semibold">
+        <span className="flex-1">
+          <a href={`#${anchor}`} className="hover:underline">
+            Artículo {section.number}
+          </a>
+          {section.heading && (
+            <span className="font-normal italic">
+              {" · "}
+              <Highlighted text={section.heading} terms={terms} />
+            </span>
+          )}
+        </span>
+        <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />
       </h3>
       {missing && (
         <p className="mt-1 text-sm text-accent">Este artículo ya no figura en IMPO desde la última actualización.</p>
@@ -139,7 +208,9 @@ function Article({ section }: { section: DocumentWithSections["sections"][number
       {section.text ? (
         <div className="mt-2 space-y-3 font-serif text-reading leading-relaxed">
           {section.text.split("\n\n").map((p, i) => (
-            <p key={i}>{p}</p>
+            <p key={i}>
+              <Highlighted text={p} terms={terms} />
+            </p>
           ))}
         </div>
       ) : (
@@ -148,13 +219,15 @@ function Article({ section }: { section: DocumentWithSections["sections"][number
       {section.sourceNotes && (
         <details className="mt-2 text-sm">
           <summary className="cursor-pointer text-ink-muted">Notas de IMPO</summary>
-          <div className="mt-1 space-y-1 border-l-2 border-line pl-3 text-ink-muted">
-            {section.sourceNotes.split("\n").map((l, i) => (
-              <p key={i}>{l}</p>
-            ))}
-          </div>
+          <SourceNotes text={section.sourceNotes} links={section.sourceNoteLinks} loaded={loaded} />
         </details>
       )}
+      <div className="mt-2 space-y-2">
+        {notes.map((n) => (
+          <NoteItem key={n.id} note={n} />
+        ))}
+        <NoteEditor documentId={documentId} sectionId={section.id} />
+      </div>
     </article>
   );
 }

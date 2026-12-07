@@ -28,6 +28,7 @@ export interface ParsedItem {
   heading: string | null;
   text: string | null;
   sourceNotes: string | null;
+  sourceNoteLinks: NoteLink[];
   position: number;
 }
 
@@ -129,9 +130,22 @@ export function cleanText(raw: string): string {
     .join("\n\n");
 }
 
-/** Notas de IMPO: se conserva una nota por línea. */
-export function cleanNotes(raw: string | undefined): string | null {
-  if (!raw) return null;
+export interface NoteLink {
+  text: string; // texto visible del enlace, tal como aparece en la nota
+  href: string; // ruta de IMPO: /bases/<tipo>/<número-año>[/<artículo>]
+}
+
+/**
+ * Notas de IMPO: una nota por línea, en texto plano, más la lista de enlaces en orden de aparición.
+ * Los enlaces se guardan aparte para no ensuciar la búsqueda con rutas.
+ */
+export function cleanNotes(raw: string | undefined): { text: string | null; links: NoteLink[] } {
+  if (!raw) return { text: null, links: [] };
+  const links: NoteLink[] = [];
+  for (const m of raw.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const text = htmlToText(m[2]).replace(/\s+/g, " ").trim();
+    if (text && m[1].startsWith("/bases/")) links.push({ text, href: m[1] });
+  }
   const lines = htmlToText(raw)
     .replace(/\r\n?/g, "\n")
     .split("\n")
@@ -144,7 +158,7 @@ export function cleanNotes(raw: string | undefined): string | null {
     if (prev !== undefined && (!/[.:]$/.test(prev) || /^[a-záéíóúñ]/.test(line))) merged[merged.length - 1] += " " + line;
     else merged.push(line);
   }
-  return merged.length ? merged.join("\n") : null;
+  return { text: merged.length ? merged.join("\n") : null, links };
 }
 
 /** "(Debido proceso legal). No se aplicarán..." → epígrafe + texto. */
@@ -255,14 +269,38 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
 
   const items: ParsedItem[] = [];
   const emitted = new Set<string>();
+  // IMPO a veces arrastra un capítulo al título siguiente (CPP arts. 101-105 traen el "Capítulo II" del
+  // Título III dentro del Título IV). Se descarta solo si: es idéntico (número y nombre) al del artículo
+  // anterior, cambió un nivel superior en este mismo bloque, y no es el primero (I / 1 / ÚNICO), porque
+  // una división nueva empieza por el primero.
   let stack: Array<{ node: HeadingNode; key: string }> = [];
   let position = 0;
 
+  const carried = new Set<string>(); // "<padre>#<división>" ya identificados como arrastre
   for (const art of norm.articulos ?? []) {
+    const previous = stack;
+    let ancestorChanged = false;
     for (const node of parseHeadingBlock(art.titulosArticulo ?? "")) {
       const rank = RANK[node.level];
-      stack = stack.filter((s) => RANK[s.node.level] < rank);
-      const parentKey = stack.length ? stack[stack.length - 1].key : null;
+      const candidateStack = stack.filter((s) => RANK[s.node.level] < rank);
+      const parentKey = candidateStack.length ? candidateStack[candidateStack.length - 1].key : null;
+      const before = previous.find((p) => p.node.level === node.level);
+      const same = before && before.node.label === node.label && before.node.heading === node.heading;
+      const carriedId = `${parentKey}#${node.label}|${node.heading ?? ""}`;
+      if (
+        carried.has(carriedId) ||
+        (rank >= RANK.capitulo &&
+          ancestorChanged &&
+          same &&
+          node.heading &&
+          !/^(I|1|UNICO|ÚNICO)$/.test(node.number ?? ""))
+      ) {
+        carried.add(carriedId);
+        stack = candidateStack; // capítulo arrastrado: se ignora (también en los artículos siguientes)
+        continue;
+      }
+      if (!same) ancestorChanged = true;
+      stack = candidateStack;
       const key = `h:${[...stack.map((s) => s.node.label), node.label].join("|")}`;
       stack.push({ node, key });
       if (!emitted.has(key)) {
@@ -275,6 +313,7 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
           heading: node.heading,
           text: null,
           sourceNotes: null,
+          sourceNoteLinks: [],
           position: position++,
         });
       }
@@ -287,6 +326,7 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
     emitted.add(key);
 
     const { heading, body } = splitEpigraph(cleanText(art.textoArticulo ?? ""));
+    const notesParsed = cleanNotes(art.notasArticulo);
     items.push({
       key,
       parentKey: stack.length ? stack[stack.length - 1].key : null,
@@ -294,7 +334,8 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
       number: nro ? `${nro}${sec ? ` ${sec}` : ""}` : null,
       heading,
       text: body || null,
-      sourceNotes: cleanNotes(art.notasArticulo),
+      sourceNotes: notesParsed.text,
+      sourceNoteLinks: notesParsed.links,
       position: position++,
     });
   }

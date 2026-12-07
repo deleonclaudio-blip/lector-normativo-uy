@@ -76,6 +76,8 @@ export const sections = sqliteTable(
     heading: text("heading"), // epígrafe: "(Debido proceso legal)" o "TÍTULO I - ..."
     text: text("text"),
     sourceNotes: text("source_notes"), // notas de IMPO, mostradas como de IMPO, nunca como propias
+    // enlaces de esas notas, en orden: [{ text, href }]. Aparte del texto para no ensuciar la búsqueda.
+    sourceNoteLinks: text("source_note_links", { mode: "json" }).$type<Array<{ text: string; href: string }>>(),
     position: integer("position").notNull(), // orden de lectura dentro del documento
     // Una reimportación nunca borra un artículo: si desaparece de la fuente queda marcado.
     // Así no se pierden notas, favoritos ni enlaces del usuario.

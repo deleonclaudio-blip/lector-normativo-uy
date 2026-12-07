@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { SearchForm } from "@/components/SearchForm";
 import { Snippet } from "@/components/Snippet";
-import { anchorFor, parseDirectRef, resolveDirectRef, searchArticles, type SearchResult } from "@/lib/search";
+import { anchorFor, parseDirectRef, resolveDirectRef, searchArticles, searchNotes, type NoteHit, type SearchResult } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +30,12 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   }
 
   let result: SearchResult | null = null;
+  let noteHits: NoteHit[] = [];
   let invalid = false;
   if (q) {
     try {
       result = searchArticles(db, q, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+      if (page === 1) noteHits = searchNotes(db, q);
     } catch {
       invalid = true;
     }
@@ -57,6 +59,33 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
         <p role="alert" className="rounded border border-accent bg-accent-soft p-3">
           No pude interpretar la búsqueda. Probá con palabras sueltas o una frase entre comillas.
         </p>
+      )}
+
+      {noteHits.length > 0 && (
+        <section aria-labelledby="res-notas" className="space-y-2">
+          <h2 id="res-notas" className="text-sm text-ink-muted">
+            En tus notas ({noteHits.length}
+            {noteHits.length === 10 ? "+" : ""})
+          </h2>
+          <ul className="space-y-2">
+            {noteHits.map((n) => (
+              <li key={n.noteId}>
+                <Link
+                  href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
+                  className="block rounded border-l-4 border-accent bg-surface px-3 py-2 hover:bg-accent-soft"
+                >
+                  <p className="text-xs text-ink-muted">
+                    <span className="font-medium text-accent">{n.shortTitle ?? n.documentTitle}</span>
+                    {n.sectionNumber ? ` · Artículo ${n.sectionNumber}` : " · toda la norma"}
+                  </p>
+                  <p className="font-serif text-sm">
+                    <Snippet text={n.snippet} />
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {result && (

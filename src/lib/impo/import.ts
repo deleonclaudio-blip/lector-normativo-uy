@@ -71,6 +71,7 @@ export function importNorm(db: DB, parsed: ParsedNorm, sourceUrl: string, now = 
           heading: item.heading,
           text: item.text,
           sourceNotes: item.sourceNotes,
+          sourceNoteLinks: item.sourceNoteLinks.length ? item.sourceNoteLinks : null,
           position: item.position,
           sourceState: "present" as const,
         };
@@ -83,7 +84,10 @@ export function importNorm(db: DB, parsed: ParsedNorm, sourceUrl: string, now = 
         }
         idByKey.set(item.key, old.id);
         const contentChanged =
-          old.heading !== item.heading || old.text !== item.text || old.sourceNotes !== item.sourceNotes;
+          old.heading !== item.heading ||
+          old.text !== item.text ||
+          old.sourceNotes !== item.sourceNotes ||
+          JSON.stringify(old.sourceNoteLinks ?? []) !== JSON.stringify(item.sourceNoteLinks);
         const structureChanged =
           old.parentId !== parentId ||
           old.position !== item.position ||

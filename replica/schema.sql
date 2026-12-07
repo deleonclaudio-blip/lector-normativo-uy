@@ -109,6 +109,7 @@ CREATE TABLE `sections` (
 	`heading` text,
 	`text` text,
 	`source_notes` text,
+	`source_note_links` text,
 	`position` integer NOT NULL,
 	`source_state` text DEFAULT 'present' NOT NULL,
 	`created_at` integer NOT NULL,
