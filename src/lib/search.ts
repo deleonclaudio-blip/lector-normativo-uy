@@ -15,6 +15,7 @@ const DOC_ALIASES: Record<string, string> = {
   cp: "CP",
   cgp: "CGP",
   cc: "CC",
+  cna: "CNA",
   constitucion: "Constitución",
 };
 
@@ -30,7 +31,7 @@ function fold(s: string): string {
 export function parseDirectRef(input: string): DirectRef | null {
   const q = fold(input).replace(/\s+/g, " ");
   const art = q.match(
-    /^(cpp|cp|cgp|cc|constitucion)\s+(?:art(?:iculo)?\.?\s*)?(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
+    /^(cpp|cp|cgp|cc|cna|constitucion)\s+(?:art(?:iculo)?\.?\s*)?(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
   );
   if (art) return { type: "article", doc: DOC_ALIASES[art[1]], article: art[3] ? `${art[2]} ${art[3]}` : art[2] };
   const lawArt = q.match(
@@ -76,6 +77,7 @@ export interface SearchHit {
   documentTitle: string;
   shortTitle: string | null;
   documentKind: string;
+  documentNumber: string | null;
   promulgatedAt: string | null;
 }
 
@@ -109,11 +111,11 @@ export function searchArticles(db: DB, input: string, opts: SearchOptions = {}):
     params.push(opts.documentId);
   }
   if (opts.fromYear) {
-    where.push("cast(substr(d.promulgated_at, 1, 4) as integer) >= ?");
+    where.push("cast(substr(coalesce(d.promulgated_at, d.published_at), 1, 4) as integer) >= ?");
     params.push(opts.fromYear);
   }
   if (opts.toYear) {
-    where.push("cast(substr(d.promulgated_at, 1, 4) as integer) <= ?");
+    where.push("cast(substr(coalesce(d.promulgated_at, d.published_at), 1, 4) as integer) <= ?");
     params.push(opts.toYear);
   }
   const from = `from sections_fts
@@ -122,9 +124,9 @@ export function searchArticles(db: DB, input: string, opts: SearchOptions = {}):
        where ${where.join(" and ")}`;
   const order =
     opts.order === "reciente"
-      ? "d.promulgated_at desc nulls last, s.position"
+      ? "coalesce(d.promulgated_at, d.published_at) desc nulls last, s.position"
       : opts.order === "antigua"
-        ? "d.promulgated_at asc nulls last, s.position"
+        ? "coalesce(d.promulgated_at, d.published_at) asc nulls last, s.position"
         : "bm25(sections_fts, 5.0, 1.0, 0.3)";
   const sqlite = db.$client;
   const total = (sqlite.prepare(`select count(*) as n ${from}`).get(...params) as { n: number }).n;
@@ -133,7 +135,7 @@ export function searchArticles(db: DB, input: string, opts: SearchOptions = {}):
       `select s.id as sectionId, s.key as sectionKey, s.number, s.heading,
               snippet(sections_fts, 1, ?, ?, '…', 28) as snippet,
               d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
-              d.kind as documentKind, d.promulgated_at as promulgatedAt
+              d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt
        ${from}
        order by ${order}
        limit ? offset ?`,

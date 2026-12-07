@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteLinkAction } from "@/app/actions";
 import { LinkForm } from "@/components/LinkForm";
 import { RELATION_IN, RELATION_OUT, type ImpoRef, type LinkEnd, type ManualLinkView } from "@/lib/links";
+import { docLabel } from "@/lib/labels";
 import { anchorFor } from "@/lib/search";
 
 function hrefFor(end: LinkEnd) {
@@ -9,7 +10,7 @@ function hrefFor(end: LinkEnd) {
 }
 
 function endLabel(end: LinkEnd) {
-  const doc = end.shortTitle ?? end.documentTitle;
+  const doc = docLabel({ kind: end.documentKind, shortTitle: end.shortTitle, number: end.documentNumber, title: end.documentTitle });
   return end.sectionNumber ? `${doc}, art. ${end.sectionNumber}` : doc;
 }
 

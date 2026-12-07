@@ -5,7 +5,7 @@ import { getDb } from "@/db/client";
 import { SearchForm } from "@/components/SearchForm";
 import { listDocuments } from "@/lib/documents";
 import { formatCivilDate } from "@/lib/format";
-import { KIND_LABEL } from "@/lib/labels";
+import { KIND_LABEL, docLabel } from "@/lib/labels";
 
 import { Snippet } from "@/components/Snippet";
 import { anchorFor, parseDirectRef, resolveDirectRef, searchArticles, searchNotes, type NoteHit, type SearchResult } from "@/lib/search";
@@ -255,7 +255,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                   className="block rounded border border-line bg-surface p-4 hover:border-accent"
                 >
                   <p className="text-sm text-ink-muted">
-                    <span className="font-medium text-accent">{h.documentKind === "sentencia" ? h.documentTitle : (h.shortTitle ?? h.documentTitle)}</span>
+                    <span className="font-medium text-accent">{h.documentKind === "sentencia" ? h.documentTitle : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}</span>
                     {h.number ? ` · Artículo ${h.number}` : ""}
                     <span className="float-right text-xs">
                       {KIND_LABEL[h.documentKind] ?? ""}

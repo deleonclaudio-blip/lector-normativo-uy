@@ -51,17 +51,33 @@ export function documentCitation(doc: CiteDoc, judgment?: CiteJudgment | null): 
   }
 }
 
+/** "del CPP", "de la Ley N° 19.574", "de la Constitución". */
+function ofDocument(doc: CiteDoc, full: string): string {
+  switch (doc.kind) {
+    case "constitucion":
+      return "de la Constitución";
+    case "ley":
+      return `de la ${full}`;
+    case "decreto_ley":
+    case "decreto":
+      return `del ${full}`;
+    default:
+      return doc.shortTitle ? `del ${doc.shortTitle}` : `del ${full}`;
+  }
+}
+
 export function citations(doc: CiteDoc, section: CiteSection | null, judgment?: CiteJudgment | null) {
   const full = documentCitation(doc, judgment);
   const art = section?.level === "articulo" && section.number ? section.number : null;
-  const short = doc.shortTitle && doc.kind !== "constitucion" ? doc.shortTitle : full;
+  const short = doc.shortTitle && doc.kind !== "constitucion" && doc.kind !== "sentencia" ? doc.shortTitle : full;
   const source =
     doc.source === "impo" && doc.fetchedAt ? ` (texto según IMPO al ${formatInstant(doc.fetchedAt)})` : "";
+  const artShort = art ? `art. ${art} ${ofDocument(doc, full)}` : null;
   const quoted = section?.text ? `«${section.text.replace(/\n\n/g, " ")}»` : null;
   return {
-    corta: art ? `art. ${art} ${doc.kind === "constitucion" ? "de la Constitución" : `del ${short}`}` : short,
+    corta: artShort ?? short,
     completa: art ? `${full}, art. ${art}` : full,
-    conTexto: quoted ? `${quoted} (${art ? `art. ${art} ${doc.kind === "constitucion" ? "de la Constitución" : `del ${short}`}` : full})` : null,
+    conTexto: quoted ? `${quoted} (${artShort ?? full})` : null,
     conFuente: `${art ? `${full}, art. ${art}` : full}${source}`,
   };
 }

@@ -32,6 +32,7 @@ export interface LinkEnd {
   shortTitle: string | null;
   documentTitle: string;
   documentKind: string;
+  documentNumber: string | null;
   sectionKey: string | null;
   sectionNumber: string | null;
 }
@@ -50,7 +51,7 @@ export function incomingImpoRefs(db: DB, documentId: string): Map<string, ImpoRe
   const docPath = new URL(doc.url).pathname;
   const rows = db.$client
     .prepare(
-      `select s.document_id as documentId, d.short_title as shortTitle, d.title as documentTitle, d.kind as documentKind,
+      `select s.document_id as documentId, d.short_title as shortTitle, d.title as documentTitle, d.kind as documentKind, d.number as documentNumber,
               s.key as sectionKey, s.number as sectionNumber, j.value ->> '$.href' as href
        from sections s
        join documents d on d.id = s.document_id
@@ -135,11 +136,13 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
       fromShort: fromDoc.shortTitle,
       fromTitle: fromDoc.title,
       fromKind: fromDoc.kind,
+      fromDocNumber: fromDoc.number,
       fromKey: fromSec.key,
       fromNumber: fromSec.number,
       toShort: toDoc.shortTitle,
       toTitle: toDoc.title,
       toKind: toDoc.kind,
+      toDocNumber: toDoc.number,
       toKey: toSec.key,
       toNumber: toSec.number,
     })
@@ -160,7 +163,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
         comment: r.comment,
         direction: "out",
         localSectionId: r.fromSectionId,
-        other: { documentId: r.toDocumentId, shortTitle: r.toShort, documentTitle: r.toTitle, documentKind: r.toKind, sectionKey: r.toKey, sectionNumber: r.toNumber },
+        other: { documentId: r.toDocumentId, shortTitle: r.toShort, documentTitle: r.toTitle, documentKind: r.toKind, documentNumber: r.toDocNumber, sectionKey: r.toKey, sectionNumber: r.toNumber },
       });
     }
     if (r.toDocumentId === documentId) {
@@ -170,7 +173,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
         comment: r.comment,
         direction: "in",
         localSectionId: r.toSectionId,
-        other: { documentId: r.fromDocumentId, shortTitle: r.fromShort, documentTitle: r.fromTitle, documentKind: r.fromKind, sectionKey: r.fromKey, sectionNumber: r.fromNumber },
+        other: { documentId: r.fromDocumentId, shortTitle: r.fromShort, documentTitle: r.fromTitle, documentKind: r.fromKind, documentNumber: r.fromDocNumber, sectionKey: r.fromKey, sectionNumber: r.fromNumber },
       });
     }
   }
