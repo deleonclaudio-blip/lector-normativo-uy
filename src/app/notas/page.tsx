@@ -28,7 +28,21 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
 
   return (
     <div className="mx-auto max-w-reading space-y-4">
-      <h1 className="font-serif text-2xl font-semibold">Mis notas</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="font-serif text-2xl font-semibold">Mis notas</h1>
+        {total > 0 && (
+          <p className="text-sm">
+            Exportar a Markdown:{" "}
+            <a href="/notas/exportar" className="text-accent underline">
+              solo notas
+            </a>
+            {" · "}
+            <a href="/notas/exportar?texto=1" className="text-accent underline">
+              con el texto de cada artículo
+            </a>
+          </p>
+        )}
+      </div>
       <nav aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
         {tab("/notas", "Todas", total, !kind)}
         {NOTE_KINDS.map((k) => tab(`/notas?tipo=${k}`, NOTE_KIND_LABEL[k], counts[k], kind === k))}
