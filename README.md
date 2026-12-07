@@ -114,6 +114,10 @@ Datos Abiertos – Uruguay (Decreto 54/017). Versión no oficial: verificá la v
 
 ## Desarrollo
 
-- `npm test`: pruebas
+- `npm test`: pruebas de la lógica (vitest)
+- `npm run e2e`: pruebas de punta a punta en el navegador (Playwright + axe). Compila la app y la levanta con una base
+  aparte (`.e2e/`) que se reinicia antes de cada prueba; tu base `data/lector.db` no se toca. La primera vez, si no
+  tenés Chromium para Playwright: `npx playwright install chromium`. Plan y resultados: `replica/test-plan.md`,
+  `replica/bugs.md`.
 - `npm run db:generate`: genera migraciones tras cambiar `src/db/schema.ts`
 - Diseño y plan: `replica/`

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Disclosure } from "@/components/Disclosure";
 import { confirmCitationsAction, dismissCitationAction, restoreCitationAction } from "@/app/actions";
 import type { Proposal } from "@/lib/citations";
 
@@ -57,10 +58,15 @@ export function CitationsPanel({ documentId, proposals }: { documentId: string; 
   const dismissed = proposals.filter((p) => p.status === "descartada");
   const missing = proposals.filter((p) => p.status === "no_cargada" || p.status === "sin_articulo");
   return (
-    <details className="mt-2 text-sm" open={pending.length > 0}>
-      <summary className="cursor-pointer text-ink-muted">
-        Citas detectadas ({proposals.length}){pending.length > 0 && <strong className="text-accent">{` · ${pending.length} por revisar`}</strong>}
-      </summary>
+    <Disclosure
+      className="mt-2 text-sm"
+      defaultOpen={pending.length > 0}
+      summary={
+        <>
+          Citas detectadas ({proposals.length}){pending.length > 0 && <strong className="text-accent">{` · ${pending.length} por revisar`}</strong>}
+        </>
+      }
+    >
       <div className="mt-2 space-y-3 border-l-2 border-line pl-3">
         {proposals.length === 0 ? (
           <p className="text-ink-muted">
@@ -132,6 +138,6 @@ export function CitationsPanel({ documentId, proposals }: { documentId: string; 
           </div>
         )}
       </div>
-    </details>
+    </Disclosure>
   );
 }

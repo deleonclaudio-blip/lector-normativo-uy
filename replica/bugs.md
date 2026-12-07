@@ -1,0 +1,44 @@
+# Bugs
+
+Encontrados en la revisión de calidad del 2026-12-07 (Chromium 1440 px y 390 px). Solo lo reproducido.
+
+| id | sev | título | estado |
+| --- | --- | --- | --- |
+| BUG-001 | S3 | A−/A+: el nombre accesible no incluye el texto visible | corregido |
+| BUG-002 | S3 | Citas detectadas: el panel se cierra al vincular la última | corregido |
+| BUG-003 | S3 | Índice: enlace dentro del desplegable (controles anidados) | corregido |
+
+Sin S1 ni S2.
+
+### BUG-001: A−/A+ con nombre accesible distinto del texto visible
+
+- Severidad: S3 · Flujo: lector (F01) · Pantalla: S03 documento
+- Pasos: abrir cualquier norma; inspeccionar los botones de tamaño de letra (o pasar axe).
+- Esperado: el nombre accesible contiene «A−» / «A+» (WCAG 2.5.3, «Label in Name»), para que el control por voz los encuentre diciendo lo que se ve.
+- Real: `aria-label="Achicar texto"` reemplaza al texto visible.
+- Evidencia: axe `label-content-name-mismatch` (serious) en F01-H1, F04-H1, F05-H2, F06-H1, F07-H1/H2.
+- Arreglo: texto visible + aclaración solo para lectores («A− (achicar texto)»).
+
+### BUG-002: el panel de citas se cierra al confirmar la última pendiente
+
+- Severidad: S3 · Flujo: F07 · Pantalla: S03 sentencia
+- Pasos: cargar una sentencia con citas; «Vincular las N» (o vincular la última una por una).
+- Esperado: el panel queda abierto y muestra «Ya vinculadas».
+- Real: se pliega solo: su apertura dependía de que hubiera pendientes y el servidor lo vuelve a pintar tras la acción. Parece que no pasó nada.
+- Evidencia: F07-H1 (no encontraba el título «Ya vinculadas»).
+- Arreglo: `Disclosure`, un desplegable que decide su apertura solo al montarse y después respeta lo que hizo el usuario.
+
+### BUG-003: índice de la norma con enlaces dentro de los desplegables
+
+- Severidad: S3 · Flujo: F01 (llegar al artículo por el índice) · Pantalla: S06 índice
+- Pasos: abrir el índice de una norma; recorrerlo con teclado o lector de pantalla.
+- Esperado: un control para plegar y otro para ir a la división.
+- Real: el enlace estaba dentro del `<summary>`: un control interactivo dentro de otro. Según el navegador y el lector, Enter navega o despliega, y se anuncia de forma confusa.
+- Evidencia: axe `nested-interactive` (serious), A11Y-1.
+- Arreglo: botón propio con `aria-expanded` / `aria-controls` («Plegar Libro I») y el enlace al lado. Prueba A11Y-3.
+
+## Para revisar (no reproducido como falla)
+
+- Favorito: el botón cambia de nombre («Guardar…» / «Quitar…») y además usa `aria-pressed`. Algunos lectores anuncian las dos cosas; lo más limpio es un nombre fijo con `aria-pressed`. No lo marca axe.
+- Sin probar con un lector de pantalla real (NVDA/VoiceOver): axe cubre reglas, no la experiencia.
+- Solo Chromium: Firefox y Safari no están instalados en este entorno.

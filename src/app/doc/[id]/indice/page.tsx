@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { anchorFor } from "@/lib/search";
 import { LEVEL_LABEL } from "@/lib/labels";
+import { TreeBranch } from "@/components/TreeBranch";
 
 export const dynamic = "force-dynamic";
 
@@ -62,16 +63,19 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
         return (
           <li key={n.section.id} className="py-0.5">
             {n.children.length ? (
-              <details open={depth < 2}>
-                <summary className="cursor-pointer">
+              <TreeBranch
+                name={`${LEVEL_LABEL[n.section.level] ?? ""} ${n.section.number ?? ""}`.trim()}
+                defaultOpen={depth < 2}
+                link={
                   <Link href={href} className="hover:text-accent hover:underline">
                     {label}
                   </Link>
-                </summary>
+                }
+              >
                 <Tree nodes={n.children} documentId={documentId} depth={depth + 1} />
-              </details>
+              </TreeBranch>
             ) : (
-              <Link href={href} className="block hover:text-accent hover:underline">
+              <Link href={href} className="ml-6 block hover:text-accent hover:underline">
                 {label}
               </Link>
             )}

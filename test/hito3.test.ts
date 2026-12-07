@@ -288,3 +288,24 @@ describe("historia jurisprudencial", () => {
     expect(instanceOf("Fiscalía")).toBeNull();
   });
 });
+
+describe("rutas de prueba", () => {
+  it("solo con E2E=1 y una base que no sea la real", async () => {
+    const { e2eEnabled } = await import("@/lib/testing");
+    const saved = { E2E: process.env.E2E, DB_PATH: process.env.DB_PATH };
+    try {
+      process.env.E2E = "1";
+      process.env.DB_PATH = ".e2e/lector.db";
+      expect(e2eEnabled()).toBe(true);
+      process.env.DB_PATH = "data/lector.db";
+      expect(e2eEnabled(), "nunca contra la base real").toBe(false);
+      delete process.env.DB_PATH;
+      expect(e2eEnabled()).toBe(false);
+      process.env.DB_PATH = ".e2e/lector.db";
+      delete process.env.E2E;
+      expect(e2eEnabled()).toBe(false);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  });
+});
