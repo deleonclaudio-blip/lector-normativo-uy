@@ -34,4 +34,34 @@ test.describe("F03 refinar resultados", () => {
     const r = await page.goto("/buscar?q=pena&desde=abc&hasta=-1&orden=x&tipo=%27&page=999999");
     expect(r?.status()).toBeLessThan(500);
   });
+
+  test("F03-H3 ver los resultados agrupados por norma", async ({ page }) => {
+    await page.goto("/buscar?q=pena");
+    const total = Number((await page.getByRole("heading", { name: /\d+ artículos?/ }).innerText()).match(/\d+/)![0]);
+    const vista = page.getByRole("navigation", { name: "Vista de los resultados" });
+    await expect(vista.getByRole("link", { name: "artículo" })).toHaveAttribute("aria-current", "page");
+    await vista.getByRole("link", { name: "norma" }).click();
+    await expect(page).toHaveURL(/vista=normas/);
+    // mismo total de artículos, repartido en normas
+    await expect(page.getByRole("heading", { name: new RegExp(`^${total} artículos en 2 normas$`) })).toBeVisible();
+    await checkA11y(page, "resultados por norma");
+    const grupo = page.getByRole("region", { name: /^CP \d+ artículos?/ });
+    const n = Number((await grupo.getByRole("heading").innerText()).match(/(\d+) artículos?/)![1]);
+    await expect(grupo.getByRole("link", { name: /^Artículo \d+/ })).toHaveCount(Math.min(3, n));
+    // la vista se conserva al refinar
+    await page.getByRole("searchbox", { name: "Palabras que también deben aparecer" }).fill("homicidio");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/vista=normas/);
+    await expect(page.getByRole("heading", { name: /artículos? en 1 norma$/ })).toBeVisible();
+    // «Ver los N artículos de esta norma» pasa a la vista por artículo filtrada
+    await page.goto("/buscar?q=art%C3%ADculo&vista=normas");
+    const ver = page.getByRole("link", { name: /^Ver los \d+ artículos de esta norma$/ });
+    await expect(ver).toHaveCount(1); // solo la norma con más de 3 coincidencias
+    const cuantos = Number((await ver.innerText()).match(/\d+/)![0]);
+    await ver.click();
+    await expect(page.getByRole("heading", { name: `${cuantos} artículos` })).toBeVisible();
+    await expect(page).toHaveURL(/norma=/);
+    await expect(page).not.toHaveURL(/vista=normas/);
+    await expect(page.getByRole("navigation", { name: "Vista de los resultados" })).toHaveCount(0);
+  });
 });

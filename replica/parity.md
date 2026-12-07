@@ -64,7 +64,7 @@ layout   35.6  (3 screens compared)
 
 | flujo | el original | el clon | decisión |
 | --- | --- | --- | --- |
-| F01 buscar y leer | resultados por documento; después hay que buscar dentro del documento | resultados por artículo con el fragmento: un clic menos hasta el texto | mantener; ver «agrupar por norma» abajo |
+| F01 buscar y leer | resultados por documento; después hay que buscar dentro del documento | resultados por artículo con el fragmento: un clic menos hasta el texto | mantener; vista «por norma» agregada (2026-12-07) |
 | F02 ir directo | pasa por la lista de resultados | «cpp 266» abre el artículo | mantener (un paso menos) |
 | F03 refinar | «Modificar búsqueda» con órgano | filtros sin órgano | el corpus es de leyes y códigos: el órgano siempre sería el Poder Legislativo |
 | F04 cadena normativa | enlaces en las notas; volver al punto de lectura sin confirmar | enlaces de IMPO + vínculos propios + citas detectadas en sentencias; «Volver a …» y «Seguir leyendo» | mantener |
@@ -85,8 +85,7 @@ usuarios del original.
 
 1. ~~Importar una sentencia pegando su enlace~~ (hecho el 2026-12-07: sentencias de casación o su PDF por enlace,
    PDF subido y datos desde el texto pegado; la BJN está en mantenimiento y su ficha nueva queda por validar).
-2. **Resultados agrupados por norma** (opcional, junto a la vista por artículo). Ayuda en búsquedas amplias, como
-   «prisión», que hoy devuelven cientos de artículos sueltos.
+2. ~~Resultados agrupados por norma~~ (hecho el 2026-12-07: «Ver por artículo / norma» en los resultados).
 3. **Detectar citas también en el texto de las normas** («artículo 266 de este Código», «Ley N° 19.580»), para
    completar la red de remisiones que las notas de IMPO no cubren.
 4. **Botón de favorito con nombre fijo y `aria-pressed`** (el pendiente de accesibilidad de `bugs.md`). Es chico.

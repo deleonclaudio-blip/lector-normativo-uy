@@ -11,7 +11,7 @@ export function Snippet({ text }: { text: string }) {
     out.push(marked ? <mark key={i++} className="rounded-sm bg-mark px-0.5 text-ink">{buf}</mark> : buf);
     buf = "";
   };
-  for (const ch of text) {
+  for (const ch of text ?? "") {
     if (ch === MARK_START || ch === MARK_END) {
       flush();
       marked = ch === MARK_START;

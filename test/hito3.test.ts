@@ -18,7 +18,7 @@ import { deleteJudgment, getJudgment, listJudgments, saveJudgment, validateJudgm
 import { citationProposals, dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { caseHistory, clearPreviousInstance, instanceOf, sameIueCandidates, setPreviousInstance } from "@/lib/history";
 import { createLink, deleteLink, incomingImpoRefs, manualLinksForDocument } from "@/lib/links";
-import { parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
+import { parseDirectRef, resolveDirectRef, searchArticles, searchByDocument } from "@/lib/search";
 
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures", name));
 const CPP_URL = "https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014";
@@ -154,6 +154,31 @@ describe("búsqueda: filtros, orden y referencias", () => {
     expect(recent[0].documentId).toBe(cpp);
     expect(recent.at(-1)!.documentId).toBe(cp);
     expect(searchArticles(db, "pena", { kind: "sentencia" })!.total).toBe(0);
+  });
+
+  it("agrupa por norma con el mismo total y filtros", () => {
+    const { db, cpp, cp } = setup();
+    const all = searchArticles(db, "pena")!;
+    const g = searchByDocument(db, "pena", { perGroup: 2 })!;
+    expect(g.total).toBe(all.total);
+    expect(g.groups.map((x) => x.documentId).sort()).toEqual([cpp, cp].sort());
+    expect(g.groups.reduce((n, x) => n + x.count, 0)).toBe(all.total);
+    // por relevancia: primero la norma con más artículos que coinciden
+    expect(g.groups[0].count).toBeGreaterThanOrEqual(g.groups[1].count);
+    for (const x of g.groups) {
+      expect(x.top.length).toBe(Math.min(2, x.count));
+      expect(x.top.every((h) => h.documentId === x.documentId && h.snippet.length > 0)).toBe(true);
+    }
+    // el mejor artículo de cada norma es el mismo que encabeza la vista por artículo filtrada a esa norma
+    for (const x of g.groups) expect(x.top[0].sectionId).toBe(searchArticles(db, "pena", { documentId: x.documentId })!.hits[0].sectionId);
+    expect(searchByDocument(db, "pena", { order: "antigua" })!.groups.map((x) => x.documentId)).toEqual([cp, cpp]);
+    expect(searchByDocument(db, "pena", { toYear: 1950 })!.groups.map((x) => x.documentId)).toEqual([cp]);
+    expect(searchByDocument(db, "palabrainexistentexyz")).toEqual({ total: 0, groups: [] });
+    expect(searchByDocument(db, "  ")).toBeNull();
+    // BUG-004: artículos sin texto propio (solo nota de IMPO) daban un fragmento nulo y la página fallaba
+    const sinTexto = searchArticles(db, "artículo", { limit: 100 })!.hits;
+    expect(sinTexto.every((h) => typeof h.snippet === "string")).toBe(true);
+    expect(searchByDocument(db, "artículo")!.groups.flatMap((g) => g.top).every((h) => typeof h.snippet === "string")).toBe(true);
   });
 
   it("reconoce «ley N art. M» y la resuelve al artículo del código", () => {

@@ -1,7 +1,7 @@
 import { checkA11y, docHref, expect, hydrated, noHorizontalOverflow, test } from "./fixtures";
 
 // Todas las pantallas, vacías y con datos, en escritorio y teléfono.
-const SCREENS = ["/", "/buscar?q=pena", "/buscar?q=zzxqw", "/explorar", "/explorar?orden=anio", "/sentencias", "/sentencias/nueva", "/favoritos", "/notas"];
+const SCREENS = ["/", "/buscar?q=pena", "/buscar?q=art%C3%ADculo&vista=normas", "/buscar?q=zzxqw", "/explorar", "/explorar?orden=anio", "/sentencias", "/sentencias/nueva", "/favoritos", "/notas"];
 
 for (const [name, viewport] of [
   ["escritorio", { width: 1440, height: 900 }],

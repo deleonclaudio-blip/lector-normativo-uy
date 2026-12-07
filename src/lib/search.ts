@@ -102,10 +102,7 @@ export interface SearchOptions {
   order?: "relevancia" | "reciente" | "antigua";
 }
 
-export function searchArticles(db: DB, input: string, opts: SearchOptions = {}): SearchResult | null {
-  const fts = toFtsQuery(input);
-  if (!fts) return null;
-  const { limit = 30, offset = 0 } = opts;
+function filterClause(fts: string, opts: SearchOptions) {
   const where = ["sections_fts match ?", "s.level in ('articulo','disposicion')"];
   const params: unknown[] = [fts];
   if (opts.kind) {
@@ -128,26 +125,122 @@ export function searchArticles(db: DB, input: string, opts: SearchOptions = {}):
        join sections s on s.rowid = sections_fts.rowid
        join documents d on d.id = s.document_id
        where ${where.join(" and ")}`;
+  return { from, params };
+}
+
+const BM25 = "bm25(sections_fts, 5.0, 1.0, 0.3)";
+
+export function searchArticles(db: DB, input: string, opts: SearchOptions = {}): SearchResult | null {
+  const fts = toFtsQuery(input);
+  if (!fts) return null;
+  const { limit = 30, offset = 0 } = opts;
+  const { from, params } = filterClause(fts, opts);
   const order =
     opts.order === "reciente"
       ? "coalesce(d.promulgated_at, d.published_at) desc nulls last, s.position"
       : opts.order === "antigua"
         ? "coalesce(d.promulgated_at, d.published_at) asc nulls last, s.position"
-        : "bm25(sections_fts, 5.0, 1.0, 0.3)";
+        : BM25;
   const sqlite = db.$client;
   const total = (sqlite.prepare(`select count(*) as n ${from}`).get(...params) as { n: number }).n;
   const hits = sqlite
     .prepare(
       `select s.id as sectionId, s.key as sectionKey, s.number, s.heading,
-              snippet(sections_fts, 1, ?, ?, '…', 28) as snippet,
+              coalesce(snippet(sections_fts, 1, ?, ?, '…', 28), snippet(sections_fts, -1, ?, ?, '…', 28), '') as snippet,
               d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
               d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt
        ${from}
        order by ${order}
        limit ? offset ?`,
     )
-    .all(MARK_START, MARK_END, ...params, limit, offset) as SearchHit[];
+    .all(MARK_START, MARK_END, MARK_START, MARK_END, ...params, limit, offset) as SearchHit[];
   return { total, hits };
+}
+
+export interface DocumentGroup {
+  documentId: string;
+  documentTitle: string;
+  shortTitle: string | null;
+  documentKind: string;
+  documentNumber: string | null;
+  promulgatedAt: string | null;
+  count: number; // artículos de la norma que coinciden
+  top: SearchHit[]; // los más pertinentes, en orden de relevancia
+}
+
+export interface GroupedResult {
+  total: number; // artículos, en todas las normas
+  groups: DocumentGroup[];
+}
+
+/**
+ * Los mismos resultados que searchArticles, agrupados por norma. Por relevancia, primero las normas
+ * con más artículos que coinciden (y, a igualdad, la de mejor artículo); por fecha, como la vista por artículo.
+ */
+export function searchByDocument(db: DB, input: string, opts: SearchOptions & { perGroup?: number } = {}): GroupedResult | null {
+  const fts = toFtsQuery(input);
+  if (!fts) return null;
+  const perGroup = opts.perGroup ?? 3;
+  const { from, params } = filterClause(fts, opts);
+  const sqlite = db.$client;
+  const rows = sqlite
+    .prepare(
+      `with m as (
+         select s.id as sectionId, s.key as sectionKey, s.number, s.heading, s.position,
+                coalesce(snippet(sections_fts, 1, ?, ?, '…', 28), snippet(sections_fts, -1, ?, ?, '…', 28), '') as snippet, ${BM25} as score,
+                d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
+                d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt,
+                coalesce(d.promulgated_at, d.published_at) as docDate
+         ${from}
+       ), r as (
+         select m.*, row_number() over (partition by documentId order by score, position) as rn,
+                count(*) over (partition by documentId) as cnt,
+                min(score) over (partition by documentId) as best
+         from m
+       )
+       select * from r where rn <= ?
+       order by ${
+         opts.order === "reciente"
+           ? "docDate desc nulls last, documentId, rn"
+           : opts.order === "antigua"
+             ? "docDate asc nulls last, documentId, rn"
+             : "cnt desc, best, documentId, rn"
+       }`,
+    )
+    .all(MARK_START, MARK_END, MARK_START, MARK_END, ...params, perGroup) as (SearchHit & { cnt: number })[];
+  const groups: DocumentGroup[] = [];
+  let total = 0;
+  for (const row of rows) {
+    let g = groups.at(-1);
+    if (!g || g.documentId !== row.documentId) {
+      g = {
+        documentId: row.documentId,
+        documentTitle: row.documentTitle,
+        shortTitle: row.shortTitle,
+        documentKind: row.documentKind,
+        documentNumber: row.documentNumber,
+        promulgatedAt: row.promulgatedAt,
+        count: row.cnt,
+        top: [],
+      };
+      groups.push(g);
+      total += row.cnt;
+    }
+    g.top.push({
+      sectionId: row.sectionId,
+      sectionKey: row.sectionKey,
+      number: row.number,
+      heading: row.heading,
+      snippet: row.snippet,
+      documentId: row.documentId,
+      documentTitle: row.documentTitle,
+      shortTitle: row.shortTitle,
+      documentKind: row.documentKind,
+      documentNumber: row.documentNumber,
+      promulgatedAt: row.promulgatedAt,
+    });
+  }
+  return { total, groups };
 }
 
 /** Resuelve una referencia directa al documento (y artículo) que existe en la base. */

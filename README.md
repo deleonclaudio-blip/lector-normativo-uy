@@ -58,6 +58,11 @@ Búsqueda: todas las palabras deben aparecer; `"frase exacta"`; `imput*` por pre
 `cp 310 bis`, `constitucion 72`, `cna 74`, `cpp 1980 art. 127` (o `cpp80 127`; `cpp 80` a secas es el art. 80 del vigente), `ley 19.293`, `ley 19.574 art. 34`. En los resultados: filtros por tipo, norma y años, orden por fecha y
 "buscar dentro de estos resultados".
 
+**Ver por norma**: arriba de los resultados, «Ver por artículo / norma». Por norma, cada norma muestra cuántos
+artículos coinciden y los 3 más pertinentes; «Ver los N artículos de esta norma» filtra la búsqueda a esa norma. Sirve
+para búsquedas amplias («prisión» da 234 artículos en 16 normas: 149 en el CP). Los filtros y «Refinar» conservan la
+vista.
+
 En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto), notas, favorito y **Vínculos**
 (los tuyos, en ambos sentidos, y los artículos cuyas notas de IMPO remiten a este).
 

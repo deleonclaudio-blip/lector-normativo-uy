@@ -37,6 +37,19 @@ Sin S1 ni S2.
 - Evidencia: axe `nested-interactive` (serious), A11Y-1.
 - Arreglo: botón propio con `aria-expanded` / `aria-controls` («Plegar Libro I») y el enlace al lado. Prueba A11Y-3.
 
+### BUG-004: la búsqueda fallaba (error 500) si coincidía un artículo sin texto propio
+
+- Severidad: S2 · Flujo: buscar (F01, F03) · Pantalla: S02 resultados
+- Pasos: buscar «artículo» (o «ley», o «pena» hasta la página donde aparece el artículo afectado) en la base real.
+- Esperado: la lista de resultados.
+- Real: error del servidor. Los artículos que en IMPO solo traen una nota (177 en la base) no tienen texto; el fragmento
+  de la búsqueda salía nulo y la página fallaba al pintarlo. En la base real: 176 coincidencias para «artículo», 103
+  para «ley», 1 para «pena».
+- Evidencia: encontrado al probar la vista por norma (F03-H3); reproducido en la vista por artículo antes del arreglo.
+  Las pruebas no lo vieron antes porque ninguna buscaba una palabra que caiga en esos artículos.
+- Arreglo: si el texto no tiene fragmento, se toma de la columna que coincidió (nota o título); el componente tolera
+  un fragmento vacío. Prueba de regresión en `test/hito3.test.ts`.
+
 ## Para revisar (no reproducido como falla)
 
 - Favorito: el botón cambia de nombre («Guardar…» / «Quitar…») y además usa `aria-pressed`. Algunos lectores anuncian las dos cosas; lo más limpio es un nombre fijo con `aria-pressed`. No lo marca axe.
