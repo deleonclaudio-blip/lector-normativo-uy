@@ -36,7 +36,30 @@ npm run dev
 y abrí http://127.0.0.1:3000
 
 Búsqueda: todas las palabras deben aparecer; `"frase exacta"`; `imput*` por prefijo; o directo `cpp 266`,
-`cp 310 bis`, `ley 19.293`.
+`cp 310 bis`, `ley 19.293`, `ley 19.293 art. 5`. En los resultados: filtros por tipo, norma y años, orden por fecha y
+"buscar dentro de estos resultados".
+
+En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto), notas, favorito y **Vínculos**
+(los tuyos, en ambos sentidos, y los artículos cuyas notas de IMPO remiten a este).
+
+**Sentencias**: se cargan a mano en *Sentencias → Cargar sentencia*, pegando el texto de la BJN o del PDF. Quedan en la
+búsqueda y se pueden anotar, citar y vincular con artículos.
+
+## Respaldo y exportación
+
+```bash
+npm run backup
+```
+
+crea `respaldos/lector-AAAA-MM-DD-HH-MM.db` (copia consistente aunque la app esté abierta). Para restaurar, cerrá la app
+y copiá el respaldo sobre `data/lector.db`.
+
+```bash
+npm run export-notes -- --con-texto
+```
+
+escribe todas tus notas en `export/notas-AAAA-MM-DD.md`, agrupadas por norma y artículo (sin `--con-texto`, solo las
+notas). También se descargan desde *Notas*.
 
 ## Fuente
 

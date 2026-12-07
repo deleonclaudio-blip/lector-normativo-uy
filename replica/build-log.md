@@ -16,3 +16,13 @@ Verificado: CPP (411 artículos, 125 títulos) y CP (423 artículos, 103 título
 | Enlaces de notas IMPO | 2026-12-07 | hecho | tabla `links` y pantalla de vinculados (FT14, hito 3) | los enlaces se guardan aparte del texto para no ensuciar la búsqueda |
 
 Verificado hito 2: 22 pruebas automáticas; flujo en navegador (crear, editar y borrar nota; favorito; índice; buscar en la norma; seguir enlace interno y externo) sin errores de consola; 390 y 1440 px sin desborde.
+| S02 resultados (hito 3) | 2026-12-07 | hecho | — | buscar dentro de los resultados = sumar palabras a la consulta (FTS ya exige todas); los filtros viajan en la paginación |
+| S07 vínculos | 2026-12-07 | hecho | — | las remisiones de IMPO se calculan con `json_each` sobre las notas guardadas en vez de copiarlas a `links`: no hay nada que resincronizar al reimportar |
+| S08 filtros | 2026-12-07 | parcial | filtro por órgano emisor: IMPO no lo trae en el JSON | — |
+| S09 explorar | 2026-12-07 | hecho | — | — |
+| S11 citar | 2026-12-07 | hecho | — | IMPO agrega el año de vigencia al nombre del código ("Código del Proceso Penal 2017"): se quita para la cita formal |
+| Sentencias | 2026-12-07 | parcial | importación desde la BJN (solo carga manual) | **React 19 reinicia el formulario después de cada envío**, incluso si el guardado falla: se perdía el texto pegado y los `<select>` volvían a su opción por defecto aunque fueran controlados. Los formularios con acciones envían ahora con `onSubmit` + `startTransition` (`src/lib/forms.ts`) |
+| Tamaño de letra | 2026-12-07 | hecho | — | se aplica con un script en `<head>` antes del primer pintado para que no salte el texto |
+| Respaldo y exportación | 2026-12-07 | hecho | — | respaldo con la API de backup de SQLite: copia consistente con la app abierta |
+
+Verificado hito 3: 35 pruebas automáticas; flujo en navegador (citar y copiar, vínculo manual con error y reintento, vínculo inverso, cargar/editar/duplicar/borrar sentencia, filtros, refinar, orden, `ley 19.293 art. 5`, tamaño de letra persistente, exportar notas, menú móvil) sin errores de consola; regresión del hito 2 en verde; 390 y 1440 px sin desborde. El encabezado no entraba en 390 px con seis enlaces: en móvil quedó "Buscar" + "Menú".
