@@ -8,7 +8,7 @@ import { createLink, deleteLink, isManualRelation } from "@/lib/links";
 import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
 import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { deleteJudgment, saveJudgment } from "@/lib/judgments";
-import { importJudgmentFromUrl, type ImportResult } from "@/lib/judgmentImport";
+import { importJudgmentFromUrl, judgmentFromPdf, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
@@ -212,6 +212,17 @@ export async function saveJudgmentAction(_prev: ActionState, form: FormData): Pr
 /** Trae datos de una sentencia desde un enlace del Poder Judicial. No guarda nada. */
 export async function importJudgmentAction(url: string): Promise<ImportResult> {
   return importJudgmentFromUrl(url);
+}
+
+/** Lee un PDF subido por el usuario. No guarda nada. */
+export async function importJudgmentPdfAction(form: FormData): Promise<ImportResult> {
+  const file = form.get("pdf");
+  if (!(file instanceof File) || !file.size) return { ok: false, error: "Elegí un archivo PDF." };
+  if (file.size > 15 * 1024 * 1024) return { ok: false, error: "El PDF es demasiado grande (más de 15 MB)." };
+  const r = await judgmentFromPdf(new Uint8Array(await file.arrayBuffer()), "");
+  // un archivo local no es una fuente enlazable
+  if (r.values) r.values.sourceUrl = "";
+  return { ...r, pdfUrl: undefined };
 }
 
 export async function deleteJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {

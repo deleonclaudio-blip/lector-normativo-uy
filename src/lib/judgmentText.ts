@@ -180,13 +180,13 @@ const HEADING = /^[\p{Lu}\s.,:/–-]{3,60}:?$/u;
  * Une los renglones de un texto copiado de un PDF (cortados al ancho de la página) en párrafos.
  * Si el texto no parece cortado así (p. ej., viene de una página web), lo deja como está.
  */
-export function reflowPdfLines(text: string): { text: string; joined: number } {
+export function reflowPdfLines(text: string, opts: { force?: boolean } = {}): { text: string; joined: number } {
   const lines = text.replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/[ \t ]+/g, " ").trim());
   const lens = lines.filter(Boolean).map((l) => l.length).sort((a, b) => a - b);
   if (lens.length < 6) return { text, joined: 0 };
   const width = lens[Math.floor(lens.length * 0.9)];
   const full = lens.filter((n) => n >= width * 0.7).length / lens.length;
-  if (width > 120 || full < 0.5) return { text, joined: 0 };
+  if (!opts.force && (width > 120 || full < 0.5)) return { text, joined: 0 };
 
   const out: string[] = [];
   let joined = 0;

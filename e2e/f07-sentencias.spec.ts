@@ -1,5 +1,6 @@
 import { checkA11y, counts, expect, hydrated, test } from "./fixtures";
 import type { Page } from "@playwright/test";
+import { makePdf, paragraphsPage } from "../test/helpers/pdf";
 
 async function cargar(page: Page, v: { sede: string; numero: string; fecha: string; iue?: string; texto: string }) {
   await page.goto("/sentencias/nueva");
@@ -131,5 +132,36 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("status")).toContainText("Por ahora solo importo enlaces del Poder Judicial");
     await page.getByRole("button", { name: "Completar desde el texto" }).click();
     await expect(page.getByRole("status")).toContainText("Primero pegá el texto");
+  });
+
+  test("F07-H4 leer un PDF subido completa datos y texto", async ({ page }) => {
+    const pdf = makePdf([
+      paragraphsPage([
+        ["Sentencia Nº 57 MINISTRO REDACTOR:"],
+        ["DOCTOR JUAN PEREZ GOMEZ"],
+        ["Montevideo, treinta y uno de marzo de dos mil veinticinco"],
+        ["VISTOS:"],
+        [
+          "Para sentencia definitiva, estos autos caratulados: AA - UN",
+          "DELITO DE RAPIÑA - CASACIÓN PENAL, IUE: 2-1234/2023, venidos",
+          "a conocimiento de la Suprema Corte de Justicia en virtud del",
+          "recurso de casación interpuesto por la defensa contra la",
+          "sentencia del Tribunal, que aplicó el art. 344 del Código Penal.",
+        ],
+      ]),
+    ]);
+    await page.goto("/sentencias/nueva");
+    await hydrated(page);
+    await page.getByRole("button", { name: "Leer PDF" }).click();
+    await expect(page.getByRole("status")).toContainText("Elegí un archivo PDF.");
+    await page.getByLabel("PDF de la sentencia").setInputFiles({ name: "sentencia.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
+    await page.getByRole("button", { name: "Leer PDF" }).click();
+    await expect(page.getByRole("status")).toContainText("Completé sede, número, fecha, IUE, materia, redactor y el texto.");
+    await expect(page.getByRole("status")).toContainText("Leí el PDF (1 página)");
+    await expect(page.getByLabel("Número")).toHaveValue("57/2025");
+    await expect(page.getByLabel("Texto")).toHaveValue(/caratulados: AA - UN DELITO DE RAPIÑA - CASACIÓN PENAL, IUE: 2-1234\/2023, venidos/);
+    await checkA11y(page, "formulario tras leer un PDF");
+    await page.getByRole("button", { name: "Guardar sentencia" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 57\/2025 – SCJ/ })).toBeVisible();
   });
 });

@@ -83,8 +83,8 @@ usuarios del original.
 
 ## Lo próximo, en orden de utilidad para uso propio
 
-1. ~~Importar una sentencia pegando su enlace~~ (hecho el 2026-12-07: sentencias de casación por enlace y datos desde
-   el texto pegado; leer el PDF solo queda pendiente de agregar un lector de PDF; la BJN está en mantenimiento).
+1. ~~Importar una sentencia pegando su enlace~~ (hecho el 2026-12-07: sentencias de casación o su PDF por enlace,
+   PDF subido y datos desde el texto pegado; la BJN está en mantenimiento y su ficha nueva queda por validar).
 2. **Resultados agrupados por norma** (opcional, junto a la vista por artículo). Ayuda en búsquedas amplias, como
    «prisión», que hoy devuelven cientos de artículos sueltos.
 3. **Detectar citas también en el texto de las normas** («artículo 266 de este Código», «Ley N° 19.580»), para

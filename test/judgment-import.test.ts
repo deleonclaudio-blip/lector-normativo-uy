@@ -134,8 +134,90 @@ describe("FT24 importar sentencias: enlaces", () => {
     expect(r1.error).toMatch(/redirige/);
     expect((await importJudgmentFromUrl(CAS, fake({ [CAS]: { status: 404 } }))).error).toMatch(/404/);
     expect((await importJudgmentFromUrl(CAS, fake({}))).error).toMatch(/No pude abrir/);
-    const PDFURL = "https://www.poderjudicial.gub.uy/sites/default/files/x.pdf";
-    const pdf = await importJudgmentFromUrl(PDFURL, fake({ [PDFURL]: { type: "application/pdf" } }));
-    expect(pdf).toMatchObject({ ok: true, pdfUrl: PDFURL, notice: expect.stringMatching(/no lee PDF/) });
+  });
+});
+
+import { makePdf, paragraphsPage } from "./helpers/pdf";
+import { judgmentFromPdf } from "@/lib/judgmentImport";
+import { pdfToText } from "@/lib/pdfText";
+
+const PAGE1 = paragraphsPage([
+  ["Sentencia Nº 57 MINISTRO REDACTOR:"],
+  ["DOCTOR JUAN PEREZ GOMEZ"],
+  ["Montevideo, treinta y uno de marzo de dos mil veinticinco"],
+  ["VISTOS:"],
+  [
+    "Para sentencia definitiva, estos autos caratulados: “AA - UN",
+    "DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE: 2-1234/2023, venidos",
+    "a conocimiento de la Suprema Corte de Justicia en virtud del",
+    "recurso de casación interpuesto por la defensa contra la",
+    "sentencia definitiva Nº 12/2024 del Tribunal de Apelaciones en",
+    "lo Penal de 2º Turno.",
+  ],
+  ["RESULTANDO:"],
+  [
+    "I) Por sentencia de primera instancia se condenó al imputado",
+    "como autor de un delito de rapiña, con aplicación de los arts.",
+  ],
+]);
+const PAGE2 = paragraphsPage([
+  ["344 y 46 del Código Penal, a la pena de cuatro años de"],
+  ["penitenciaría."],
+  ["II) En segunda instancia se confirmó la recurrida en todos sus", "términos."],
+]).map((l, i) => (i < 2 ? { ...l, x: 72 } : l)); // la página 2 sigue el párrafo: sin sangría
+
+describe("FT24 importar sentencias: PDF", () => {
+  it("lee el PDF con párrafos por sangría", async () => {
+    const { text, pages } = await pdfToText(makePdf([PAGE1, PAGE2]));
+    expect(pages).toBe(2);
+    expect(text).toContain("\n\nVISTOS:");
+    expect(text).toContain("Turno.\n\nRESULTANDO:");
+  });
+
+  it("propone texto y datos desde el PDF", async () => {
+    const r = await judgmentFromPdf(makePdf([PAGE1, PAGE2]), "https://www.poderjudicial.gub.uy/x.pdf", { court: "XX", decidedAt: "2000-01-01" });
+    expect(r.ok).toBe(true);
+    expect(r.values).toMatchObject({
+      court: "SCJ",
+      judgmentNumber: "57/2025",
+      decidedAt: "2025-03-31",
+      iue: "2-1234/2023",
+      judges: "Redactor: Juan Perez Gomez",
+      matter: "Penal",
+    });
+    const paras = r.values!.text!.split("\n");
+    expect(paras).toContain("RESULTANDO:");
+    expect(paras.find((p) => p.startsWith("Para sentencia"))).toMatch(/“AA - UN DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE: 2-1234\/2023, venidos a conocimiento .* de 2º Turno\.$/);
+    // el párrafo sigue de una página a otra
+    expect(paras.find((p) => p.startsWith("I)"))).toBe(
+      "I) Por sentencia de primera instancia se condenó al imputado como autor de un delito de rapiña, con aplicación de los arts. 344 y 46 del Código Penal, a la pena de cuatro años de penitenciaría.",
+    );
+    expect(paras.at(-1)).toBe("II) En segunda instancia se confirmó la recurrida en todos sus términos.");
+    expect(r.notice).toMatch(/Leí el PDF \(2 páginas\)/);
+  });
+
+  it("PDF escaneado, archivo que no es PDF", async () => {
+    const scanned = await judgmentFromPdf(makePdf([[{ x: 72, y: 700, text: "12" }]]), "u");
+    expect(scanned).toMatchObject({ ok: true, notice: expect.stringMatching(/escaneada/) });
+    expect(await judgmentFromPdf(new TextEncoder().encode("<html>hola</html>"), "u")).toMatchObject({ ok: false, error: "El archivo no es un PDF." });
+  });
+
+  it("de la página de casación baja el PDF y lo lee", async () => {
+    const CAS = "https://www.poderjudicial.gub.uy/sentencias-de-casacion/26022026-aa";
+    const PDF_URL = "https://www.poderjudicial.gub.uy/sites/default/files/2026-04/122%20sentencia.pdf";
+    const fetcher: Fetcher = async (url) =>
+      url === CAS
+        ? { url, status: 200, contentType: "text/html", body: CASACION_HTML }
+        : url === PDF_URL
+          ? { url, status: 200, contentType: "application/pdf", body: "", bytes: makePdf([PAGE1, PAGE2]) }
+          : Promise.reject(new Error("sin red"));
+    const r = await importJudgmentFromUrl(CAS, fetcher);
+    // los datos del texto mandan sobre los de la página (fecha del rótulo, IUE)
+    expect(r.values).toMatchObject({ court: "SCJ", decidedAt: "2025-03-31", judgmentNumber: "57/2025", iue: "2-1234/2023", sourceUrl: CAS });
+    expect(r.values?.text).toMatch(/^Sentencia Nº 57/);
+    expect(r.pdfUrl).toBe(PDF_URL);
+    // si el PDF no baja, quedan los datos de la página y el enlace para abrirlo
+    const r2 = await importJudgmentFromUrl(CAS, async (url) => (url === CAS ? { url, status: 200, contentType: "text/html", body: CASACION_HTML } : { url, status: 500, contentType: "text/html", body: "" }));
+    expect(r2).toMatchObject({ ok: true, pdfUrl: PDF_URL, values: { iue: "2-8430/2022" }, notice: expect.stringMatching(/No pude bajar el PDF \(El sitio respondió con un error \(500\)/) });
   });
 });

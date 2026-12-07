@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
-import { importJudgmentAction, saveJudgmentAction, type ActionState } from "@/app/actions";
+import { importJudgmentAction, importJudgmentPdfAction, saveJudgmentAction, type ActionState } from "@/app/actions";
+import type { ImportResult } from "@/lib/judgmentImport";
 import { submitWithoutReset } from "@/lib/forms";
 import { extractJudgmentMeta, reflowPdfLines } from "@/lib/judgmentText";
 
@@ -108,23 +109,47 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     setReport({ tone: "info", message: parts.join(" ") });
   }
 
+  function applyImport(r: ImportResult) {
+    if (!r.ok || !r.values) {
+      setReport({ tone: "error", message: r.error ?? "No se pudo importar." });
+      return;
+    }
+    const { text, ...meta } = r.values;
+    const hadText = Boolean(latest.current.v.text.trim());
+    const changed = fill({ ...meta, text: hadText ? undefined : text });
+    const filled = META_FIELDS.filter((f) => changed.includes(f)).map((f) => FIELD_NAMES[f]);
+    if (changed.includes("text")) filled.push("el texto");
+    setReport({
+      tone: "info",
+      message: [
+        filled.length ? `Completé ${listOf(filled)}.` : "",
+        text && hadText ? "«Texto» ya tenía contenido: no lo reemplacé (borralo y volvé a importar si querés el del PDF)." : "",
+        r.notice ?? "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      pdfUrl: r.pdfUrl,
+    });
+  }
+
   function importUrl(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    startImport(async () => {
-      const r = await importJudgmentAction(url);
-      if (!r.ok || !r.values) {
-        setReport({ tone: "error", message: r.error ?? "No se pudo importar." });
-        return;
-      }
-      const { text, ...meta } = r.values;
-      const changed = fill({ ...meta, text: latest.current.v.text.trim() ? undefined : text });
-      const filled = changed.filter((f) => f !== "sourceUrl").map((f) => FIELD_NAMES[f]);
-      setReport({
-        tone: "info",
-        message: [filled.length ? `Completé ${listOf(filled)}.` : "", r.notice ?? ""].filter(Boolean).join(" "),
-        pdfUrl: r.pdfUrl,
-      });
-    });
+    startImport(async () => applyImport(await importJudgmentAction(url)));
+  }
+
+  function importPdf(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const file = fd.get("pdf");
+    if (!(file instanceof File) || !file.size) {
+      setReport({ tone: "error", message: "Elegí un archivo PDF." });
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setReport({ tone: "error", message: "El PDF es demasiado grande (más de 15 MB)." });
+      return;
+    }
+    startImport(async () => applyImport(await importJudgmentPdfAction(fd)));
   }
 
   return (
@@ -135,8 +160,8 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             Importar desde un enlace
           </h2>
           <p id="j-import-help" className="text-xs text-ink-muted">
-            Sentencias de casación del Poder Judicial o la Base de Jurisprudencia Nacional. Trae los datos y los deja en el
-            formulario para que los revises; no guarda nada solo.
+            Sentencias de casación del Poder Judicial, un PDF del Poder Judicial o la Base de Jurisprudencia Nacional. Trae
+            los datos y el texto y los deja en el formulario para que los revises; no guarda nada solo.
           </p>
           <div className="flex flex-wrap gap-2">
             <label htmlFor="j-import-url" className="sr-only">
@@ -154,6 +179,22 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             />
             <button type="submit" disabled={importing} className="rounded border border-accent px-4 py-2 font-medium text-accent disabled:opacity-60">
               {importing ? "Trayendo…" : "Traer datos"}
+            </button>
+          </div>
+        </form>
+      )}
+      {!v.documentId && (
+        <form onSubmit={importPdf} className="space-y-2 rounded border border-line p-4" aria-labelledby="j-pdf-title">
+          <h2 id="j-pdf-title" className="font-medium">
+            Leer un PDF
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="j-pdf" className="text-sm">
+              PDF de la sentencia
+            </label>
+            <input id="j-pdf" name="pdf" type="file" accept="application/pdf,.pdf" className="min-w-0 flex-1 text-sm" />
+            <button type="submit" disabled={importing} className="rounded border border-accent px-4 py-2 font-medium text-accent disabled:opacity-60">
+              {importing ? "Leyendo…" : "Leer PDF"}
             </button>
           </div>
         </form>

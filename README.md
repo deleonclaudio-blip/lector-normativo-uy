@@ -65,12 +65,15 @@ En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto)
 vincular con artículos. Dos ayudas, que solo completan el formulario (nada se guarda sin que lo revises):
 
 - **Importar desde un enlace**: pegá el enlace de una sentencia de casación del Poder Judicial
-  (`poderjudicial.gub.uy/sentencias-de-casacion/…`) y trae la sede, el IUE, la materia y el enlace al PDF. El texto
-  hay que copiarlo del PDF (la app no lee PDF). Los enlaces de la Base de Jurisprudencia Nacional se aceptan, pero la
-  BJN está en mantenimiento desde 2026: la app lo avisa. Solo se aceptan enlaces del Poder Judicial, de a uno.
-- **Completar desde el texto**: con el texto pegado, une los renglones cortados del PDF en párrafos y busca sede,
-  número, fecha (también en palabras: «veintiséis de febrero de dos mil veintiséis»), IUE, redactor y materia. No
-  pisa lo que escribiste vos; sí corrige lo que había completado sola.
+  (`poderjudicial.gub.uy/sentencias-de-casacion/…`) o el de su PDF. La app baja el PDF, lo lee y completa el texto
+  (en párrafos, sin números de página), sede, número, fecha, IUE, redactor y materia. Los enlaces de la Base de
+  Jurisprudencia Nacional se aceptan, pero la BJN está en mantenimiento desde 2026: la app lo avisa. Solo se aceptan
+  enlaces del Poder Judicial, de a uno.
+- **Leer un PDF**: lo mismo con un PDF que tengas en la computadora (hasta 15 MB). Un PDF escaneado (imagen, sin
+  texto) no se puede leer: la app lo avisa.
+- **Completar desde el texto**: con el texto pegado a mano, une los renglones cortados y busca los mismos datos
+  (también la fecha en palabras: «veintiséis de febrero de dos mil veintiséis»). No pisa lo que escribiste vos; sí
+  corrige lo que había completado sola.
 
 **Citas detectadas**: al abrir una sentencia, las citas a normas del texto («arts. 340 y 341 del Código Penal»,
 «art. 360 del C.P.P.», «Ley N° 19.580, art. 5», «arts. 54 a 56 del CP», «del mismo cuerpo legal») se convierten en

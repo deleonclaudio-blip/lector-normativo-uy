@@ -1,4 +1,5 @@
-import { extractJudgmentMeta, findDates, looksLikeMaintenance, type JudgmentMeta } from "@/lib/judgmentText";
+import { extractJudgmentMeta, findDates, looksLikeMaintenance, reflowPdfLines, type JudgmentMeta } from "@/lib/judgmentText";
+import { MAX_PDF_BYTES, pdfToText } from "@/lib/pdfText";
 
 /**
  * Importar una sentencia desde un enlace del Poder Judicial, de a una y a pedido del usuario.
@@ -16,10 +17,14 @@ export interface ImportResult {
   notice?: string;
 }
 
-export type Fetcher = (url: string) => Promise<{ url: string; status: number; contentType: string; body: string }>;
+export type Fetcher = (
+  url: string,
+) => Promise<{ url: string; status: number; contentType: string; body: string; bytes?: Uint8Array }>;
 
 const ALLOWED_HOSTS = new Set(["www.poderjudicial.gub.uy", "poderjudicial.gub.uy", "bjn.poderjudicial.gub.uy"]);
 const MAX_BYTES = 5 * 1024 * 1024;
+
+class TooLarge extends Error {}
 
 export const defaultFetcher: Fetcher = async (url) => {
   const res = await fetch(url, {
@@ -28,10 +33,15 @@ export const defaultFetcher: Fetcher = async (url) => {
     headers: { "user-agent": "lector-normativo (uso personal)", accept: "text/html,application/pdf;q=0.9,*/*;q=0.5" },
   });
   const type = res.headers.get("content-type") ?? "";
+  const isPdf = type.includes("pdf");
   const len = Number(res.headers.get("content-length") ?? 0);
-  if (len > MAX_BYTES) throw new Error("La página es demasiado grande.");
-  // el PDF no se lee acá (no hay lector de PDF en la app): alcanza con saber que lo es
-  const body = type.includes("pdf") ? "" : (await res.text()).slice(0, MAX_BYTES);
+  if (len > (isPdf ? MAX_PDF_BYTES : MAX_BYTES)) throw new TooLarge();
+  if (isPdf) {
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength > MAX_PDF_BYTES) throw new TooLarge();
+    return { url: res.url || url, status: res.status, contentType: type, body: "", bytes };
+  }
+  const body = (await res.text()).slice(0, MAX_BYTES);
   return { url: res.url || url, status: res.status, contentType: type, body };
 };
 
@@ -88,37 +98,67 @@ function checkUrl(raw: string): URL | string {
   return url;
 }
 
-const PASTE_HINT = "Abrí el PDF, copiá todo el texto (Ctrl+A y Ctrl+C), pegalo en «Texto» y tocá «Completar desde el texto».";
+const PASTE_HINT = "Si preferís, abrí el PDF, copiá el texto, pegalo en «Texto» y tocá «Completar desde el texto».";
+
+type Values = NonNullable<ImportResult["values"]>;
+
+/** Texto y datos de una sentencia en PDF. Los datos del texto mandan sobre los de la página. */
+export async function judgmentFromPdf(bytes: Uint8Array, sourceUrl: string, base: Partial<Values> = {}): Promise<ImportResult> {
+  let raw: { text: string; pages: number };
+  try {
+    raw = await pdfToText(bytes);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error && /PDF/.test(err.message) ? err.message : "No pude leer el PDF: puede estar dañado o protegido." };
+  }
+  if (raw.text.replace(/\s/g, "").length < 200) {
+    return {
+      ok: true,
+      values: { ...base, sourceUrl },
+      pdfUrl: sourceUrl || undefined,
+      notice: "El PDF no tiene texto seleccionable (parece una imagen escaneada): hay que copiarlo o transcribirlo a mano.",
+    };
+  }
+  const { text } = reflowPdfLines(raw.text, { force: true });
+  const meta = extractJudgmentMeta(text);
+  const values: Values = { ...base, sourceUrl, text };
+  for (const [k, v] of Object.entries(meta) as [keyof JudgmentMeta, string][]) if (v) values[k] = v;
+  return {
+    ok: true,
+    values,
+    pdfUrl: sourceUrl || undefined,
+    notice: `Leí el PDF (${raw.pages} ${raw.pages === 1 ? "página" : "páginas"}). Revisá los datos y el principio y el final del texto (encabezados o números de página) antes de guardar.`,
+  };
+}
 
 export async function importJudgmentFromUrl(raw: string, fetcher: Fetcher = defaultFetcher): Promise<ImportResult> {
   const url = checkUrl(raw);
   if (typeof url === "string") return { ok: false, error: url };
 
-  let page: Awaited<ReturnType<Fetcher>>;
-  try {
-    page = await fetcher(url.toString());
-  } catch {
-    return { ok: false, error: "No pude abrir el enlace: revisá tu conexión o probá más tarde." };
-  }
-  const finalHost = (() => {
+  const get = async (target: string) => {
+    let page: Awaited<ReturnType<Fetcher>>;
     try {
-      return new URL(page.url).hostname;
-    } catch {
-      return url.hostname;
+      page = await fetcher(target);
+    } catch (err) {
+      return err instanceof TooLarge
+        ? "El archivo es demasiado grande para importarlo."
+        : "No pude abrir el enlace: revisá tu conexión o probá más tarde.";
     }
-  })();
-  if (!ALLOWED_HOSTS.has(finalHost)) return { ok: false, error: "El enlace redirige fuera del Poder Judicial: no lo importo." };
-  if (page.status === 404) return { ok: false, error: "Esa página no existe (error 404)." };
-  if (page.status >= 400) return { ok: false, error: `El sitio respondió con un error (${page.status}). Probá más tarde.` };
+    let finalHost: string;
+    try {
+      finalHost = new URL(page.url).hostname;
+    } catch {
+      finalHost = new URL(target).hostname;
+    }
+    if (!ALLOWED_HOSTS.has(finalHost)) return "El enlace redirige fuera del Poder Judicial: no lo importo.";
+    if (page.status === 404) return "Esa página no existe (error 404).";
+    if (page.status >= 400) return `El sitio respondió con un error (${page.status}). Probá más tarde.`;
+    return page;
+  };
 
-  if (page.contentType.includes("pdf")) {
-    return {
-      ok: true,
-      values: { sourceUrl: url.toString() },
-      pdfUrl: url.toString(),
-      notice: `Es un PDF: la app no lee PDF todavía. ${PASTE_HINT}`,
-    };
-  }
+  const page = await get(url.toString());
+  if (typeof page === "string") return { ok: false, error: page };
+
+  if (page.contentType.includes("pdf")) return judgmentFromPdf(page.bytes ?? new Uint8Array(), url.toString());
 
   const text = htmlToText(page.body);
   if (looksLikeMaintenance(text)) {
@@ -132,21 +172,29 @@ export async function importJudgmentFromUrl(raw: string, fetcher: Fetcher = defa
   if (url.hostname.endsWith("poderjudicial.gub.uy") && url.pathname.startsWith("/sentencias-de-casacion/")) {
     const p = parseCasacionPage(page.body, page.url || url.toString());
     if (!p.title) return { ok: false, error: "No reconocí la página: no tiene la carátula de la sentencia." };
-    const values: ImportResult["values"] = {
+    const base: Values = {
       sourceUrl: url.toString(),
       court: "SCJ",
       iue: p.iue,
       decidedAt: p.labelDate,
       matter: /penal/i.test(p.title) ? "Penal" : undefined,
     };
-    return {
+    if (!p.pdfUrl) {
+      return { ok: true, values: base, notice: `«${p.title}». La página no tiene un PDF adjunto: pegá el texto de la sentencia abajo.` };
+    }
+    const fallback = (why: string): ImportResult => ({
       ok: true,
-      values,
+      values: base,
       pdfUrl: p.pdfUrl,
-      notice: p.pdfUrl
-        ? `«${p.title}». El texto está en el PDF adjunto. ${PASTE_HINT} La fecha del rótulo puede no ser la de la sentencia: la del texto tiene prioridad.`
-        : `«${p.title}». La página no tiene un PDF adjunto: pegá el texto de la sentencia abajo.`,
-    };
+      notice: `«${p.title}». ${why} ${PASTE_HINT}`,
+    });
+    if (!ALLOWED_HOSTS.has(new URL(p.pdfUrl).hostname)) return fallback("El PDF está fuera del Poder Judicial: no lo bajé.");
+    const pdf = await get(p.pdfUrl);
+    if (typeof pdf === "string") return fallback(`No pude bajar el PDF (${pdf.replace(/\.$/, "")}).`);
+    if (!pdf.contentType.includes("pdf") || !pdf.bytes) return fallback("El adjunto no es un PDF.");
+    const r = await judgmentFromPdf(pdf.bytes, url.toString(), base);
+    if (!r.ok) return fallback(r.error ?? "No pude leer el PDF.");
+    return { ...r, pdfUrl: p.pdfUrl, notice: `«${p.title}». ${r.notice}` };
   }
 
   // otra página del Poder Judicial (p. ej., la ficha de la BJN cuando vuelva): datos del texto visible
