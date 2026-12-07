@@ -38,7 +38,7 @@ export default function HomePage() {
               <li key={d.id}>
                 <Link href={`/doc/${d.id}`} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 hover:bg-accent-soft">
                   <span className="font-medium">
-                    {d.shortTitle ? <span className="mr-2 text-accent">{d.shortTitle}</span> : null}
+                    {d.shortTitle ? <span className="mr-1 text-accent">{d.shortTitle}</span> : null}{" "}
                     {d.title}
                   </span>
                   <span className="text-sm text-ink-muted">Actualizada al {formatInstant(d.fetchedAt)}</span>

@@ -1,20 +1,22 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, ne } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { documents, sections } from "@/db/schema";
 
-export function listDocuments(db: DB) {
-  return db
+/** Normas cargadas; las sentencias tienen su propio listado salvo que se pidan. */
+export function listDocuments(db: DB, { withJudgments = false } = {}) {
+  const q = db
     .select({
       id: documents.id,
       title: documents.title,
       shortTitle: documents.shortTitle,
       number: documents.number,
       year: documents.year,
+      kind: documents.kind,
+      promulgatedAt: documents.promulgatedAt,
       fetchedAt: documents.fetchedAt,
     })
-    .from(documents)
-    .orderBy(desc(documents.fetchedAt))
-    .all();
+    .from(documents);
+  return (withJudgments ? q : q.where(ne(documents.kind, "sentencia"))).orderBy(desc(documents.fetchedAt)).all();
 }
 
 export function getDocument(db: DB, id: string) {
