@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
+import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,9 +11,24 @@ export const metadata: Metadata = {
   description: "Lector anotado de normativa penal uruguaya, para uso personal.",
 };
 
+const NAV = [
+  { href: "/explorar", label: "Explorar" },
+  { href: "/sentencias", label: "Sentencias" },
+  { href: "/favoritos", label: "Favoritos" },
+  { href: "/notas", label: "Notas" },
+];
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-UY">
+    <html lang="es-UY" suppressHydrationWarning>
+      <head>
+        {/* aplica el tamaño de letra guardado antes del primer pintado */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var i=localStorage.getItem(${JSON.stringify(FONT_KEY)});var s=${JSON.stringify(FONT_STEPS)};if(i!==null&&s[+i])document.documentElement.style.setProperty("--text-reading",s[+i]+"rem")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen">
         <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-surface focus:p-2">
           Ir al contenido
@@ -27,12 +45,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/buscar" className="rounded border border-line px-3 py-1.5 sm:hidden">
                 Buscar
               </Link>
-              <Link href="/favoritos" className="hover:text-accent hover:underline">
-                Favoritos
-              </Link>
-              <Link href="/notas" className="hover:text-accent hover:underline">
-                Notas
-              </Link>
+              {NAV.map((l) => (
+                <Link key={l.href} href={l.href} className="hidden hover:text-accent hover:underline sm:inline">
+                  {l.label}
+                </Link>
+              ))}
+              <Suspense>
+                <MobileMenu links={NAV} />
+              </Suspense>
             </nav>
           </div>
         </header>

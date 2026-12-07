@@ -1,0 +1,197 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { openDb } from "@/db/client";
+import { migrateDb } from "@/db/migrate";
+import { documents, sections } from "@/db/schema";
+import { saveNote } from "@/lib/annotations";
+import { backupDb, listBackups } from "@/lib/backup";
+import { citations, documentCitation, lawNumber } from "@/lib/cite";
+import { exportNotesMarkdown } from "@/lib/export";
+import { importNorm } from "@/lib/impo/import";
+import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
+import { deleteJudgment, getJudgment, listJudgments, saveJudgment, validateJudgment } from "@/lib/judgments";
+import { createLink, deleteLink, incomingImpoRefs, manualLinksForDocument } from "@/lib/links";
+import { parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
+
+const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures", name));
+const CPP_URL = "https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014";
+const CP_URL = "https://www.impo.com.uy/bases/codigo-penal/9155-1933";
+
+function setup() {
+  const db = openDb(":memory:");
+  migrateDb(db);
+  const cpp = importNorm(db, parseImpoNorm(decodeImpoJson(fixture("cpp-muestra.json"))), CPP_URL).documentId;
+  const cp = importNorm(db, parseImpoNorm(decodeImpoJson(fixture("cp-muestra.json"))), CP_URL).documentId;
+  const section = (documentId: string, key: string) =>
+    db.select().from(sections).all().find((s) => s.documentId === documentId && s.key === key)!;
+  const doc = (id: string) => db.select().from(documents).where(eq(documents.id, id)).get()!;
+  return { db, cpp, cp, section, doc };
+}
+
+const JUDGMENT = {
+  court: "SCJ",
+  judgmentNumber: "1234/2024",
+  decidedAt: "2024-05-13",
+  iue: "2-1111/2023",
+  matter: "Penal",
+  text: "VISTOS:\r\nPara sentencia definitiva.\n\nRESULTANDO:   I) Que la defensa…",
+};
+
+describe("citas", () => {
+  it("formatea el número de ley con punto de miles", () => {
+    expect(lawNumber("19293")).toBe("19.293");
+    expect(lawNumber("9155")).toBe("9.155");
+    expect(lawNumber("123")).toBe("123");
+  });
+
+  it("cita el código con su ley y sin el año que agrega IMPO", () => {
+    const { db, cpp, section, doc } = setup();
+    const d = doc(cpp);
+    expect(documentCitation(d)).toBe("Código del Proceso Penal (Ley N° 19.293)");
+    const c = citations(d, section(cpp, "art:266"), null);
+    expect(c.corta).toBe("art. 266 del CPP");
+    expect(c.completa).toBe("Código del Proceso Penal (Ley N° 19.293), art. 266");
+    expect(c.conFuente).toMatch(/^Código del Proceso Penal \(Ley N° 19\.293\), art\. 266 \(texto según IMPO al .+\)$/);
+    expect(c.conTexto).toMatch(/^«.+» \(art\. 266 del CPP\)$/s);
+    db.$client.close();
+  });
+
+  it("cita una sentencia con sede, número, fecha e IUE", () => {
+    const { db } = setup();
+    const id = saveJudgment(db, JUDGMENT);
+    const d = db.select().from(documents).where(eq(documents.id, id)).get()!;
+    expect(documentCitation(d, getJudgment(db, id))).toBe("SCJ, Sentencia N° 1234/2024 de 13 de mayo de 2024, IUE 2-1111/2023");
+  });
+});
+
+describe("vínculos", () => {
+  it("las remisiones de las notas de IMPO se ven desde el artículo citado", () => {
+    const { db, cpp } = setup();
+    const refs = incomingImpoRefs(db, cpp);
+    expect(refs.get("art:266")?.map((r) => r.sectionNumber)).toEqual(["81"]);
+    expect(refs.get("art:81")?.map((r) => r.sectionNumber)).toEqual(["266"]);
+    expect(refs.get("art:403")?.map((r) => r.sectionNumber)).toEqual(["1", "2", "81", "266"]);
+    expect(refs.get("art:295-bis")?.map((r) => r.sectionNumber)).toEqual(["266"]);
+    // la ley original (leyes-originales/19293-2014) no es este documento
+    expect(refs.get("art:179")).toBeUndefined();
+  });
+
+  it("un vínculo manual aparece en ambos extremos y se puede quitar", () => {
+    const { db, cpp, cp, section } = setup();
+    const from = section(cpp, "art:266");
+    const to = section(cp, "art:1");
+    const id = createLink(db, { fromDocumentId: cpp, fromSectionId: from.id, toDocumentId: cp, toSectionId: to.id, relation: "aplica", comment: " ejemplo " });
+    const out = manualLinksForDocument(db, cpp);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ direction: "out", localSectionId: from.id, comment: "ejemplo", other: { documentId: cp, sectionNumber: "1" } });
+    const inc = manualLinksForDocument(db, cp);
+    expect(inc[0]).toMatchObject({ direction: "in", localSectionId: to.id, other: { shortTitle: "CPP", sectionNumber: "266" } });
+    expect(() => createLink(db, { fromDocumentId: cpp, fromSectionId: from.id, toDocumentId: cp, toSectionId: to.id, relation: "aplica" })).toThrow(/ya existe/);
+    deleteLink(db, id);
+    expect(manualLinksForDocument(db, cpp)).toHaveLength(0);
+  });
+
+  it("no vincula un artículo consigo mismo", () => {
+    const { db, cpp, section } = setup();
+    const s = section(cpp, "art:266");
+    expect(() => createLink(db, { fromDocumentId: cpp, fromSectionId: s.id, toDocumentId: cpp, toSectionId: s.id, relation: "cita" })).toThrow(/consigo mismo/);
+  });
+});
+
+describe("sentencias", () => {
+  it("valida los datos obligatorios y la fecha", () => {
+    expect(validateJudgment({ ...JUDGMENT, court: " " })).toMatch(/tribunal/);
+    expect(validateJudgment({ ...JUDGMENT, decidedAt: "13/05/2024" })).toMatch(/AAAA-MM-DD/);
+    expect(validateJudgment({ ...JUDGMENT, decidedAt: "2024-02-30" })).toMatch(/no existe/);
+    expect(validateJudgment({ ...JUDGMENT, text: "  \n " })).toMatch(/texto/);
+    expect(validateJudgment({ ...JUDGMENT, sourceUrl: "ftp://x" })).toMatch(/http/);
+    expect(validateJudgment(JUDGMENT)).toBeNull();
+  });
+
+  it("guarda, se busca por texto, rechaza duplicados y se edita", () => {
+    const { db } = setup();
+    const id = saveJudgment(db, { ...JUDGMENT, sourceUrl: "https://bjn.poderjudicial.gub.uy/BJNPUBLICA/x" });
+    const d = db.select().from(documents).where(eq(documents.id, id)).get()!;
+    expect(d).toMatchObject({ kind: "sentencia", source: "bjn", promulgatedAt: "2024-05-13", year: 2024 });
+    const text = db.select().from(sections).where(eq(sections.documentId, id)).get()!.text;
+    expect(text).toBe("VISTOS:\n\nPara sentencia definitiva.\n\nRESULTANDO: I) Que la defensa…");
+    expect(searchArticles(db, "resultando defensa")!.hits.map((h) => h.documentId)).toEqual([id]);
+    expect(() => saveJudgment(db, JUDGMENT)).toThrow(/Ya cargaste/);
+    saveJudgment(db, { ...JUDGMENT, documentId: id, matter: "Penal adolescente" });
+    expect(getJudgment(db, id)?.matter).toBe("Penal adolescente");
+    expect(listJudgments(db)).toHaveLength(1);
+  });
+
+  it("no se borra si tiene notas; sin notas se borra con sus vínculos", () => {
+    const { db, cpp } = setup();
+    const id = saveJudgment(db, JUDGMENT);
+    createLink(db, { fromDocumentId: id, fromSectionId: null, toDocumentId: cpp, toSectionId: null, relation: "interpreta" });
+    const note = saveNote(db, { documentId: id, sectionId: null, kind: "docencia", body: "Caso para clase" });
+    expect(() => deleteJudgment(db, id)).toThrow(/1 nota/);
+    db.$client.prepare("delete from notes where id = ?").run(note);
+    deleteJudgment(db, id);
+    expect(listJudgments(db)).toHaveLength(0);
+    expect(manualLinksForDocument(db, cpp)).toHaveLength(0);
+  });
+});
+
+describe("búsqueda: filtros, orden y referencias", () => {
+  it("filtra por norma y por año, y ordena por fecha", () => {
+    const { db, cpp, cp } = setup();
+    const all = searchArticles(db, "pena")!;
+    expect(new Set(all.hits.map((h) => h.documentId))).toEqual(new Set([cpp, cp]));
+    expect(searchArticles(db, "pena", { documentId: cp })!.hits.every((h) => h.documentId === cp)).toBe(true);
+    expect(searchArticles(db, "pena", { fromYear: 2000 })!.hits.every((h) => h.documentId === cpp)).toBe(true);
+    expect(searchArticles(db, "pena", { toYear: 1950 })!.hits.every((h) => h.documentId === cp)).toBe(true);
+    const recent = searchArticles(db, "pena", { order: "reciente" })!.hits;
+    expect(recent[0].documentId).toBe(cpp);
+    expect(recent.at(-1)!.documentId).toBe(cp);
+    expect(searchArticles(db, "pena", { kind: "sentencia" })!.total).toBe(0);
+  });
+
+  it("reconoce «ley N art. M» y la resuelve al artículo del código", () => {
+    const { db, cpp } = setup();
+    const ref = parseDirectRef("Ley N° 19.293, art. 266");
+    expect(ref).toEqual({ type: "lawArticle", number: "19293", article: "266" });
+    expect(resolveDirectRef(db, ref!)).toEqual({ documentId: cpp, sectionKey: "art:266" });
+    expect(parseDirectRef("ley 19293 articulo 81 bis")).toEqual({ type: "lawArticle", number: "19293", article: "81 bis" });
+  });
+});
+
+describe("respaldo y exportación", () => {
+  it("exporta las notas agrupadas por norma, con el texto si se pide", () => {
+    const { db, cpp, section } = setup();
+    saveNote(db, { documentId: cpp, sectionId: section(cpp, "art:266").id, kind: "revisar", body: "Ver plazo" });
+    saveNote(db, { documentId: cpp, sectionId: null, kind: "nota", body: "General" });
+    const now = new Date("2026-12-07T12:00:00Z");
+    const md = exportNotesMarkdown(db, { now });
+    expect(md).toContain("2 notas");
+    expect(md).toContain("## CPP – ");
+    expect(md).toContain("### Sobre toda la norma");
+    expect(md).toMatch(/### Artículo 266[^\n]*\n\n\*\*Revisar\*\*/);
+    expect(md).not.toContain("> ");
+    const withText = exportNotesMarkdown(db, { now, withText: true });
+    expect(withText).toMatch(/### Artículo 266[^\n]*\n\n> /);
+  });
+
+  it("el respaldo es una copia que se puede abrir", async () => {
+    const { db, cpp } = setup();
+    saveNote(db, { documentId: cpp, sectionId: null, kind: "nota", body: "Debe estar en la copia" });
+    const dir = mkdtempSync(path.join(tmpdir(), "lector-respaldo-"));
+    try {
+      const file = await backupDb(db, dir, new Date("2026-12-07T15:04:00Z"));
+      expect(path.basename(file)).toBe("lector-2026-12-07-15-04.db");
+      const copy = new Database(file, { readonly: true });
+      expect(copy.prepare("select body from notes").pluck().all()).toEqual(["Debe estar en la copia"]);
+      copy.close();
+      expect(listBackups(dir).map((b) => path.basename(b.file))).toEqual(["lector-2026-12-07-15-04.db"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

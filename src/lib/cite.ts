@@ -1,0 +1,67 @@
+// Citas en el formato habitual en escritos y sentencias uruguayas.
+import { formatCivilDate, formatInstant } from "./format";
+
+export interface CiteDoc {
+  kind: string;
+  title: string;
+  shortTitle: string | null;
+  number: string | null;
+  fetchedAt: Date | null;
+  source: string;
+}
+
+export interface CiteSection {
+  level: string;
+  number: string | null;
+  text: string | null;
+}
+
+export interface CiteJudgment {
+  court: string;
+  judgmentNumber: string | null;
+  decidedAt: string | null;
+  iue: string | null;
+}
+
+/** "19293" → "19.293"; "9155" → "9.155". Deja intacto lo que no es un número entero. */
+export function lawNumber(n: string): string {
+  return /^\d{4,}$/.test(n) ? n.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n;
+}
+
+export function documentCitation(doc: CiteDoc, judgment?: CiteJudgment | null): string {
+  switch (doc.kind) {
+    case "codigo":
+      // IMPO agrega el año de entrada en vigor al nombre ("Código del Proceso Penal 2017")
+      return `${doc.title.replace(/\s+\d{4}$/, "")}${doc.number ? ` (Ley N° ${lawNumber(doc.number)})` : ""}`;
+    case "constitucion":
+      return "Constitución de la República";
+    case "ley":
+      return `Ley N° ${lawNumber(doc.number ?? "")}`;
+    case "decreto_ley":
+      return `Decreto-Ley N° ${lawNumber(doc.number ?? "")}`;
+    case "sentencia":
+      if (judgment) {
+        const date = judgment.decidedAt ? ` de ${formatCivilDate(judgment.decidedAt)}` : "";
+        const iue = judgment.iue ? `, IUE ${judgment.iue}` : "";
+        return `${judgment.court}, Sentencia N° ${judgment.judgmentNumber ?? "s/n"}${date}${iue}`;
+      }
+      return doc.title;
+    default:
+      return doc.title;
+  }
+}
+
+export function citations(doc: CiteDoc, section: CiteSection | null, judgment?: CiteJudgment | null) {
+  const full = documentCitation(doc, judgment);
+  const art = section?.level === "articulo" && section.number ? section.number : null;
+  const short = doc.shortTitle && doc.kind !== "constitucion" ? doc.shortTitle : full;
+  const source =
+    doc.source === "impo" && doc.fetchedAt ? ` (texto según IMPO al ${formatInstant(doc.fetchedAt)})` : "";
+  const quoted = section?.text ? `«${section.text.replace(/\n\n/g, " ")}»` : null;
+  return {
+    corta: art ? `art. ${art} ${doc.kind === "constitucion" ? "de la Constitución" : `del ${short}`}` : short,
+    completa: art ? `${full}, art. ${art}` : full,
+    conTexto: quoted ? `${quoted} (${art ? `art. ${art} ${doc.kind === "constitucion" ? "de la Constitución" : `del ${short}`}` : full})` : null,
+    conFuente: `${art ? `${full}, art. ${art}` : full}${source}`,
+  };
+}

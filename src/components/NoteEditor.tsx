@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { saveNoteAction, type ActionState } from "@/app/actions";
+import { submitWithoutReset } from "@/lib/forms";
 
 const KINDS = [
   ["nota", "Nota"],
@@ -22,9 +23,18 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
   const lastState = useRef(state);
   const textId = useId();
   const kindId = useId();
+  // Controlados: si el guardado falla, React reinicia el formulario y se perdería el texto.
+  const [kind, setKind] = useState(note?.kind ?? "nota");
+  const [body, setBody] = useState(note?.body ?? "");
 
   useEffect(() => {
-    if (state !== lastState.current && state.ok) setOpen(false);
+    if (state !== lastState.current && state.ok) {
+      setOpen(false);
+      if (!note) {
+        setBody("");
+        setKind("nota");
+      }
+    }
     lastState.current = state;
   }, [state]);
 
@@ -41,7 +51,7 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
   }
 
   return (
-    <form action={action} className="mt-2 space-y-2 rounded border border-line bg-surface p-3">
+    <form onSubmit={submitWithoutReset(action)} className="mt-2 space-y-2 rounded border border-line bg-surface p-3">
       <input type="hidden" name="documentId" value={documentId} />
       <input type="hidden" name="sectionId" value={sectionId ?? ""} />
       {note && <input type="hidden" name="id" value={note.id} />}
@@ -49,7 +59,7 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
         <label htmlFor={kindId} className="text-sm text-ink-muted">
           Tipo
         </label>
-        <select id={kindId} name="kind" defaultValue={note?.kind ?? "nota"} className="rounded border border-line bg-paper px-2 py-1 text-sm">
+        <select id={kindId} name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded border border-line bg-paper px-2 py-1 text-sm">
           {KINDS.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -66,7 +76,8 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
         required
         autoFocus
         rows={4}
-        defaultValue={note?.body ?? ""}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
         placeholder="Tu comentario, criterio jurisprudencial, ejemplo para clase…"
         className="w-full rounded border border-line bg-paper p-2 font-serif text-[0.95rem] leading-relaxed"
         onKeyDown={(e) => {

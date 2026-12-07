@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
+import { CiteButton } from "@/components/CiteButton";
 import { DocFind } from "@/components/DocFind";
+import { FontSize } from "@/components/FontSize";
+import { JudgmentDelete } from "@/components/JudgmentDelete";
+import { LinksPanel } from "@/components/LinksPanel";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -15,6 +19,9 @@ import { countHits, termsOf } from "@/lib/highlight";
 import { loadedDocumentPaths } from "@/lib/impoLinks";
 import { LEVEL_LABEL } from "@/lib/labels";
 import { anchorFor } from "@/lib/search";
+import { citations, type CiteJudgment } from "@/lib/cite";
+import { getJudgment, listJudgments } from "@/lib/judgments";
+import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type ManualLinkView } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +47,21 @@ function headingClass(level: string) {
 
 type Section = DocumentWithSections["sections"][number];
 type Note = ReturnType<typeof notesForDocument>[number];
+type Doc = DocumentWithSections["doc"];
+
+const TARGETS_LIST = "destinos-vinculo";
+
+function citeOptions(doc: Doc, section: Section | null, judgment: CiteJudgment | null) {
+  const c = citations(doc, section, judgment);
+  const options = [
+    { label: "Corta", text: c.corta },
+    { label: "Completa", text: c.completa },
+    { label: "Con fuente y fecha", text: c.conFuente },
+    ...(c.conTexto && section?.level === "articulo" ? [{ label: "Con el texto", text: c.conTexto }] : []),
+  ];
+  // sin fecha de IMPO (sentencias) "con fuente" coincide con "completa": no repetir
+  return options.filter((o, i) => options.findIndex((x) => x.text === o.text) === i);
+}
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/doc/[id]">) {
   const { id } = await params;
@@ -63,6 +85,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     ? sections.reduce((n, s) => n + countHits(s.heading, terms) + countHits(s.text, terms), 0)
     : 0;
   const docNotes = notesBySection.get("") ?? [];
+  const judgment = doc.kind === "sentencia" ? getJudgment(db, id) : null;
+  const impoRefs = incomingImpoRefs(db, id);
+  const linksBySection = new Map<string, ManualLinkView[]>();
+  for (const l of manualLinksForDocument(db, id)) {
+    const k = l.localSectionId ?? "";
+    linksBySection.set(k, [...(linksBySection.get(k) ?? []), l]);
+  }
+  const judgmentsList = listJudgments(db).filter((j) => j.documentId !== id);
 
   return (
     <div className="mx-auto max-w-reading">
@@ -70,10 +100,51 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         {doc.shortTitle && <p className="text-sm font-medium uppercase tracking-wide text-accent">{doc.shortTitle}</p>}
         <h1 className="font-serif text-3xl font-semibold leading-tight">
           {doc.title}
-          <FavoriteButton documentId={doc.id} sectionId={null} active={favs.has("")} what="la norma" />
+          <FavoriteButton documentId={doc.id} sectionId={null} active={favs.has("")} what={judgment ? "la sentencia" : "la norma"} />
         </h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <CiteButton options={citeOptions(doc, null, judgment)} />
+          {judgment && (
+            <>
+              <Link href={`/sentencias/nueva?id=${doc.id}`} className="text-sm text-accent underline">
+                Editar datos
+              </Link>
+              <JudgmentDelete documentId={doc.id} />
+            </>
+          )}
+        </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          {doc.number && (
+          {judgment && (
+            <>
+              <dt className="text-ink-muted">Sede</dt>
+              <dd>{judgment.court}</dd>
+              {judgment.decidedAt && (
+                <>
+                  <dt className="text-ink-muted">Fecha</dt>
+                  <dd>{formatCivilDate(judgment.decidedAt)}</dd>
+                </>
+              )}
+              {judgment.iue && (
+                <>
+                  <dt className="text-ink-muted">IUE</dt>
+                  <dd>{judgment.iue}</dd>
+                </>
+              )}
+              {judgment.matter && (
+                <>
+                  <dt className="text-ink-muted">Materia</dt>
+                  <dd>{judgment.matter}</dd>
+                </>
+              )}
+              {judgment.judges && (
+                <>
+                  <dt className="text-ink-muted">Integración</dt>
+                  <dd>{judgment.judges}</dd>
+                </>
+              )}
+            </>
+          )}
+          {doc.number && !judgment && (
             <>
               <dt className="text-ink-muted">Número</dt>
               <dd>
@@ -94,30 +165,56 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               <dd>{formatCivilDate(doc.publishedAt)}</dd>
             </>
           )}
-          <dt className="text-ink-muted">Artículos</dt>
-          <dd>
-            {articleCount} · <Link href={`/doc/${doc.id}/indice`} className="text-accent underline">ver índice</Link>
-          </dd>
+          {!judgment && (
+            <>
+              <dt className="text-ink-muted">Artículos</dt>
+              <dd>
+                {articleCount} · <Link href={`/doc/${doc.id}/indice`} className="text-accent underline">ver índice</Link>
+              </dd>
+            </>
+          )}
         </dl>
         <SourceBox doc={doc} />
         <section aria-label="Notas sobre la norma" className="space-y-2">
           {docNotes.map((n) => (
             <NoteItem key={n.id} note={n} />
           ))}
-          <NoteEditor documentId={doc.id} sectionId={null} label="+ Nota sobre toda la norma" />
+          <NoteEditor documentId={doc.id} sectionId={null} label={judgment ? "+ Nota sobre la sentencia" : "+ Nota sobre toda la norma"} />
         </section>
+        <LinksPanel
+          documentId={doc.id}
+          sectionId={null}
+          impoRefs={[]}
+          manual={linksBySection.get("") ?? []}
+          listId={TARGETS_LIST}
+          defaultOpen={Boolean(judgment)}
+        />
+        <datalist id={TARGETS_LIST}>
+          {judgmentsList.map((j) => (
+            <option key={j.documentId} value={`Sentencia: ${j.title}`} />
+          ))}
+        </datalist>
       </header>
 
       <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur">
-        <DocFind query={query} total={hits} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <DocFind query={query} total={hits} />
+          </div>
+          <FontSize />
+        </div>
       </div>
 
       <div className="pb-16">
         {sections.map((s) =>
-          s.level !== "articulo" && s.sourceState === "missing_in_source" ? null : s.level === "articulo" ? (
+          s.level !== "articulo" && s.level !== "disposicion" && s.sourceState === "missing_in_source" ? null : s.level === "articulo" ||
+            s.level === "disposicion" ? (
             <Article
               key={s.id}
-              documentId={doc.id}
+              doc={doc}
+              judgment={judgment}
+              impoRefs={impoRefs.get(s.key) ?? []}
+              links={linksBySection.get(s.id) ?? []}
               section={s}
               terms={terms}
               notes={notesBySection.get(s.id) ?? []}
@@ -140,7 +237,25 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   );
 }
 
-function SourceBox({ doc }: { doc: DocumentWithSections["doc"] }) {
+function SourceBox({ doc }: { doc: Doc }) {
+  if (doc.kind === "sentencia") {
+    return (
+      <aside aria-label="Fuente" className="rounded border border-line bg-surface p-3 text-sm">
+        <p>
+          Texto cargado a mano el {formatInstant(doc.fetchedAt) ?? "—"}
+          {doc.sourceUrl ? (
+            <>
+              {" · "}
+              <a href={doc.sourceUrl} className="text-accent underline" target="_blank" rel="noreferrer">
+                {doc.source === "bjn" ? "ver en la BJN" : "ver fuente"}
+              </a>
+            </>
+          ) : null}
+          .
+        </p>
+      </aside>
+    );
+  }
   return (
     <aside aria-label="Fuente y vigencia" className="rounded border border-line bg-surface p-3 text-sm">
       <p>
@@ -170,28 +285,37 @@ function SourceBox({ doc }: { doc: DocumentWithSections["doc"] }) {
 }
 
 function Article({
-  documentId,
+  doc,
+  judgment,
+  impoRefs,
+  links,
   section,
   terms,
   notes,
   favorite,
   loaded,
 }: {
-  documentId: string;
+  doc: Doc;
+  judgment: CiteJudgment | null;
+  impoRefs: ImpoRef[];
+  links: ManualLinkView[];
   section: Section;
   terms: string[];
   notes: Note[];
   favorite: boolean;
   loaded: Map<string, string>;
 }) {
+  const documentId = doc.id;
   const anchor = anchorFor(section.key);
+  const isArticle = section.level === "articulo";
+  const label = isArticle ? `Artículo ${section.number}` : section.number ? `Disposición ${section.number}` : "Texto de la sentencia";
   const missing = section.sourceState === "missing_in_source";
   return (
     <article id={anchor} className="-mx-2 mt-6 rounded px-2 py-1">
       <h3 className="flex items-start gap-1 font-serif text-base font-semibold">
         <span className="flex-1">
           <a href={`#${anchor}`} className="hover:underline">
-            Artículo {section.number}
+            {label}
           </a>
           {section.heading && (
             <span className="font-normal italic">
@@ -200,7 +324,8 @@ function Article({
             </span>
           )}
         </span>
-        <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />
+        {isArticle && <CiteButton options={citeOptions(doc, section, judgment)} />}
+        {isArticle && <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />}
       </h3>
       {missing && (
         <p className="mt-1 text-sm text-accent">Este artículo ya no figura en IMPO desde la última actualización.</p>
@@ -228,6 +353,7 @@ function Article({
         ))}
         <NoteEditor documentId={documentId} sectionId={section.id} />
       </div>
+      {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} manual={links} listId={TARGETS_LIST} />}
     </article>
   );
 }

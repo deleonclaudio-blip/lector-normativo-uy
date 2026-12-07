@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { documents, sections } from "@/db/schema";
+import { createLink, deleteLink, isManualRelation } from "@/lib/links";
+import { deleteJudgment, saveJudgment } from "@/lib/judgments";
+import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 
@@ -48,4 +54,100 @@ export async function toggleFavoriteAction(form: FormData): Promise<void> {
   toggleFavorite(getDb(), documentId, str(form, "sectionId") || null);
   revalidatePath(`/doc/${documentId}`);
   revalidatePath("/favoritos");
+}
+
+// ---------- vínculos ----------
+
+
+/** Destino escrito a mano: "cp 310", "ley 19.293 art. 5", "ley 19.293" o "Sentencia: <título>". */
+function resolveTarget(raw: string): { documentId: string; sectionId: string | null } | null {
+  const db = getDb();
+  const text = raw.trim();
+  const sentencia = text.match(/^sentencia:\s*(.+)$/i);
+  if (sentencia) {
+    const d = db
+      .select({ id: documents.id })
+      .from(documents)
+      .where(and(eq(documents.kind, "sentencia"), eq(documents.title, sentencia[1].trim())))
+      .get();
+    // una sentencia se vincula entera: tiene un solo bloque de texto
+    return d ? { documentId: d.id, sectionId: null } : null;
+  }
+  const ref = parseDirectRef(text);
+  if (!ref) return null;
+  const r = resolveDirectRef(db, ref);
+  if (!r) return null;
+  const sectionId = r.sectionKey
+    ? (db.select({ id: sections.id }).from(sections).where(and(eq(sections.documentId, r.documentId), eq(sections.key, r.sectionKey))).get()?.id ?? null)
+    : null;
+  return { documentId: r.documentId, sectionId };
+}
+
+export async function createLinkAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const fromDocumentId = str(form, "documentId");
+  const relation = str(form, "relation");
+  if (!fromDocumentId || !isManualRelation(relation)) return { ok: false, error: "Faltan datos del vínculo." };
+  const target = resolveTarget(str(form, "target"));
+  if (!target) {
+    return {
+      ok: false,
+      error: "No encontré ese destino entre lo cargado. Escribí, por ejemplo, «cp 310», «ley 19.293 art. 5» o elegí una sentencia de la lista.",
+    };
+  }
+  try {
+    createLink(getDb(), {
+      fromDocumentId,
+      fromSectionId: str(form, "sectionId") || null,
+      toDocumentId: target.documentId,
+      toSectionId: target.sectionId,
+      relation,
+      comment: str(form, "comment"),
+    });
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo crear el vínculo." };
+  }
+  revalidatePath(`/doc/${fromDocumentId}`);
+  revalidatePath(`/doc/${target.documentId}`);
+  return { ok: true };
+}
+
+export async function deleteLinkAction(form: FormData): Promise<void> {
+  deleteLink(getDb(), str(form, "id"));
+  revalidatePath(`/doc/${str(form, "documentId")}`);
+  const other = str(form, "otherDocumentId");
+  if (other) revalidatePath(`/doc/${other}`);
+}
+
+// ---------- sentencias ----------
+
+export async function saveJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  let id: string;
+  try {
+    id = saveJudgment(getDb(), {
+      documentId: str(form, "documentId") || undefined,
+      court: str(form, "court"),
+      judgmentNumber: str(form, "judgmentNumber"),
+      decidedAt: str(form, "decidedAt"),
+      matter: str(form, "matter"),
+      iue: str(form, "iue"),
+      judges: str(form, "judges"),
+      sourceUrl: str(form, "sourceUrl"),
+      text: str(form, "text"),
+    });
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar la sentencia." };
+  }
+  revalidatePath("/sentencias");
+  revalidatePath(`/doc/${id}`);
+  redirect(`/doc/${id}`);
+}
+
+export async function deleteJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    deleteJudgment(getDb(), str(form, "documentId"));
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo borrar la sentencia." };
+  }
+  revalidatePath("/sentencias");
+  redirect("/sentencias");
 }
