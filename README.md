@@ -70,6 +70,11 @@ enlaces y se listan en *Citas detectadas* para **Vincular** o **Descartar** una 
 heurística: nada se vincula sin tu confirmación, y «del mismo cuerpo» se resuelve con la última norma citada, así que
 revisalo. Las citas a normas que no están cargadas aparecen aparte.
 
+**Punto de lectura**: la app recuerda en qué artículo ibas en cada norma. Al reabrirla te ofrece «Seguías en art. 266 ·
+Ir ahí», y el inicio muestra *Seguir leyendo*. Si seguís un enlace a otra norma (un vínculo, una nota de IMPO, una cita
+de una sentencia), aparece abajo «← Volver a CP, art. 360», que te deja en el mismo artículo; se puede encadenar. Se
+guarda en este navegador, no en la base: no va en los respaldos.
+
 **Historia del caso**: en cada sentencia se indica a cuál revisa (*Indicar la instancia anterior*) y se ve la cadena
 completa —primera instancia, apelación, casación— desde cualquiera de ellas. Si cargaste otras sentencias con la misma
 IUE, se ofrecen con un botón. La instancia («Segunda instancia», «Suprema Corte») se deduce del nombre de la sede y

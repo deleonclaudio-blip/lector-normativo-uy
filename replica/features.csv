@@ -13,7 +13,7 @@ FT11,Aumentar / disminuir tamaño de letra,lector,should,S03,F01,yes,yes,6 escal
 FT12,Notas de vigencia sobre el documento o artículo,lector,must,S03,F01,yes,yes,notas de IMPO plegadas y diferenciadas de las propias
 FT13,Enlaces inline a otras normas citadas,enlaces,must,S03,F04,yes,yes,enlaces de las notas de IMPO: a normas cargadas abren el lector; el resto va a IMPO
 FT14,Lista de documentos vinculados con contador,enlaces,should,S07 S03,F04,yes,yes,"propios (manuales, ambos sentidos) + remisiones de las notas de IMPO calculadas al vuelo"
-FT15,Volver al punto exacto de lectura tras seguir un enlace,lector,should,S03,F04,yes,partial,los enlaces internos usan anclas: el botón Atrás del navegador vuelve al punto de lectura; no hay recordatorio de posición propio
+FT15,Volver al punto exacto de lectura tras seguir un enlace,lector,should,S03,F04,yes,yes,"botón «Volver a …» tras seguir un enlace entre normas (pila por pestaña, se acomoda con Atrás); posición de lectura por norma con aviso «Seguías en…» y lista «Seguir leyendo» en el inicio (en este navegador)"
 FT16,Marcar documento como favorito,favoritos,must,S03 S10,F05,yes,yes,estrella por artículo y por norma
 FT17,Lista de favoritos,favoritos,must,S10,F05,yes,yes,
 FT18,Copiar cita formal del documento,citar,should,S11 S03,F06,yes,yes,"corta, completa, con fuente y fecha, y con el texto; copia al portapapeles"

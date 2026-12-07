@@ -10,6 +10,7 @@ import { LinksPanel } from "@/components/LinksPanel";
 import { CitationsPanel } from "@/components/CitationsPanel";
 import { CitedText } from "@/components/CitedText";
 import { CaseHistory } from "@/components/CaseHistory";
+import { ReadingTracker } from "@/components/ReadingTracker";
 import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history";
 import { citationProposals, type CitationSpan } from "@/lib/citations";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -22,7 +23,8 @@ import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { formatCivilDate, formatInstant } from "@/lib/format";
 import { countHits, termsOf } from "@/lib/highlight";
 import { loadedDocumentPaths } from "@/lib/impoLinks";
-import { LEVEL_LABEL } from "@/lib/labels";
+import { LEVEL_LABEL, docLabel } from "@/lib/labels";
+import { Suspense } from "react";
 import { anchorFor } from "@/lib/search";
 import { citations, type CiteJudgment } from "@/lib/cite";
 import { getJudgment, listJudgments } from "@/lib/judgments";
@@ -221,6 +223,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         </datalist>
       </header>
 
+      {/* antes del texto: así el aviso queda al alcance del teclado, aunque se vea abajo */}
+      <Suspense>
+        <ReadingTracker key={doc.id} documentId={doc.id} docLabel={docLabel(doc)} />
+      </Suspense>
       <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
@@ -349,7 +355,7 @@ function Article({
   const label = isArticle ? `Artículo ${section.number}` : section.number ? `Disposición ${section.number}` : "Texto de la sentencia";
   const missing = section.sourceState === "missing_in_source";
   return (
-    <article id={anchor} className="-mx-2 mt-6 rounded px-2 py-1">
+    <article id={anchor} data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""} className="-mx-2 mt-6 rounded px-2 py-1">
       <h3 className="flex items-start gap-1 font-serif text-base font-semibold">
         <span className="flex-1">
           <a href={`#${anchor}`} className="hover:underline">

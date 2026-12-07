@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { SearchForm } from "@/components/SearchForm";
+import { ContinueReading } from "@/components/ContinueReading";
 import { listDocuments } from "@/lib/documents";
 import { formatInstant } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  const docs = listDocuments(getDb());
+  const db = getDb();
+  const docs = listDocuments(db);
+  const known = db.$client.prepare("select id from documents").pluck().all() as string[];
   return (
     <div className="mx-auto max-w-reading space-y-10">
       <section className="space-y-4">
@@ -18,6 +21,8 @@ export default function HomePage() {
           prefijo, o escribí directamente <code>cpp 266</code>, <code>cp 310 bis</code> o <code>ley 19.293</code>.
         </p>
       </section>
+
+      <ContinueReading known={known} />
 
       <section aria-labelledby="normas" className="space-y-3">
         <h2 id="normas" className="font-serif text-xl font-semibold">
