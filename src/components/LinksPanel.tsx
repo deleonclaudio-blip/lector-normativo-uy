@@ -38,6 +38,7 @@ export function LinksPanel({ documentId, sectionId, impoRefs, manual, listId, de
                 <Link href={hrefFor(l.other)} className="text-accent underline">
                   {endLabel(l.other)}
                 </Link>
+                {l.origin === "detectado" && <span className="text-xs text-ink-muted">(cita detectada)</span>}
                 {l.comment && <span className="italic text-ink-muted">— {l.comment}</span>}
                 <form action={deleteLinkAction} className="ml-auto">
                   <input type="hidden" name="id" value={l.id} />

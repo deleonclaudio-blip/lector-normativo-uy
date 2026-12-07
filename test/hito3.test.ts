@@ -15,6 +15,7 @@ import { exportNotesMarkdown } from "@/lib/export";
 import { importNorm } from "@/lib/impo/import";
 import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
 import { deleteJudgment, getJudgment, listJudgments, saveJudgment, validateJudgment } from "@/lib/judgments";
+import { citationProposals, dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { createLink, deleteLink, incomingImpoRefs, manualLinksForDocument } from "@/lib/links";
 import { parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
 
@@ -193,5 +194,47 @@ describe("respaldo y exportación", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("citas detectadas en sentencias", () => {
+  it("propone, vincula, descarta y restaura", () => {
+    const { db, cpp, cp, section } = setup();
+    const id = saveJudgment(db, {
+      ...JUDGMENT,
+      text: "Se aplican los arts. 266 y 81 bis del CPP. Además el art. 310 del Código Penal y el art. 999 del CP.\nVer Ley N° 19.889 y art. 46 del mismo cuerpo.",
+    });
+    const text = db.select().from(sections).all().find((s) => s.documentId === id)!.text!;
+    const keyOf = (doc: string, key: string | null) => `${doc}|${key ? section(doc, key).id : ""}`;
+    let { proposals, spans } = citationProposals(db, id, text);
+    const st = () => Object.fromEntries(citationProposals(db, id, text).proposals.map((p) => [p.label, p.status]));
+    expect(proposals.map((p) => p.label)).toEqual([
+      "CPP, art. 266",
+      "CPP, art. 81 bis",
+      "CP, art. 310",
+      "CP, art. 999",
+      "Ley 19.889",
+      "Ley 19.889, art. 46",
+    ]);
+    expect(st()).toMatchObject({ "CPP, art. 266": "propuesta", "CP, art. 999": "sin_articulo", "Ley 19.889": "no_cargada" });
+    expect(spans).toHaveLength(5);
+    expect(spans[4].href).toBeNull(); // norma no cargada: sin enlace
+    expect(spans[0].href).toBe(`/doc/${cpp}#art-266`);
+    expect(proposals.find((p) => p.label === "CP, art. 310")!.key).toBe(keyOf(cp, "art:310"));
+
+    const target = parseTargetKey(db, keyOf(cpp, "art:266"))!;
+    createLink(db, { fromDocumentId: id, fromSectionId: null, ...{ toDocumentId: target.documentId, toSectionId: target.sectionId }, relation: "cita", origin: "detectado" });
+    expect(st()["CPP, art. 266"]).toBe("vinculada");
+    expect(manualLinksForDocument(db, cpp)[0]).toMatchObject({ origin: "detectado", direction: "in" });
+
+    dismissCitation(db, id, keyOf(cp, "art:310"));
+    dismissCitation(db, id, keyOf(cp, "art:310")); // idempotente
+    expect(st()["CP, art. 310"]).toBe("descartada");
+    restoreCitation(db, id, keyOf(cp, "art:310"));
+    expect(st()["CP, art. 310"]).toBe("propuesta");
+
+    expect(parseTargetKey(db, "?l:19889|")).toBeNull();
+    expect(parseTargetKey(db, `${cpp}|no-existe`)).toBeNull();
+    deleteJudgment(db, id); // se lleva descartes y vínculos
   });
 });

@@ -199,3 +199,18 @@ export const importRuns = sqliteTable(
     index("import_runs_document_created").on(t.documentId, t.createdAt),
   ],
 );
+
+// Citas que la detección propuso y el usuario descartó: no se vuelven a proponer.
+// target_key = "<documento destino>|<sección destino o vacío>"; así un texto editado no revive descartes.
+export const dismissedCitations = sqliteTable(
+  "dismissed_citations",
+  {
+    id: id(),
+    fromDocumentId: text("from_document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    targetKey: text("target_key").notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("dismissed_citations_unique").on(t.fromDocumentId, t.targetKey)],
+);

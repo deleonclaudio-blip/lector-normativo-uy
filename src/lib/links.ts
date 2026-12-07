@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { DB } from "@/db/client";
 import { documents, links, sections } from "@/db/schema";
@@ -84,7 +84,12 @@ export interface LinkInput {
   toSectionId: string | null;
   relation: ManualRelation;
   comment?: string | null;
+  /** "detectado": lo propuso la detección de citas y el usuario lo confirmó */
+  origin?: "manual" | "detectado";
 }
+
+/** Vínculos que el usuario creó o confirmó (los de IMPO se calculan aparte). */
+const OWN_ORIGINS = ["manual", "detectado"];
 
 export function createLink(db: DB, input: LinkInput): string {
   if (input.fromDocumentId === input.toDocumentId && input.fromSectionId === input.toSectionId) {
@@ -99,18 +104,19 @@ export function createLink(db: DB, input: LinkInput): string {
   if (same) throw new Error("Ese vínculo ya existe.");
   return db
     .insert(links)
-    .values({ ...input, comment: input.comment?.trim() || null, origin: "manual" })
+    .values({ ...input, comment: input.comment?.trim() || null, origin: input.origin ?? "manual" })
     .returning({ id: links.id })
     .get().id;
 }
 
 export function deleteLink(db: DB, id: string) {
-  db.delete(links).where(and(eq(links.id, id), eq(links.origin, "manual"))).run();
+  db.delete(links).where(and(eq(links.id, id), inArray(links.origin, OWN_ORIGINS))).run();
 }
 
 export interface ManualLinkView {
   id: string;
   relation: string;
+  origin: string;
   comment: string | null;
   direction: "out" | "in";
   /** sección de este documento a la que pertenece el vínculo (null = toda la norma) */
@@ -128,6 +134,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
     .select({
       id: links.id,
       relation: links.relation,
+      origin: links.origin,
       comment: links.comment,
       fromDocumentId: links.fromDocumentId,
       fromSectionId: links.fromSectionId,
@@ -151,7 +158,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
     .innerJoin(toDoc, eq(links.toDocumentId, toDoc.id))
     .leftJoin(fromSec, eq(links.fromSectionId, fromSec.id))
     .leftJoin(toSec, eq(links.toSectionId, toSec.id))
-    .where(and(eq(links.origin, "manual"), or(eq(links.fromDocumentId, documentId), eq(links.toDocumentId, documentId))))
+    .where(and(inArray(links.origin, OWN_ORIGINS), or(eq(links.fromDocumentId, documentId), eq(links.toDocumentId, documentId))))
     .all();
 
   const views: ManualLinkView[] = [];
@@ -160,6 +167,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
       views.push({
         id: r.id,
         relation: r.relation,
+        origin: r.origin,
         comment: r.comment,
         direction: "out",
         localSectionId: r.fromSectionId,
@@ -170,6 +178,7 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
       views.push({
         id: r.id,
         relation: r.relation,
+        origin: r.origin,
         comment: r.comment,
         direction: "in",
         localSectionId: r.toSectionId,

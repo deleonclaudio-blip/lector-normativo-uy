@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { documents, sections } from "@/db/schema";
 import { createLink, deleteLink, isManualRelation } from "@/lib/links";
+import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { deleteJudgment, saveJudgment } from "@/lib/judgments";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
@@ -116,6 +117,46 @@ export async function deleteLinkAction(form: FormData): Promise<void> {
   revalidatePath(`/doc/${str(form, "documentId")}`);
   const other = str(form, "otherDocumentId");
   if (other) revalidatePath(`/doc/${other}`);
+}
+
+// ---------- citas detectadas ----------
+
+/** Confirma una o varias citas propuestas: crea vínculos "cita" con origen "detectado". */
+export async function confirmCitationsAction(form: FormData): Promise<void> {
+  const db = getDb();
+  const documentId = str(form, "documentId");
+  if (!documentId) return;
+  const touched = new Set<string>();
+  for (const key of form.getAll("key")) {
+    if (typeof key !== "string") continue;
+    const target = parseTargetKey(db, key);
+    if (!target) continue;
+    try {
+      createLink(db, { fromDocumentId: documentId, fromSectionId: null, toDocumentId: target.documentId, toSectionId: target.sectionId, relation: "cita", origin: "detectado" });
+      restoreCitation(db, documentId, key);
+      touched.add(target.documentId);
+    } catch {
+      // ya vinculada: no es un error para quien confirma
+    }
+  }
+  revalidatePath(`/doc/${documentId}`);
+  for (const id of touched) revalidatePath(`/doc/${id}`);
+}
+
+export async function dismissCitationAction(form: FormData): Promise<void> {
+  const documentId = str(form, "documentId");
+  const key = str(form, "key");
+  if (!documentId || !key) return;
+  dismissCitation(getDb(), documentId, key);
+  revalidatePath(`/doc/${documentId}`);
+}
+
+export async function restoreCitationAction(form: FormData): Promise<void> {
+  const documentId = str(form, "documentId");
+  const key = str(form, "key");
+  if (!documentId || !key) return;
+  restoreCitation(getDb(), documentId, key);
+  revalidatePath(`/doc/${documentId}`);
 }
 
 // ---------- sentencias ----------

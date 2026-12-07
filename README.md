@@ -64,6 +64,12 @@ En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto)
 **Sentencias**: se cargan a mano en *Sentencias → Cargar sentencia*, pegando el texto de la BJN o del PDF. Quedan en la
 búsqueda y se pueden anotar, citar y vincular con artículos.
 
+**Citas detectadas**: al abrir una sentencia, las citas a normas del texto («arts. 340 y 341 del Código Penal»,
+«art. 360 del C.P.P.», «Ley N° 19.580, art. 5», «arts. 54 a 56 del CP», «del mismo cuerpo legal») se convierten en
+enlaces y se listan en *Citas detectadas* para **Vincular** o **Descartar** una por una (o todas juntas). Es una
+heurística: nada se vincula sin tu confirmación, y «del mismo cuerpo» se resuelve con la última norma citada, así que
+revisalo. Las citas a normas que no están cargadas aparecen aparte.
+
 ## Respaldo y exportación
 
 ```bash

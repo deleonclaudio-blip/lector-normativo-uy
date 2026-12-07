@@ -7,6 +7,9 @@ import { DocFind } from "@/components/DocFind";
 import { FontSize } from "@/components/FontSize";
 import { JudgmentDelete } from "@/components/JudgmentDelete";
 import { LinksPanel } from "@/components/LinksPanel";
+import { CitationsPanel } from "@/components/CitationsPanel";
+import { CitedText } from "@/components/CitedText";
+import { citationProposals, type CitationSpan } from "@/lib/citations";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -93,6 +96,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     linksBySection.set(k, [...(linksBySection.get(k) ?? []), l]);
   }
   const judgmentsList = listJudgments(db).filter((j) => j.documentId !== id);
+  // en una sentencia, las citas a normas se detectan al vuelo sobre su único bloque de texto
+  const judgmentText = judgment ? (sections.find((s) => s.level === "disposicion")?.text ?? "") : "";
+  const cited = judgment ? citationProposals(db, id, judgmentText) : null;
 
   return (
     <div className="mx-auto max-w-reading">
@@ -153,7 +159,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               </dd>
             </>
           )}
-          {doc.promulgatedAt && (
+          {doc.promulgatedAt && !judgment && (
             <>
               <dt className="text-ink-muted">Promulgación</dt>
               <dd>{formatCivilDate(doc.promulgatedAt)}</dd>
@@ -189,6 +195,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           listId={TARGETS_LIST}
           defaultOpen={Boolean(judgment)}
         />
+        {cited && <CitationsPanel documentId={doc.id} proposals={cited.proposals} />}
         <datalist id={TARGETS_LIST}>
           {judgmentsList.map((j) => (
             <option key={j.documentId} value={`Sentencia: ${j.title}`} />
@@ -220,6 +227,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               notes={notesBySection.get(s.id) ?? []}
               favorite={favs.has(s.id)}
               loaded={loaded}
+              citationSpans={s.level === "disposicion" ? cited?.spans : undefined}
             />
           ) : (
             <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
@@ -235,6 +243,16 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       </div>
     </div>
   );
+}
+
+/** Párrafos con su posición en el texto completo (para ubicar las citas detectadas). */
+function paragraphs(text: string) {
+  let offset = 0;
+  return text.split("\n\n").map((p) => {
+    const item = { text: p, offset };
+    offset += p.length + 2;
+    return item;
+  });
 }
 
 function SourceBox({ doc }: { doc: Doc }) {
@@ -294,6 +312,7 @@ function Article({
   notes,
   favorite,
   loaded,
+  citationSpans,
 }: {
   doc: Doc;
   judgment: CiteJudgment | null;
@@ -304,6 +323,7 @@ function Article({
   notes: Note[];
   favorite: boolean;
   loaded: Map<string, string>;
+  citationSpans?: CitationSpan[];
 }) {
   const documentId = doc.id;
   const anchor = anchorFor(section.key);
@@ -332,9 +352,9 @@ function Article({
       )}
       {section.text ? (
         <div className="mt-2 space-y-3 font-serif text-reading leading-relaxed">
-          {section.text.split("\n\n").map((p, i) => (
+          {paragraphs(section.text).map(({ text: p, offset }, i) => (
             <p key={i}>
-              <Highlighted text={p} terms={terms} />
+              {citationSpans?.length ? <CitedText text={p} offset={offset} spans={citationSpans} terms={terms} /> : <Highlighted text={p} terms={terms} />}
             </p>
           ))}
         </div>
