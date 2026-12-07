@@ -24,7 +24,7 @@ Pegá la dirección de la norma en IMPO (se puede pasar más de una):
 npm run import -- https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014 https://www.impo.com.uy/bases/codigo-penal/9155-1933
 ```
 
-El corpus completo (Constitución, CP, CPP, CGP, Código de la Niñez y la Adolescencia y 23 leyes y decretos-ley
+El corpus completo (Constitución, CP, CPP, CPP de 1980, CGP, Código de la Niñez y la Adolescencia y 23 leyes y decretos-ley
 penales, procesales y de ejecución, incluida la LUC) está en `corpus.txt`. Para cargarlo o actualizarlo todo:
 
 ```bash
@@ -43,7 +43,7 @@ npm run dev
 y abrí http://127.0.0.1:3000
 
 Búsqueda: todas las palabras deben aparecer; `"frase exacta"`; `imput*` por prefijo; o directo `cpp 266`,
-`cp 310 bis`, `constitucion 72`, `cna 74`, `ley 19.293`, `ley 19.574 art. 34`. En los resultados: filtros por tipo, norma y años, orden por fecha y
+`cp 310 bis`, `constitucion 72`, `cna 74`, `cpp 1980 art. 127` (o `cpp80 127`; `cpp 80` a secas es el art. 80 del vigente), `ley 19.293`, `ley 19.574 art. 34`. En los resultados: filtros por tipo, norma y años, orden por fecha y
 "buscar dentro de estos resultados".
 
 En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto), notas, favorito y **Vínculos**

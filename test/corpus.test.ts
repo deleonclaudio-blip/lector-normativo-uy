@@ -98,3 +98,40 @@ describe("leyes", () => {
     expect(parseDirectRef("cna 74")).toEqual({ type: "article", doc: "CNA", article: "74" });
   });
 });
+
+describe("CPP de 1980", () => {
+  const old = parseImpoNorm({
+    tipoNorma: "Código del Proceso Penal",
+    nroNorma: "15032",
+    anioNorma: 1980,
+    nombreNorma: "APROBADO POR DECRETO LEY N° 15.032",
+    fechaPromulgacion: "07/07/1980",
+    articulos: [art("1")],
+  } as never);
+
+  it("no comparte nombre ni sigla con el CPP vigente", () => {
+    expect(old.title).toBe("Código del Proceso Penal 1980");
+    expect(old.shortTitle).toBe("CPP 1980");
+  });
+
+  it("se cita como aprobado por decreto-ley; el vigente, por ley", () => {
+    const section = { level: "articulo", number: "1", text: "x" };
+    const c = citations({ kind: "codigo", title: old.title, shortTitle: "CPP 1980", number: "15032", fetchedAt: null, source: "impo", promulgatedAt: "1980-07-07" }, section);
+    expect(c.completa).toBe("Código del Proceso Penal (Decreto-Ley N° 15.032), art. 1");
+    expect(c.corta).toBe("art. 1 del CPP 1980");
+    const now = citations({ kind: "codigo", title: "Código del Proceso Penal 2017", shortTitle: "CPP", number: "19293", fetchedAt: null, source: "impo", promulgatedAt: "2014-12-19" }, section);
+    expect(now.completa).toBe("Código del Proceso Penal (Ley N° 19.293), art. 1");
+  });
+
+  it("referencias directas: «cpp 1980 art. 5», «cpp80 5»; «cpp 5» sigue siendo el vigente", () => {
+    expect(parseDirectRef("cpp 1980 art. 5")).toEqual({ type: "article", doc: "CPP 1980", article: "5" });
+    expect(parseDirectRef("CPP80 5")).toEqual({ type: "article", doc: "CPP 1980", article: "5" });
+    expect(parseDirectRef("cpp de 1980 artículo 127")).toEqual({ type: "article", doc: "CPP 1980", article: "127" });
+    expect(parseDirectRef("cpp 5")).toEqual({ type: "article", doc: "CPP", article: "5" });
+    expect(parseDirectRef("cpp 80")).toEqual({ type: "article", doc: "CPP", article: "80" });
+  });
+});
+
+it("«cpp 1980» a secas abre el código anterior", () => {
+  expect(parseDirectRef("cpp 1980")).toEqual({ type: "document", number: "15032" });
+});

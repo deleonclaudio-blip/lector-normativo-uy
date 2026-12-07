@@ -12,6 +12,7 @@ export type DirectRef =
 
 const DOC_ALIASES: Record<string, string> = {
   cpp: "CPP",
+  cpp1980: "CPP 1980",
   cp: "CP",
   cgp: "CGP",
   cc: "CC",
@@ -29,9 +30,14 @@ function fold(s: string): string {
  *   "ley 19293", "ley 19.293", "19.293"               → documento
  */
 export function parseDirectRef(input: string): DirectRef | null {
-  const q = fold(input).replace(/\s+/g, " ");
+  // "cpp 1980", "cpp80", "cpp de 1980" → alias del código anterior
+  const q = fold(input)
+    .replace(/\s+/g, " ")
+    // solo si sigue un artículo: "cpp 80" a secas es el art. 80 del CPP vigente
+    .replace(/^cpp\s*(?:de\s*)?(?:19)?80\b(?=\s*\S)/, "cpp1980");
+  if (/^cpp\s*(?:de\s*)?1980$/.test(q)) return { type: "document", number: "15032" };
   const art = q.match(
-    /^(cpp|cp|cgp|cc|cna|constitucion)\s+(?:art(?:iculo)?\.?\s*)?(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
+    /^(cpp1980|cpp|cp|cgp|cc|cna|constitucion)\s+(?:art(?:iculo)?\.?\s*)?(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
   );
   if (art) return { type: "article", doc: DOC_ALIASES[art[1]], article: art[3] ? `${art[2]} ${art[3]}` : art[2] };
   const lawArt = q.match(

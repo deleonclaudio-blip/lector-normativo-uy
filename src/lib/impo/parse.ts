@@ -187,6 +187,12 @@ export function kindFromTipo(tipo: string): DocumentKind {
   return "otro";
 }
 
+// Normas que IMPO nombra igual que otra cargada: se distinguen por número.
+// El CPP de 1980 (Decreto-Ley 15.032) se llama "Código del Proceso Penal", como el vigente.
+const BY_NUMBER: Record<string, { title: string; shortTitle: string }> = {
+  "15032": { title: "Código del Proceso Penal 1980", shortTitle: "CPP 1980" },
+};
+
 const SHORT_TITLES: Array<[RegExp, string]> = [
   [/^c[oó]digo del proceso penal/i, "CPP"],
   [/^c[oó]digo penal$/i, "CP"],
@@ -305,7 +311,9 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
   } else if (kind === "constitucion") {
     title = "Constitución de la República"; // IMPO la nombra en mayúsculas y sin tildes
   }
-  const shortTitle = SHORT_TITLES.find(([re]) => re.test(tipo))?.[1] ?? null;
+  const special = number ? BY_NUMBER[number] : undefined;
+  if (special) title = special.title;
+  const shortTitle = special?.shortTitle ?? SHORT_TITLES.find(([re]) => re.test(tipo))?.[1] ?? null;
 
   const items: ParsedItem[] = [];
   const emitted = new Set<string>();

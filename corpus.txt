@@ -3,6 +3,7 @@
 https://www.impo.com.uy/bases/constitucion/1967-1967
 https://www.impo.com.uy/bases/codigo-penal/9155-1933
 https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014
+https://www.impo.com.uy/bases/codigo-proceso-penal/15032-1980   # CPP de 1980 (Decreto-Ley 15.032): causas del régimen anterior
 https://www.impo.com.uy/bases/codigo-general-proceso/15982-1988
 https://www.impo.com.uy/bases/codigo-ninez-adolescencia/17823-2004
 https://www.impo.com.uy/bases/decretos-ley/14294-1974   # estupefacientes

@@ -8,6 +8,7 @@ export interface CiteDoc {
   number: string | null;
   fetchedAt: Date | null;
   source: string;
+  promulgatedAt?: string | null;
 }
 
 export interface CiteSection {
@@ -28,11 +29,19 @@ export function lawNumber(n: string): string {
   return /^\d{4,}$/.test(n) ? n.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n;
 }
 
+/**
+ * Entre el golpe de Estado (27/6/1973) y la restauración democrática (15/2/1985) no hubo leyes sino
+ * decretos-ley, también los que aprobaron códigos (CPP de 1980: Decreto-Ley 15.032).
+ */
+function approvalInstrument(promulgatedAt: string | null | undefined): "Ley" | "Decreto-Ley" {
+  return promulgatedAt && promulgatedAt >= "1973-06-27" && promulgatedAt < "1985-02-15" ? "Decreto-Ley" : "Ley";
+}
+
 export function documentCitation(doc: CiteDoc, judgment?: CiteJudgment | null): string {
   switch (doc.kind) {
     case "codigo":
       // IMPO agrega el año de entrada en vigor al nombre ("Código del Proceso Penal 2017")
-      return `${doc.title.replace(/\s+\d{4}$/, "")}${doc.number ? ` (Ley N° ${lawNumber(doc.number)})` : ""}`;
+      return `${doc.title.replace(/\s+\d{4}$/, "")}${doc.number ? ` (${approvalInstrument(doc.promulgatedAt)} N° ${lawNumber(doc.number)})` : ""}`;
     case "constitucion":
       return "Constitución de la República";
     case "ley":
