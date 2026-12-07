@@ -24,8 +24,8 @@ Pegá la dirección de la norma en IMPO (se puede pasar más de una):
 npm run import -- https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014 https://www.impo.com.uy/bases/codigo-penal/9155-1933
 ```
 
-El corpus completo (Constitución, CP, CPP, CGP, Código de la Niñez y la Adolescencia y nueve leyes penales) está en
-`corpus.txt`. Para cargarlo o actualizarlo todo:
+El corpus completo (Constitución, CP, CPP, CGP, Código de la Niñez y la Adolescencia y 23 leyes y decretos-ley
+penales, procesales y de ejecución, incluida la LUC) está en `corpus.txt`. Para cargarlo o actualizarlo todo:
 
 ```bash
 npm run import -- --corpus

@@ -14,3 +14,18 @@ https://www.impo.com.uy/bases/leyes/19120-2013          # modificación del Cód
 https://www.impo.com.uy/bases/leyes/19574-2017          # lavado de activos
 https://www.impo.com.uy/bases/leyes/19580-2017          # violencia hacia las mujeres basada en género
 https://www.impo.com.uy/bases/leyes/19643-2018          # trata de personas
+# Ampliación: seguridad, procedimiento policial, Fiscalía y ejecución penal
+https://www.impo.com.uy/bases/leyes/14068-1972          # seguridad del Estado y del orden interno
+https://www.impo.com.uy/bases/decretos-ley/14470-1975   # reclusión carcelaria y personal penitenciario
+https://www.impo.com.uy/bases/leyes/16099-1989          # prensa (delitos de comunicación)
+https://www.impo.com.uy/bases/leyes/16707-1995          # seguridad ciudadana
+https://www.impo.com.uy/bases/leyes/17684-2003          # Comisionado Parlamentario para el sistema carcelario
+https://www.impo.com.uy/bases/leyes/17897-2005          # humanización del sistema carcelario; libertad provisional y anticipada
+https://www.impo.com.uy/bases/leyes/17951-2006          # violencia en el deporte
+https://www.impo.com.uy/bases/leyes/18315-2008          # procedimiento policial
+https://www.impo.com.uy/bases/leyes/18561-2009          # acoso sexual laboral y docente
+https://www.impo.com.uy/bases/leyes/19172-2013          # cannabis
+https://www.impo.com.uy/bases/leyes/19247-2014          # tipificación de delitos y modificación del CP
+https://www.impo.com.uy/bases/leyes/19446-2016          # libertad provisional, condicional y anticipada; penas sustitutivas
+https://www.impo.com.uy/bases/leyes/19483-2017          # Ley Orgánica de la Fiscalía General de la Nación
+https://www.impo.com.uy/bases/leyes/19889-2020          # Ley de Urgente Consideración (LUC)
