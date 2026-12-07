@@ -1,5 +1,6 @@
 // Convierte el JSON de datos abiertos de IMPO en documento + secciones.
 // Funciones puras: sin base de datos ni red, para poder probarlas con fixtures.
+import { lawNumber } from "../cite";
 
 export type DocumentKind =
   | "constitucion"
@@ -191,6 +192,7 @@ const SHORT_TITLES: Array<[RegExp, string]> = [
   [/^c[oó]digo penal$/i, "CP"],
   [/^c[oó]digo general del proceso/i, "CGP"],
   [/^c[oó]digo civil/i, "CC"],
+  [/^c[oó]digo de la ni[nñ]ez/i, "CNA"],
   [/^constituci[oó]n/i, "Constitución"],
 ];
 
@@ -206,7 +208,7 @@ const LEVEL_OF: Record<string, SectionLevel> = {
   SUBSECCION: "subseccion",
 };
 
-const RANK: Record<SectionLevel, number> = {
+const DEFAULT_RANK: Record<SectionLevel, number> = {
   parte: 0,
   libro: 1,
   titulo: 2,
@@ -228,6 +230,40 @@ interface HeadingNode {
   label: string; // "LIBRO I": parte estable de la clave
 }
 
+// Subdivisión sin nombre de nivel dentro de un capítulo: "I - De la filiación" (Código de la Niñez).
+const SUBDIVISION_RE = /^[IVXLC]+\s*[-–]\s+\S/;
+
+const STRUCTURAL: SectionLevel[] = ["parte", "libro", "titulo", "capitulo", "seccion", "subseccion"];
+
+/**
+ * Jerarquía de niveles de esta norma. No es universal: en el CP y el CPP la sección va dentro del capítulo,
+ * pero en la Constitución el capítulo va dentro de la sección. Se deduce del orden en que aparecen los
+ * niveles en los bloques de encabezados (padre antes que hijo), por mayoría; el orden habitual desempata
+ * y cubre los niveles que nunca aparecen juntos.
+ */
+function levelRanks(blocks: HeadingNode[][]): Record<SectionLevel, number> {
+  const votes = new Map<string, number>();
+  for (const block of blocks) {
+    const levels = block.map((n) => n.level).filter((l) => STRUCTURAL.includes(l));
+    for (let i = 0; i < levels.length; i++)
+      for (let j = i + 1; j < levels.length; j++)
+        if (levels[i] !== levels[j]) votes.set(`${levels[i]}>${levels[j]}`, (votes.get(`${levels[i]}>${levels[j]}`) ?? 0) + 1);
+  }
+  const above = (a: SectionLevel, b: SectionLevel) => (votes.get(`${a}>${b}`) ?? 0) > (votes.get(`${b}>${a}`) ?? 0);
+  // orden topológico estable: entre los disponibles, el de menor rango habitual
+  const pending = [...STRUCTURAL];
+  const order: SectionLevel[] = [];
+  while (pending.length) {
+    const free = pending.filter((l) => !pending.some((o) => o !== l && above(o, l)));
+    const next = (free.length ? free : pending).sort((a, b) => DEFAULT_RANK[a] - DEFAULT_RANK[b])[0];
+    order.push(next);
+    pending.splice(pending.indexOf(next), 1);
+  }
+  const rank = { ...DEFAULT_RANK };
+  order.forEach((l, i) => (rank[l] = i));
+  return rank;
+}
+
 function parseHeadingBlock(block: string): HeadingNode[] {
   const nodes: HeadingNode[] = [];
   for (const part of block.split(/<br\s*\/?>/i)) {
@@ -243,7 +279,7 @@ function parseHeadingBlock(block: string): HeadingNode[] {
         heading: m[3].trim() || null,
         label: `${word} ${number}`,
       });
-    } else if (nodes.length) {
+    } else if (nodes.length && !SUBDIVISION_RE.test(line)) {
       // título partido en varias líneas
       const last = nodes[nodes.length - 1];
       last.heading = last.heading ? `${last.heading} ${line}` : line;
@@ -258,12 +294,16 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
   const tipo = (norm.tipoNorma ?? "").trim();
   const kind = kindFromTipo(tipo);
   const number = norm.nroNorma?.trim() || null;
-  const year = norm.anioNorma ? Number(norm.anioNorma) : null;
+  // la Constitución no trae año ni fecha de promulgación: se toma el año de publicación
+  const year = norm.anioNorma ? Number(norm.anioNorma) : Number(isoDate(norm.fechaPublicacion)?.slice(0, 4)) || null;
 
   let title = tipo;
   if (kind === "ley" || kind === "decreto_ley" || kind === "decreto") {
     const name = norm.nombreNorma?.replace(/\s+/g, " ").trim();
-    title = `${tipo} N° ${number ?? "s/n"}${name ? ` – ${name}` : ""}`;
+    const label = kind === "decreto_ley" ? "Decreto-Ley" : tipo;
+    title = `${label} N° ${number ? lawNumber(number) : "s/n"}${name ? ` – ${name}` : ""}`;
+  } else if (kind === "constitucion") {
+    title = "Constitución de la República"; // IMPO la nombra en mayúsculas y sin tildes
   }
   const shortTitle = SHORT_TITLES.find(([re]) => re.test(tipo))?.[1] ?? null;
 
@@ -276,11 +316,14 @@ export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
   let stack: Array<{ node: HeadingNode; key: string }> = [];
   let position = 0;
 
+  const blocks = (norm.articulos ?? []).map((a) => parseHeadingBlock(a.titulosArticulo ?? ""));
+  const RANK = levelRanks(blocks);
+
   const carried = new Set<string>(); // "<padre>#<división>" ya identificados como arrastre
-  for (const art of norm.articulos ?? []) {
+  for (const [i, art] of (norm.articulos ?? []).entries()) {
     const previous = stack;
     let ancestorChanged = false;
-    for (const node of parseHeadingBlock(art.titulosArticulo ?? "")) {
+    for (const node of blocks[i]) {
       const rank = RANK[node.level];
       const candidateStack = stack.filter((s) => RANK[s.node.level] < rank);
       const parentKey = candidateStack.length ? candidateStack[candidateStack.length - 1].key : null;
