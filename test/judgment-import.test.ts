@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { extractJudgmentMeta, findDates, reflowPdfLines, shortCourt, wordsToNumber } from "@/lib/judgmentText";
+import { htmlToText, importJudgmentFromUrl, parseCasacionPage, type Fetcher } from "@/lib/judgmentImport";
+
+// Texto inventado con la forma de un PDF de la Corte: renglones cortados a ~55 caracteres.
+const PDF = `//tencia Nº 57 MINISTRO REDACTOR:
+DOCTOR JUAN PEREZ GOMEZ
+Montevideo, treinta y uno de marzo de dos mil veinticinco
+VISTOS:
+Para sentencia definitiva, estos autos caratulados:
+“AA – UN DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE:
+2-1234/2023, venidos a conocimiento de la Suprema Corte
+de Justicia en virtud del recurso de casación
+interpuesto por la defensa contra la sentencia
+definitiva Nº 12/2024 del Tribunal de Apelaciones en lo
+Penal de 2º Turno.
+RESULTANDO:
+I) Por sentencia de primera instancia Nº 81/2024 de
+fecha 3 de mayo de 2024, dictada por el Juzgado Letrado
+en lo Penal de 5º Turno, se condenó al imputado como
+autor de un delito de rapiña.
+II) En segunda instancia se confirmó la recurri-
+da en todos sus términos.`;
+
+describe("FT24 importar sentencias: lectura del texto", () => {
+  it("números y fechas en palabras", () => {
+    expect(wordsToNumber("veintiséis")).toBe(26);
+    expect(wordsToNumber("treinta y uno")).toBe(31);
+    expect(wordsToNumber("dos mil veintiséis")).toBe(2026);
+    expect(wordsToNumber("mil novecientos noventa y ocho")).toBe(1998);
+    expect(wordsToNumber("Montevideo")).toBeNull();
+    expect(findDates("Montevideo, veintiséis de febrero de dos mil veintiséis\nVISTOS").map((d) => d.iso)).toEqual(["2026-02-26"]);
+    expect(findDates("dictada el 3 de setiembre de 2024 y el 30/02/2024").map((d) => d.iso)).toEqual(["2024-09-03"]);
+    expect(findDates("el primero de enero del año dos mil uno").map((d) => d.iso)).toEqual(["2001-01-01"]);
+  });
+
+  it("abrevia las sedes como las usa la base", () => {
+    expect(shortCourt("Suprema Corte de Justicia")).toBe("SCJ");
+    expect(shortCourt("Tribunal de Apelaciones en lo Penal de 1º Turno")).toBe("TAP 1°");
+    expect(shortCourt("Tribunal de Apelaciones en lo Penal de Primer Turno")).toBe("TAP 1°");
+    expect(shortCourt("Tribunal de Apelaciones en lo Civil de 7° Turno")).toBe("TAC 7°");
+    expect(shortCourt("Sede Letrada en lo Penal de 33º Turno")).toBe("JLP 33°");
+    expect(shortCourt("Juzgado Letrado de Primera Instancia en lo Penal de 5º Turno")).toBe("JLP 5°");
+    expect(shortCourt("Juzgado de Paz")).toBeNull();
+  });
+
+  it("une los renglones del PDF en párrafos", () => {
+    const { text, joined } = reflowPdfLines(PDF);
+    const paras = text.split("\n");
+    expect(joined).toBeGreaterThan(5);
+    expect(paras).toContain("VISTOS:");
+    expect(paras).toContain("RESULTANDO:");
+    expect(paras.find((p) => p.startsWith("Para sentencia"))).toMatch(/IUE: 2-1234\/2023, venidos .* de 2º Turno\.$/);
+    expect(paras.find((p) => p.startsWith("I)"))).toMatch(/de rapiña\.$/);
+    expect(paras.find((p) => p.startsWith("II)"))).toBe("II) En segunda instancia se confirmó la recurrida en todos sus términos.");
+    // un texto con un párrafo por línea (p. ej., copiado de una página web) no se toca
+    const web = "Primer párrafo largo que ocupa varias líneas en pantalla pero viene en un solo renglón porque así lo copia el navegador desde la página.\nCorto.\nOtro párrafo, también en un solo renglón, que sigue sin cortes hasta terminar la idea completa con su punto final.";
+    expect(reflowPdfLines(web)).toEqual({ text: web, joined: 0 });
+  });
+
+  it("propone los datos de la cabecera", () => {
+    const { text } = reflowPdfLines(PDF);
+    expect(extractJudgmentMeta(text)).toEqual({
+      court: "SCJ",
+      judgmentNumber: "57/2025",
+      decidedAt: "2025-03-31",
+      iue: "2-1234/2023",
+      judges: "Redactor: Juan Perez Gomez",
+      matter: "Penal",
+    });
+    // sentencia de un tribunal con número y año en la cabecera
+    const tap = extractJudgmentMeta(
+      "Tribunal de Apelaciones en lo Penal de 3er. Turno\nSENTENCIA DEFINITIVA N.° 145/2025\nMinistra Redactora: Dra. Ana Silva\nMontevideo, 5 de junio de 2025\nVISTOS: para sentencia estos autos, IUE 2-555/2024, imputado AA",
+    );
+    expect(tap.judgmentNumber).toBe("145/2025");
+    expect(tap.decidedAt).toBe("2025-06-05");
+    expect(tap.iue).toBe("2-555/2024");
+    expect(tap.judges).toBe("Redactora: Ana Silva");
+    expect(extractJudgmentMeta("Texto sin cabecera reconocible.")).toEqual({});
+  });
+});
+
+const CASACION_HTML = `<!DOCTYPE html><html><head><title>26/02/2026 - “AA - Un delito de homicidio - Casación Penal”, IUE: 2-8430/2022 | Poder Judicial</title></head>
+<body><nav><a href="/">Inicio</a></nav><main><h1>26/02/2026 - “AA - Un delito de homicidio - Casación Penal”, IUE: 2-8430/2022</h1>
+<h2>Adjuntos</h2><a href="/sites/default/files/2026-04/122%20sentencia.pdf">Ver Sentencia 122-26</a></main></body></html>`;
+
+const fake =
+  (pages: Record<string, { status?: number; type?: string; body?: string; url?: string }>): Fetcher =>
+  async (url) => {
+    const p = pages[url];
+    if (!p) throw new Error("sin red");
+    return { url: p.url ?? url, status: p.status ?? 200, contentType: p.type ?? "text/html; charset=UTF-8", body: p.body ?? "" };
+  };
+
+describe("FT24 importar sentencias: enlaces", () => {
+  const CAS = "https://www.poderjudicial.gub.uy/sentencias-de-casacion/26022026-aa-un-delito-de-homicidio";
+
+  it("lee la página de casación: carátula, IUE y PDF", async () => {
+    expect(parseCasacionPage(CASACION_HTML, CAS)).toEqual({
+      title: "26/02/2026 - “AA - Un delito de homicidio - Casación Penal”, IUE: 2-8430/2022",
+      pdfUrl: "https://www.poderjudicial.gub.uy/sites/default/files/2026-04/122%20sentencia.pdf",
+      iue: "2-8430/2022",
+      labelDate: "2026-02-26",
+    });
+    const r = await importJudgmentFromUrl(CAS, fake({ [CAS]: { body: CASACION_HTML } }));
+    expect(r.ok).toBe(true);
+    expect(r.values).toMatchObject({ court: "SCJ", iue: "2-8430/2022", decidedAt: "2026-02-26", matter: "Penal", sourceUrl: CAS });
+    expect(r.pdfUrl).toMatch(/\.pdf$/);
+    expect(r.notice).toMatch(/Completar desde el texto/);
+  });
+
+  it("explica cuando la BJN está en mantenimiento", async () => {
+    const BJN = "http://bjn.poderjudicial.gub.uy/BJNPUBLICA/hojaInsumo2.seam?cid=1";
+    const r = await importJudgmentFromUrl(
+      BJN,
+      fake({ [BJN]: { body: "<p>Se está trabajando en una nueva Base de Jurisprudencia Nacional que será habilitada próximamente.</p>" } }),
+    );
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/mantenimiento/) });
+  });
+
+  it("toma el texto visible de una ficha HTML", async () => {
+    const URL1 = "https://bjn.poderjudicial.gub.uy/ficha?id=9";
+    const html = `<script>var x = "<p>no</p>";</script><div>Suprema Corte de Justicia</div><p>Sentencia N&ordm; 9/2024</p><p>Montevideo, 2 de abril de 2024</p><p>IUE: 2-1/2023 &amp; otros</p>`;
+    expect(htmlToText(html)).toBe("Suprema Corte de Justicia\nSentencia Nº 9/2024\nMontevideo, 2 de abril de 2024\nIUE: 2-1/2023 & otros");
+    const r = await importJudgmentFromUrl(URL1, fake({ [URL1]: { body: html } }));
+    expect(r.values).toMatchObject({ court: "SCJ", judgmentNumber: "9/2024", decidedAt: "2024-04-02", iue: "2-1/2023" });
+    expect(r.values?.text).toMatch(/^Suprema Corte/);
+  });
+
+  it("rechaza otros sitios, redirecciones afuera, errores y caídas", async () => {
+    expect(await importJudgmentFromUrl("no es un enlace")).toMatchObject({ ok: false, error: expect.stringMatching(/enlace completo/) });
+    expect(await importJudgmentFromUrl("https://example.com/sentencia")).toMatchObject({ ok: false, error: expect.stringMatching(/solo importo/) });
+    const r1 = await importJudgmentFromUrl(CAS, fake({ [CAS]: { url: "https://otro.example/x", body: CASACION_HTML } }));
+    expect(r1.error).toMatch(/redirige/);
+    expect((await importJudgmentFromUrl(CAS, fake({ [CAS]: { status: 404 } }))).error).toMatch(/404/);
+    expect((await importJudgmentFromUrl(CAS, fake({}))).error).toMatch(/No pude abrir/);
+    const PDFURL = "https://www.poderjudicial.gub.uy/sites/default/files/x.pdf";
+    const pdf = await importJudgmentFromUrl(PDFURL, fake({ [PDFURL]: { type: "application/pdf" } }));
+    expect(pdf).toMatchObject({ ok: true, pdfUrl: PDFURL, notice: expect.stringMatching(/no lee PDF/) });
+  });
+});

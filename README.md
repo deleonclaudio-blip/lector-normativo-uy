@@ -61,8 +61,16 @@ Búsqueda: todas las palabras deben aparecer; `"frase exacta"`; `imput*` por pre
 En cada artículo: **Citar** (corta, completa, con fuente y fecha, con el texto), notas, favorito y **Vínculos**
 (los tuyos, en ambos sentidos, y los artículos cuyas notas de IMPO remiten a este).
 
-**Sentencias**: se cargan a mano en *Sentencias → Cargar sentencia*, pegando el texto de la BJN o del PDF. Quedan en la
-búsqueda y se pueden anotar, citar y vincular con artículos.
+**Sentencias**: se cargan en *Sentencias → Cargar sentencia*. Quedan en la búsqueda y se pueden anotar, citar y
+vincular con artículos. Dos ayudas, que solo completan el formulario (nada se guarda sin que lo revises):
+
+- **Importar desde un enlace**: pegá el enlace de una sentencia de casación del Poder Judicial
+  (`poderjudicial.gub.uy/sentencias-de-casacion/…`) y trae la sede, el IUE, la materia y el enlace al PDF. El texto
+  hay que copiarlo del PDF (la app no lee PDF). Los enlaces de la Base de Jurisprudencia Nacional se aceptan, pero la
+  BJN está en mantenimiento desde 2026: la app lo avisa. Solo se aceptan enlaces del Poder Judicial, de a uno.
+- **Completar desde el texto**: con el texto pegado, une los renglones cortados del PDF en párrafos y busca sede,
+  número, fecha (también en palabras: «veintiséis de febrero de dos mil veintiséis»), IUE, redactor y materia. No
+  pisa lo que escribiste vos; sí corrige lo que había completado sola.
 
 **Citas detectadas**: al abrir una sentencia, las citas a normas del texto («arts. 340 y 341 del Código Penal»,
 «art. 360 del C.P.P.», «Ley N° 19.580, art. 5», «arts. 54 a 56 del CP», «del mismo cuerpo legal») se convierten en

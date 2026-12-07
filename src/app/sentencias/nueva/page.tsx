@@ -41,8 +41,8 @@ export default async function NewJudgmentPage({ searchParams }: PageProps<"/sent
       <h1 className="font-serif text-2xl font-semibold">{values ? "Editar sentencia" : "Cargar sentencia"}</h1>
       {!values && (
         <p className="text-sm text-ink-muted">
-          Copiá el texto desde la Base de Jurisprudencia Nacional o desde el PDF. Queda solo en tu base local: podés anotarla,
-          citarla y vincularla con artículos.
+          Traé los datos desde un enlace del Poder Judicial o pegá el texto desde el PDF. Queda solo en tu base local: podés
+          anotarla, citarla y vincularla con artículos.
         </p>
       )}
       <JudgmentForm values={values} />

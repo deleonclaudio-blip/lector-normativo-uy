@@ -86,3 +86,50 @@ test.describe("F07 sentencias: carga, citas detectadas e historia del caso", () 
     expect((await counts(request)).judgments).toBe(0);
   });
 });
+
+test.describe("F07 importar sentencias (FT24)", () => {
+  const PDF_TEXT = [
+    "//tencia Nº 57 MINISTRO REDACTOR:",
+    "DOCTOR JUAN PEREZ GOMEZ",
+    "Montevideo, treinta y uno de marzo de dos mil veinticinco",
+    "VISTOS:",
+    "Para sentencia definitiva, estos autos caratulados:",
+    "“AA – UN DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE:",
+    "2-1234/2023, venidos a conocimiento de la Suprema Corte",
+    "de Justicia en virtud del recurso de casación",
+    "interpuesto por la defensa contra la sentencia",
+    "definitiva Nº 12/2024 del Tribunal de Apelaciones en lo",
+    "Penal de 2º Turno, que aplicó el art. 344 del CP.",
+  ].join("\n");
+
+  test("F07-H3 completar los datos desde el texto pegado de un PDF", async ({ page }) => {
+    await page.goto("/sentencias/nueva");
+    await hydrated(page);
+    await page.getByLabel("Sede").fill("Mi sede");
+    await page.getByLabel("Texto").fill(PDF_TEXT);
+    await page.getByRole("button", { name: "Completar desde el texto" }).click();
+    const status = page.getByRole("status");
+    await expect(status).toContainText("Completé número, fecha, IUE, materia y redactor.");
+    await expect(status).toContainText(/Uní \d+ renglones/);
+    // lo que escribió el usuario no se pisa
+    await expect(page.getByLabel("Sede")).toHaveValue("Mi sede");
+    await expect(page.getByLabel("Número")).toHaveValue("57/2025");
+    await expect(page.getByLabel("Fecha")).toHaveValue("2025-03-31");
+    await expect(page.getByLabel("IUE")).toHaveValue("2-1234/2023");
+    await expect(page.getByLabel("Texto")).toHaveValue(/caratulados: “AA – UN DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE: 2-1234\/2023, venidos/);
+    await checkA11y(page, "formulario con datos completados");
+    await page.getByLabel("Sede").fill("SCJ");
+    await page.getByRole("button", { name: "Guardar sentencia" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 57\/2025 – SCJ/ })).toBeVisible();
+  });
+
+  test("F07-N3 un enlace de otro sitio se rechaza sin salir a la red", async ({ page }) => {
+    await page.goto("/sentencias/nueva");
+    await hydrated(page);
+    await page.getByLabel("Enlace de la sentencia").fill("https://example.com/sentencia/1");
+    await page.getByRole("button", { name: "Traer datos" }).click();
+    await expect(page.getByRole("status")).toContainText("Por ahora solo importo enlaces del Poder Judicial");
+    await page.getByRole("button", { name: "Completar desde el texto" }).click();
+    await expect(page.getByRole("status")).toContainText("Primero pegá el texto");
+  });
+});

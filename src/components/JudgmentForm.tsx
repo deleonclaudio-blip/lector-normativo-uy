@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { saveJudgmentAction, type ActionState } from "@/app/actions";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
+import { importJudgmentAction, saveJudgmentAction, type ActionState } from "@/app/actions";
 import { submitWithoutReset } from "@/lib/forms";
+import { extractJudgmentMeta, reflowPdfLines } from "@/lib/judgmentText";
 
 export interface JudgmentFormValues {
   documentId?: string;
@@ -18,6 +19,28 @@ export interface JudgmentFormValues {
 
 const input = "w-full rounded border border-line bg-surface px-3 py-2";
 
+type Field = Exclude<keyof JudgmentFormValues, "documentId">;
+const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "judges"];
+const FIELD_NAMES: Record<Field, string> = {
+  court: "sede",
+  judgmentNumber: "número",
+  decidedAt: "fecha",
+  iue: "IUE",
+  matter: "materia",
+  judges: "redactor",
+  sourceUrl: "enlace",
+  text: "texto",
+};
+
+const listOf = (names: string[]) =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`;
+
+interface Report {
+  tone: "info" | "error";
+  message: string;
+  pdfUrl?: string;
+}
+
 export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveJudgmentAction, { ok: false });
   // Controlados: si el guardado falla (p. ej., sentencia duplicada), React reinicia el formulario
@@ -25,12 +48,130 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   const [v, setV] = useState<JudgmentFormValues>(
     values ?? { court: "", judgmentNumber: "", decidedAt: "", matter: "", iue: "", judges: "", sourceUrl: "", text: "" },
   );
-  const bind = (k: Exclude<keyof JudgmentFormValues, "documentId">) => ({
+  // campos completados automáticamente y no tocados después: un análisis posterior puede corregirlos
+  const [auto, setAuto] = useState<Set<Field>>(new Set());
+  // lo último que se ve: una importación termina después de un await y no debe pisar lo tipeado mientras tanto
+  const latest = useRef({ v, auto });
+  latest.current = { v, auto };
+  const [report, setReport] = useState<Report | null>(null);
+  const [url, setUrl] = useState("");
+  const [importing, startImport] = useTransition();
+  const bind = (k: Field) => ({
     name: k,
     value: v[k],
-    onChange: (e: { target: { value: string } }) => setV((old) => ({ ...old, [k]: e.target.value })),
+    onChange: (e: { target: { value: string } }) => {
+      setV((old) => ({ ...old, [k]: e.target.value }));
+      setAuto((old) => (old.has(k) ? new Set([...old].filter((f) => f !== k)) : old));
+    },
   });
+
+  /** Completa los campos vacíos (o puestos automáticamente) y devuelve cuáles cambió. */
+  function fill(found: Partial<Record<Field, string | undefined>>): Field[] {
+    const { v: now, auto: nowAuto } = latest.current;
+    const changed: Field[] = [];
+    const next = { ...now };
+    const nextAuto = new Set(nowAuto);
+    for (const [k, value] of Object.entries(found) as [Field, string | undefined][]) {
+      if (!value || next[k] === value) continue;
+      if (next[k] && !nowAuto.has(k)) continue; // lo escribió el usuario: no se pisa
+      next[k] = value;
+      nextAuto.add(k);
+      changed.push(k);
+    }
+    latest.current = { v: next, auto: nextAuto };
+    setV(next);
+    setAuto(nextAuto);
+    return changed;
+  }
+
+  function analyzeText() {
+    if (!v.text.trim()) {
+      setReport({ tone: "error", message: "Primero pegá el texto de la sentencia." });
+      return;
+    }
+    const { text, joined } = reflowPdfLines(v.text);
+    const meta = extractJudgmentMeta(text);
+    if (joined) {
+      // el usuario pidió ordenar este texto: se reemplaza aunque lo haya pegado él
+      latest.current = { ...latest.current, v: { ...latest.current.v, text } };
+      setV((old) => ({ ...old, text }));
+    }
+    const changed = fill(meta);
+    const metaChanged = META_FIELDS.filter((f) => changed.includes(f)); // en el orden del formulario
+    const parts: string[] = [];
+    if (metaChanged.length) parts.push(`Completé ${listOf(metaChanged.map((f) => FIELD_NAMES[f]))}.`);
+    if (joined) parts.push(`Uní ${joined} renglones cortados del PDF en párrafos.`);
+    const missing = META_FIELDS.slice(0, 3).filter((f) => !latest.current.v[f]);
+    if (missing.length) parts.push(`No encontré ${listOf(missing.map((f) => FIELD_NAMES[f]))}: completalos a mano.`);
+    if (!parts.length) parts.push("No encontré datos nuevos en el texto.");
+    else if (metaChanged.length) parts.push("Revisalos antes de guardar.");
+    setReport({ tone: "info", message: parts.join(" ") });
+  }
+
+  function importUrl(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    startImport(async () => {
+      const r = await importJudgmentAction(url);
+      if (!r.ok || !r.values) {
+        setReport({ tone: "error", message: r.error ?? "No se pudo importar." });
+        return;
+      }
+      const { text, ...meta } = r.values;
+      const changed = fill({ ...meta, text: latest.current.v.text.trim() ? undefined : text });
+      const filled = changed.filter((f) => f !== "sourceUrl").map((f) => FIELD_NAMES[f]);
+      setReport({
+        tone: "info",
+        message: [filled.length ? `Completé ${listOf(filled)}.` : "", r.notice ?? ""].filter(Boolean).join(" "),
+        pdfUrl: r.pdfUrl,
+      });
+    });
+  }
+
   return (
+    <div className="space-y-6">
+      {!v.documentId && (
+        <form onSubmit={importUrl} className="space-y-2 rounded border border-line p-4" aria-labelledby="j-import-title">
+          <h2 id="j-import-title" className="font-medium">
+            Importar desde un enlace
+          </h2>
+          <p id="j-import-help" className="text-xs text-ink-muted">
+            Sentencias de casación del Poder Judicial o la Base de Jurisprudencia Nacional. Trae los datos y los deja en el
+            formulario para que los revises; no guarda nada solo.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <label htmlFor="j-import-url" className="sr-only">
+              Enlace de la sentencia
+            </label>
+            <input
+              id="j-import-url"
+              type="url"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              aria-describedby="j-import-help"
+              placeholder="https://www.poderjudicial.gub.uy/sentencias-de-casacion/…"
+              className={`${input} min-w-0 flex-1`}
+            />
+            <button type="submit" disabled={importing} className="rounded border border-accent px-4 py-2 font-medium text-accent disabled:opacity-60">
+              {importing ? "Trayendo…" : "Traer datos"}
+            </button>
+          </div>
+        </form>
+      )}
+      <div role="status" aria-live="polite">
+        {report && (
+          <div className={`rounded border p-3 text-sm ${report.tone === "error" ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}>
+            <p>{report.message}</p>
+            {report.pdfUrl && (
+              <p className="mt-1">
+                <a href={report.pdfUrl} target="_blank" rel="noreferrer" className="text-accent underline">
+                  Abrir el PDF de la sentencia ↗
+                </a>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     <form onSubmit={submitWithoutReset(action)} className="space-y-4">
       {v.documentId && <input type="hidden" name="documentId" value={v.documentId} />}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -82,9 +223,13 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
           Texto <span className="text-accent">*</span>
         </label>
         <p id="j-text-help" className="text-xs text-ink-muted">
-          Pegalo tal cual: cada salto de línea se toma como un párrafo.
+          Pegalo tal cual: cada salto de línea se toma como un párrafo. Si viene de un PDF, «Completar desde el texto» une
+          los renglones cortados y busca sede, número, fecha, IUE y redactor.
         </p>
         <textarea id="j-text" {...bind("text")} required rows={14} aria-describedby="j-text-help" className={`${input} font-serif leading-relaxed`} />
+        <button type="button" onClick={analyzeText} className="rounded border border-line px-3 py-1.5 text-sm">
+          Completar desde el texto
+        </button>
       </div>
       {state.error && (
         <p role="alert" className="rounded border border-accent bg-accent-soft p-3 text-sm">
@@ -95,5 +240,6 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
         {pending ? "Guardando…" : v.documentId ? "Guardar cambios" : "Guardar sentencia"}
       </button>
     </form>
+    </div>
   );
 }

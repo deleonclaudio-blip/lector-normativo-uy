@@ -8,6 +8,7 @@ import { createLink, deleteLink, isManualRelation } from "@/lib/links";
 import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
 import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { deleteJudgment, saveJudgment } from "@/lib/judgments";
+import { importJudgmentFromUrl, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
@@ -206,6 +207,11 @@ export async function saveJudgmentAction(_prev: ActionState, form: FormData): Pr
   revalidatePath("/sentencias");
   revalidatePath(`/doc/${id}`);
   redirect(`/doc/${id}`);
+}
+
+/** Trae datos de una sentencia desde un enlace del Poder Judicial. No guarda nada. */
+export async function importJudgmentAction(url: string): Promise<ImportResult> {
+  return importJudgmentFromUrl(url);
 }
 
 export async function deleteJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
