@@ -69,7 +69,10 @@ export const sections = sqliteTable(
       onDelete: "cascade",
     }),
     level: text("level").notNull(),
-    number: text("number"), // "266", "266 bis", "I"
+    // Clave estable para reimportar: "art:266", "art:81-bis", "h:LIBRO I|TITULO I".
+    // La posición cambia si se agrega un artículo; la clave no.
+    key: text("key").notNull(),
+    number: text("number"), // "266", "81 bis", "I"
     heading: text("heading"), // epígrafe: "(Debido proceso legal)" o "TÍTULO I - ..."
     text: text("text"),
     sourceNotes: text("source_notes"), // notas de IMPO, mostradas como de IMPO, nunca como propias
@@ -82,10 +85,11 @@ export const sections = sqliteTable(
   (t) => [
     check(
       "sections_level",
-      sql`${t.level} in ('libro','parte','titulo','capitulo','seccion','articulo','disposicion')`,
+      sql`${t.level} in ('libro','parte','titulo','capitulo','seccion','subseccion','articulo','disposicion','otro')`,
     ),
     check("sections_source_state", sql`${t.sourceState} in ('present','missing_in_source')`),
-    uniqueIndex("sections_document_position").on(t.documentId, t.position),
+    uniqueIndex("sections_document_key").on(t.documentId, t.key),
+    index("sections_document_position").on(t.documentId, t.position),
     index("sections_document_number").on(t.documentId, t.number),
     index("sections_parent").on(t.parentId),
   ],

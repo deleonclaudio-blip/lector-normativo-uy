@@ -1,0 +1,322 @@
+// Convierte el JSON de datos abiertos de IMPO en documento + secciones.
+// Funciones puras: sin base de datos ni red, para poder probarlas con fixtures.
+
+export type DocumentKind =
+  | "constitucion"
+  | "codigo"
+  | "texto_ordenado"
+  | "ley"
+  | "decreto_ley"
+  | "decreto"
+  | "otro";
+
+export type SectionLevel =
+  | "parte"
+  | "libro"
+  | "titulo"
+  | "capitulo"
+  | "seccion"
+  | "subseccion"
+  | "articulo"
+  | "otro";
+
+export interface ParsedItem {
+  key: string;
+  parentKey: string | null;
+  level: SectionLevel;
+  number: string | null;
+  heading: string | null;
+  text: string | null;
+  sourceNotes: string | null;
+  position: number;
+}
+
+export interface ParsedNorm {
+  kind: DocumentKind;
+  number: string | null;
+  year: number | null;
+  title: string;
+  shortTitle: string | null;
+  sourceLegend: string | null;
+  promulgatedAt: string | null;
+  publishedAt: string | null;
+  items: ParsedItem[];
+}
+
+interface ImpoArticle {
+  nroArticulo?: string;
+  secArticulo?: string;
+  titulosArticulo?: string | null;
+  tituloArticulo?: string;
+  textoArticulo?: string;
+  notasArticulo?: string;
+}
+
+interface ImpoNorm {
+  tipoNorma?: string;
+  nroNorma?: string;
+  anioNorma?: number | string;
+  nombreNorma?: string;
+  leyenda?: string;
+  fechaPromulgacion?: string;
+  fechaPublicacion?: string;
+  articulos?: ImpoArticle[];
+}
+
+/** IMPO responde en ISO-8859-1 y a veces con saltos de línea crudos dentro de los strings. */
+export function decodeImpoJson(bytes: Uint8Array): ImpoNorm {
+  const raw = new TextDecoder("latin1").decode(bytes);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return JSON.parse(escapeControlCharsInStrings(raw));
+  }
+}
+
+function escapeControlCharsInStrings(src: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (const ch of src) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      } else if (ch < " ") {
+        out += "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0");
+        continue;
+      }
+    } else if (ch === '"') {
+      inString = true;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e: string) => {
+      if (e[0] === "#") {
+        const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+      }
+      return ENTITIES[e.toLowerCase()] ?? m;
+    });
+}
+
+/** Párrafos separados por línea en blanco; las líneas cortadas a mano se unen. */
+export function cleanText(raw: string): string {
+  return htmlToText(raw)
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Notas de IMPO: se conserva una nota por línea. */
+export function cleanNotes(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const lines = htmlToText(raw)
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  // IMPO corta líneas a mitad de frase: si la anterior no cerró con "." o ":", esta la continúa.
+  const merged: string[] = [];
+  for (const line of lines) {
+    const prev = merged[merged.length - 1];
+    if (prev !== undefined && (!/[.:]$/.test(prev) || /^[a-záéíóúñ]/.test(line))) merged[merged.length - 1] += " " + line;
+    else merged.push(line);
+  }
+  return merged.length ? merged.join("\n") : null;
+}
+
+/** "(Debido proceso legal). No se aplicarán..." → epígrafe + texto. */
+export function splitEpigraph(text: string): { heading: string | null; body: string } {
+  // "(*)" no es un epígrafe: es la marca de IMPO que remite a sus notas.
+  if (/^\(\*\)$/.test(text.trim())) return { heading: null, body: "" };
+  const m = text.match(/^\(([^()]{1,200})\)\s*\.?\s*-?\s*/);
+  if (!m || m[1].trim() === "*") return { heading: null, body: text };
+  return { heading: m[1].trim(), body: text.slice(m[0].length) };
+}
+
+export function isoDate(ddmmyyyy: string | undefined): string | null {
+  const m = ddmmyyyy?.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+export function kindFromTipo(tipo: string): DocumentKind {
+  const t = tipo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  if (t.startsWith("constitucion")) return "constitucion";
+  if (t.startsWith("codigo")) return "codigo";
+  if (t.startsWith("texto ordenado")) return "texto_ordenado";
+  if (t.startsWith("decreto ley") || t.startsWith("decreto-ley")) return "decreto_ley";
+  if (t.startsWith("decreto")) return "decreto";
+  if (t === "ley" || t.startsWith("ley ")) return "ley";
+  return "otro";
+}
+
+const SHORT_TITLES: Array<[RegExp, string]> = [
+  [/^c[oó]digo del proceso penal/i, "CPP"],
+  [/^c[oó]digo penal$/i, "CP"],
+  [/^c[oó]digo general del proceso/i, "CGP"],
+  [/^c[oó]digo civil/i, "CC"],
+  [/^constituci[oó]n/i, "Constitución"],
+];
+
+const HEADING_RE =
+  /^(PARTE|LIBRO|T[IÍ]TULO|CAP[IÍ]TULO|SUBSECCI[OÓ]N|SECCI[OÓ]N)\s+([^\s\-–.]+(?:\s+(?:BIS|TER))?)\s*[-–.]?\s*(.*)$/i;
+
+const LEVEL_OF: Record<string, SectionLevel> = {
+  PARTE: "parte",
+  LIBRO: "libro",
+  TITULO: "titulo",
+  CAPITULO: "capitulo",
+  SECCION: "seccion",
+  SUBSECCION: "subseccion",
+};
+
+const RANK: Record<SectionLevel, number> = {
+  parte: 0,
+  libro: 1,
+  titulo: 2,
+  capitulo: 3,
+  seccion: 4,
+  subseccion: 5,
+  otro: 6,
+  articulo: 7,
+};
+
+function stripAccents(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+interface HeadingNode {
+  level: SectionLevel;
+  number: string | null;
+  heading: string | null;
+  label: string; // "LIBRO I": parte estable de la clave
+}
+
+function parseHeadingBlock(block: string): HeadingNode[] {
+  const nodes: HeadingNode[] = [];
+  for (const part of block.split(/<br\s*\/?>/i)) {
+    const line = htmlToText(part).replace(/\s+/g, " ").trim();
+    if (!line) continue;
+    const m = line.match(HEADING_RE);
+    if (m) {
+      const word = stripAccents(m[1]).toUpperCase();
+      const number = m[2].toUpperCase();
+      nodes.push({
+        level: LEVEL_OF[word],
+        number,
+        heading: m[3].trim() || null,
+        label: `${word} ${number}`,
+      });
+    } else if (nodes.length) {
+      // título partido en varias líneas
+      const last = nodes[nodes.length - 1];
+      last.heading = last.heading ? `${last.heading} ${line}` : line;
+    } else {
+      nodes.push({ level: "otro", number: null, heading: line, label: stripAccents(line).toUpperCase() });
+    }
+  }
+  return nodes;
+}
+
+export function parseImpoNorm(norm: ImpoNorm): ParsedNorm {
+  const tipo = (norm.tipoNorma ?? "").trim();
+  const kind = kindFromTipo(tipo);
+  const number = norm.nroNorma?.trim() || null;
+  const year = norm.anioNorma ? Number(norm.anioNorma) : null;
+
+  let title = tipo;
+  if (kind === "ley" || kind === "decreto_ley" || kind === "decreto") {
+    const name = norm.nombreNorma?.replace(/\s+/g, " ").trim();
+    title = `${tipo} N° ${number ?? "s/n"}${name ? ` – ${name}` : ""}`;
+  }
+  const shortTitle = SHORT_TITLES.find(([re]) => re.test(tipo))?.[1] ?? null;
+
+  const items: ParsedItem[] = [];
+  const emitted = new Set<string>();
+  let stack: Array<{ node: HeadingNode; key: string }> = [];
+  let position = 0;
+
+  for (const art of norm.articulos ?? []) {
+    for (const node of parseHeadingBlock(art.titulosArticulo ?? "")) {
+      const rank = RANK[node.level];
+      stack = stack.filter((s) => RANK[s.node.level] < rank);
+      const parentKey = stack.length ? stack[stack.length - 1].key : null;
+      const key = `h:${[...stack.map((s) => s.node.label), node.label].join("|")}`;
+      stack.push({ node, key });
+      if (!emitted.has(key)) {
+        emitted.add(key);
+        items.push({
+          key,
+          parentKey,
+          level: node.level,
+          number: node.number,
+          heading: node.heading,
+          text: null,
+          sourceNotes: null,
+          position: position++,
+        });
+      }
+    }
+
+    const nro = (art.nroArticulo ?? "").trim();
+    const sec = (art.secArticulo ?? "").trim().toLowerCase();
+    let key = `art:${nro}${sec ? `-${sec}` : ""}`;
+    for (let n = 2; emitted.has(key); n++) key = `art:${nro}${sec ? `-${sec}` : ""}~${n}`;
+    emitted.add(key);
+
+    const { heading, body } = splitEpigraph(cleanText(art.textoArticulo ?? ""));
+    items.push({
+      key,
+      parentKey: stack.length ? stack[stack.length - 1].key : null,
+      level: "articulo",
+      number: nro ? `${nro}${sec ? ` ${sec}` : ""}` : null,
+      heading,
+      text: body || null,
+      sourceNotes: cleanNotes(art.notasArticulo),
+      position: position++,
+    });
+  }
+
+  return {
+    kind,
+    number,
+    year: Number.isFinite(year) ? year : null,
+    title,
+    shortTitle,
+    sourceLegend: norm.leyenda?.trim() || null,
+    promulgatedAt: isoDate(norm.fechaPromulgacion),
+    publishedAt: isoDate(norm.fechaPublicacion),
+    items,
+  };
+}
+
+/** Normaliza una URL de IMPO: sin ?json, sin artículo final, https. */
+export function normalizeImpoUrl(input: string): string {
+  const u = new URL(input.trim());
+  if (!/(^|\.)impo\.com\.uy$/.test(u.hostname)) throw new Error("La URL no es de impo.com.uy");
+  const m = u.pathname.match(/^\/bases\/[^/]+\/[^/]+/);
+  if (!m) throw new Error("La URL no apunta a una norma de IMPO (/bases/<tipo>/<número-año>)");
+  return `https://www.impo.com.uy${m[0]}`;
+}

@@ -3,3 +3,5 @@ replica/reviews.csv
 data/
 node_modules/
 .next/
+next-env.d.ts
+*.tsbuildinfo
