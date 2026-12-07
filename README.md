@@ -3,6 +3,18 @@
 Lector anotado de normativa penal y procesal penal uruguaya, para uso personal. Corre en tu computadora: no hay
 cuentas ni servidor público.
 
+## Inicio rápido
+
+```bash
+git clone https://github.com/deleonclaudio-blip/lector-normativo-uy.git
+cd lector-normativo-uy
+npm install
+npm run import -- --corpus
+npm run dev
+```
+
+Abrí http://127.0.0.1:3000. Las próximas veces alcanza con `npm run dev` dentro de la carpeta.
+
 ## Requisitos
 
 - Node.js 20 o superior (https://nodejs.org)

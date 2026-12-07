@@ -27,9 +27,9 @@ export default function HomePage() {
           <div className="rounded border border-dashed border-line bg-surface p-5 text-ink-muted">
             <p className="font-medium text-ink">Todavía no hay normas cargadas.</p>
             <p className="mt-2 text-sm">
-              Importá una desde IMPO en la terminal, por ejemplo:
+              Cargá el corpus desde IMPO en la terminal (tarda un par de minutos):
               <br />
-              <code className="break-all">npm run import -- https://www.impo.com.uy/bases/codigo-penal/9155-1933</code>
+              <code className="break-all">npm run import -- --corpus</code>
             </p>
           </div>
         ) : (
