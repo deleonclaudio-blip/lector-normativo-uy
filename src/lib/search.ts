@@ -6,7 +6,8 @@ export const MARK_START = "\u0001";
 export const MARK_END = "\u0002";
 
 export type DirectRef =
-  | { type: "article"; doc: string; article: string } // doc: alias ("CPP") o número ("19293")
+  | { type: "article"; doc: string; article: string } // doc: alias ("CPP")
+  | { type: "lawArticle"; number: string; article: string } // "ley 19.293 art. 5"
   | { type: "document"; number: string };
 
 const DOC_ALIASES: Record<string, string> = {
@@ -32,6 +33,12 @@ export function parseDirectRef(input: string): DirectRef | null {
     /^(cpp|cp|cgp|cc|constitucion)\s+(?:art(?:iculo)?\.?\s*)?(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
   );
   if (art) return { type: "article", doc: DOC_ALIASES[art[1]], article: art[3] ? `${art[2]} ${art[3]}` : art[2] };
+  const lawArt = q.match(
+    /^(?:ley|decreto[- ]ley)\s*(?:n[°ºo]?\.?\s*)?(\d{1,2}\.\d{3}|\d{4,5}),?\s+art(?:iculo)?\.?\s*(\d+)(?:\s*[-.]?\s*(bis|ter|quater|quinquies))?$/,
+  );
+  if (lawArt) {
+    return { type: "lawArticle", number: lawArt[1].replace(".", ""), article: lawArt[3] ? `${lawArt[2]} ${lawArt[3]}` : lawArt[2] };
+  }
   const doc = q.match(/^(?:(?:ley|decreto[- ]ley)\s*(?:n[°ºo]?\.?\s*)?)?(\d{1,2}\.\d{3}|\d{4,5})$/);
   if (doc && (q.startsWith("ley") || q.startsWith("decreto") || doc[1].includes("."))) {
     return { type: "document", number: doc[1].replace(".", "") };
@@ -77,33 +84,61 @@ export interface SearchResult {
   hits: SearchHit[];
 }
 
-export function searchArticles(db: DB, input: string, { limit = 30, offset = 0 } = {}): SearchResult | null {
+export interface SearchOptions {
+  limit?: number;
+  offset?: number;
+  kind?: string; // tipo de documento
+  documentId?: string;
+  fromYear?: number;
+  toYear?: number;
+  order?: "relevancia" | "reciente" | "antigua";
+}
+
+export function searchArticles(db: DB, input: string, opts: SearchOptions = {}): SearchResult | null {
   const fts = toFtsQuery(input);
   if (!fts) return null;
+  const { limit = 30, offset = 0 } = opts;
+  const where = ["sections_fts match ?", "s.level in ('articulo','disposicion')"];
+  const params: unknown[] = [fts];
+  if (opts.kind) {
+    where.push("d.kind = ?");
+    params.push(opts.kind);
+  }
+  if (opts.documentId) {
+    where.push("d.id = ?");
+    params.push(opts.documentId);
+  }
+  if (opts.fromYear) {
+    where.push("cast(substr(d.promulgated_at, 1, 4) as integer) >= ?");
+    params.push(opts.fromYear);
+  }
+  if (opts.toYear) {
+    where.push("cast(substr(d.promulgated_at, 1, 4) as integer) <= ?");
+    params.push(opts.toYear);
+  }
+  const from = `from sections_fts
+       join sections s on s.rowid = sections_fts.rowid
+       join documents d on d.id = s.document_id
+       where ${where.join(" and ")}`;
+  const order =
+    opts.order === "reciente"
+      ? "d.promulgated_at desc nulls last, s.position"
+      : opts.order === "antigua"
+        ? "d.promulgated_at asc nulls last, s.position"
+        : "bm25(sections_fts, 5.0, 1.0, 0.3)";
   const sqlite = db.$client;
-  const total = (
-    sqlite
-      .prepare(
-        `select count(*) as n from sections_fts
-         join sections s on s.rowid = sections_fts.rowid
-         where sections_fts match ? and s.level = 'articulo'`,
-      )
-      .get(fts) as { n: number }
-  ).n;
+  const total = (sqlite.prepare(`select count(*) as n ${from}`).get(...params) as { n: number }).n;
   const hits = sqlite
     .prepare(
       `select s.id as sectionId, s.key as sectionKey, s.number, s.heading,
               snippet(sections_fts, 1, ?, ?, '…', 28) as snippet,
               d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
               d.kind as documentKind, d.promulgated_at as promulgatedAt
-       from sections_fts
-       join sections s on s.rowid = sections_fts.rowid
-       join documents d on d.id = s.document_id
-       where sections_fts match ? and s.level = 'articulo'
-       order by bm25(sections_fts, 5.0, 1.0, 0.3)
+       ${from}
+       order by ${order}
        limit ? offset ?`,
     )
-    .all(MARK_START, MARK_END, fts, limit, offset) as SearchHit[];
+    .all(MARK_START, MARK_END, ...params, limit, offset) as SearchHit[];
   return { total, hits };
 }
 
@@ -120,10 +155,12 @@ export function resolveDirectRef(db: DB, ref: DirectRef): { documentId: string; 
     .prepare(
       `select d.id as documentId, s.key as sectionKey from documents d
        join sections s on s.document_id = d.id
-       where d.short_title = ? and s.level = 'articulo' and lower(s.number) = lower(?)
+       where ${ref.type === "article" ? "d.short_title = ?" : "d.number = ?"}
+         and s.level = 'articulo' and lower(s.number) = lower(?)
+       order by d.kind = 'ley' desc
        limit 1`,
     )
-    .get(ref.doc, ref.article) as { documentId: string; sectionKey: string } | undefined;
+    .get(ref.type === "article" ? ref.doc : ref.number, ref.article) as { documentId: string; sectionKey: string } | undefined;
   return row ?? null;
 }
 
