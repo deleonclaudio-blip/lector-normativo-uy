@@ -9,6 +9,8 @@ import { JudgmentDelete } from "@/components/JudgmentDelete";
 import { LinksPanel } from "@/components/LinksPanel";
 import { CitationsPanel } from "@/components/CitationsPanel";
 import { CitedText } from "@/components/CitedText";
+import { CaseHistory } from "@/components/CaseHistory";
+import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history";
 import { citationProposals, type CitationSpan } from "@/lib/citations";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
@@ -99,6 +101,13 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   // en una sentencia, las citas a normas se detectan al vuelo sobre su único bloque de texto
   const judgmentText = judgment ? (sections.find((s) => s.level === "disposicion")?.text ?? "") : "";
   const cited = judgment ? citationProposals(db, id, judgmentText) : null;
+  const history = judgment ? caseHistory(db, id) : [];
+  const previousId = judgment ? previousInstance(db, id) : null;
+  const instanceOptions = judgment
+    ? judgmentsList
+        .filter((j) => !judgment.decidedAt || !j.decidedAt || j.decidedAt <= judgment.decidedAt)
+        .map((j) => ({ documentId: j.documentId, label: [j.shortTitle, formatCivilDate(j.decidedAt)].filter(Boolean).join(" · ") }))
+    : [];
 
   return (
     <div className="mx-auto max-w-reading">
@@ -181,6 +190,15 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           )}
         </dl>
         <SourceBox doc={doc} />
+        {judgment && (
+          <CaseHistory
+            documentId={doc.id}
+            history={history}
+            candidates={sameIueCandidates(db, id, history)}
+            options={instanceOptions}
+            previousId={previousId}
+          />
+        )}
         <section aria-label="Notas sobre la norma" className="space-y-2">
           {docNotes.map((n) => (
             <NoteItem key={n.id} note={n} />

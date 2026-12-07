@@ -16,6 +16,7 @@ import { importNorm } from "@/lib/impo/import";
 import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
 import { deleteJudgment, getJudgment, listJudgments, saveJudgment, validateJudgment } from "@/lib/judgments";
 import { citationProposals, dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
+import { caseHistory, clearPreviousInstance, instanceOf, sameIueCandidates, setPreviousInstance } from "@/lib/history";
 import { createLink, deleteLink, incomingImpoRefs, manualLinksForDocument } from "@/lib/links";
 import { parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
 
@@ -236,5 +237,54 @@ describe("citas detectadas en sentencias", () => {
     expect(parseTargetKey(db, "?l:19889|")).toBeNull();
     expect(parseTargetKey(db, `${cpp}|no-existe`)).toBeNull();
     deleteJudgment(db, id); // se lleva descartes y vínculos
+  });
+});
+
+describe("historia jurisprudencial", () => {
+  const J = (court: string, judgmentNumber: string, decidedAt: string, iue = "2-1111/2023") => ({ court, judgmentNumber, decidedAt, iue, text: `Sentencia de ${court}.` });
+  it("arma la cadena del caso, valida fechas y ciclos y sugiere por IUE", () => {
+    const { db, cpp } = setup();
+    const primera = saveJudgment(db, J("JLP 3º", "10/2023", "2023-03-01"));
+    const tap = saveJudgment(db, J("TAP 2º", "200/2023", "2023-09-15", "2 - 1111 / 2023"));
+    const scj = saveJudgment(db, J("SCJ", "50/2024", "2024-04-02"));
+    const otra = saveJudgment(db, J("TAP 1º", "1/2024", "2024-01-01", "9-9/2020"));
+
+    expect(caseHistory(db, tap)).toEqual([]); // sola no es una cadena
+    expect(sameIueCandidates(db, tap, []).map((c) => [c.court, c.suggestion])).toEqual([
+      ["JLP 3º", "anterior"],
+      ["SCJ", "posterior"],
+    ]);
+
+    setPreviousInstance(db, tap, primera);
+    setPreviousInstance(db, scj, tap);
+    const h = caseHistory(db, primera);
+    expect(h.map((n) => [n.court, n.depth, n.instance])).toEqual([
+      ["JLP 3º", 0, "Primera instancia"],
+      ["TAP 2º", 1, "Segunda instancia"],
+      ["SCJ", 2, "Suprema Corte"],
+    ]);
+    expect(caseHistory(db, scj).map((n) => n.documentId)).toEqual(h.map((n) => n.documentId)); // desde cualquier punto
+    expect(sameIueCandidates(db, tap, caseHistory(db, tap))).toEqual([]);
+
+    expect(() => setPreviousInstance(db, primera, scj)).toThrow(/fecha posterior/);
+    expect(() => setPreviousInstance(db, tap, tap)).toThrow(/sí misma/);
+    expect(() => setPreviousInstance(db, tap, cpp)).toThrow(/sentencias cargadas/);
+    // ciclo con fechas iguales
+    const a = saveJudgment(db, J("TAP 3º", "5/2024", "2024-05-05", ""));
+    const b = saveJudgment(db, J("SCJ", "6/2024", "2024-05-05", ""));
+    setPreviousInstance(db, b, a);
+    expect(() => setPreviousInstance(db, a, b)).toThrow(/instancia posterior/);
+
+    // reemplazar la anterior y quitarla
+    setPreviousInstance(db, scj, otra);
+    expect(caseHistory(db, scj).map((n) => n.court)).toEqual(["TAP 1º", "SCJ"]);
+    clearPreviousInstance(db, scj);
+    expect(caseHistory(db, scj)).toEqual([]);
+
+    // no aparecen entre los vínculos comunes
+    expect(manualLinksForDocument(db, tap)).toEqual([]);
+    expect(instanceOf("Juzgado Letrado de Rivera 2º")).toBe("Primera instancia");
+    expect(instanceOf("Tribunal de Apelaciones en lo Penal 4º")).toBe("Segunda instancia");
+    expect(instanceOf("Fiscalía")).toBeNull();
   });
 });

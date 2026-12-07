@@ -70,6 +70,11 @@ enlaces y se listan en *Citas detectadas* para **Vincular** o **Descartar** una 
 heurística: nada se vincula sin tu confirmación, y «del mismo cuerpo» se resuelve con la última norma citada, así que
 revisalo. Las citas a normas que no están cargadas aparecen aparte.
 
+**Historia del caso**: en cada sentencia se indica a cuál revisa (*Indicar la instancia anterior*) y se ve la cadena
+completa —primera instancia, apelación, casación— desde cualquiera de ellas. Si cargaste otras sentencias con la misma
+IUE, se ofrecen con un botón. La instancia («Segunda instancia», «Suprema Corte») se deduce del nombre de la sede y
+es orientativa.
+
 ## Respaldo y exportación
 
 ```bash

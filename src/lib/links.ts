@@ -158,7 +158,8 @@ export function manualLinksForDocument(db: DB, documentId: string): ManualLinkVi
     .innerJoin(toDoc, eq(links.toDocumentId, toDoc.id))
     .leftJoin(fromSec, eq(links.fromSectionId, fromSec.id))
     .leftJoin(toSec, eq(links.toSectionId, toSec.id))
-    .where(and(inArray(links.origin, OWN_ORIGINS), or(eq(links.fromDocumentId, documentId), eq(links.toDocumentId, documentId))))
+    // las instancias de un caso se muestran en la historia jurisprudencial, no acá
+    .where(and(inArray(links.origin, OWN_ORIGINS), inArray(links.relation, [...MANUAL_RELATIONS]), or(eq(links.fromDocumentId, documentId), eq(links.toDocumentId, documentId))))
     .all();
 
   const views: ManualLinkView[] = [];

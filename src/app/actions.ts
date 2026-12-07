@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { documents, sections } from "@/db/schema";
 import { createLink, deleteLink, isManualRelation } from "@/lib/links";
+import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
 import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
 import { deleteJudgment, saveJudgment } from "@/lib/judgments";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
@@ -157,6 +158,30 @@ export async function restoreCitationAction(form: FormData): Promise<void> {
   if (!documentId || !key) return;
   restoreCitation(getDb(), documentId, key);
   revalidatePath(`/doc/${documentId}`);
+}
+
+// ---------- historia jurisprudencial ----------
+
+/** "revisa" pasa a tener a "revisada" como instancia anterior. */
+export async function setPreviousInstanceAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const revisa = str(form, "revisa");
+  const revisada = str(form, "revisada");
+  if (!revisa || !revisada) return { ok: false, error: "Elegí la sentencia que esta revisa." };
+  try {
+    setPreviousInstance(getDb(), revisa, revisada);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo vincular la instancia." };
+  }
+  // la cadena se ve desde todas sus sentencias
+  revalidatePath("/doc/[id]", "page");
+  return { ok: true };
+}
+
+export async function clearPreviousInstanceAction(form: FormData): Promise<void> {
+  const documentId = str(form, "documentId");
+  if (!documentId) return;
+  clearPreviousInstance(getDb(), documentId);
+  revalidatePath("/doc/[id]", "page");
 }
 
 // ---------- sentencias ----------

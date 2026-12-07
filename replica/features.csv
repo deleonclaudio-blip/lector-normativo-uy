@@ -23,7 +23,7 @@ FT21,Pestañas de trabajo múltiples,navegación,could,S01,,yes,no,
 FT22,Explorar la base por tipo y año,navegación,should,S09,,yes,yes,por tipo o por año
 FT23,Modos de búsqueda (simple / profunda / guiada),búsqueda,could,S01,F01,yes,no,
 FT24,Sentencias con sede / número / fecha / materia,lector,should,S02 S03,F01,yes,partial,carga manual (pegar texto de la BJN o PDF); no hay importación automática desde la BJN
-FT25,Historia jurisprudencial (vincular 1ª / 2ª instancia / casación),enlaces,could,S07,F04,yes,no,
+FT25,Historia jurisprudencial (vincular 1ª / 2ª instancia / casación),enlaces,could,S07,F04,yes,yes,"cadena del caso en cada sentencia (árbol: primera instancia, apelación, casación); sugiere las de igual IUE; instancia deducida de la sede, orientativa"
 FT26,Fecha de corte y enlace a fuente oficial (IMPO / BJN) en cada documento,lector,must,S03,F01,yes,yes,fecha de corte + leyenda IMPO + enlace + atribución Decreto 54/017
 FT27,Estados vacío / sin conexión / no encontrado,general,must,S02 S10 S03,,yes,yes,vacíos en favoritos y notas; sin resultados; búsqueda inválida; norma inexistente; sin conexión no aplica (todo local)
 FT28,Lectura sin conexión de documentos guardados,lector,could,S03 S10,F05,yes,no,CADE Códigos lo hace; no confirmado en Cade App
