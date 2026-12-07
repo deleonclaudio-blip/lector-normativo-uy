@@ -1,7 +1,7 @@
 id,feature,area,priority,screens,flows,original,clone,notes
 FT01,Buscar documentos por texto libre,búsqueda,must,S01 S02,F01,yes,yes,
 FT02,Ir directo a una norma por tipo y número (ley 19293 / 19.293),búsqueda,must,S01 S02 S03,F02,yes,yes,cpp 266 / cp 310 bis / ley 19.293; alias solo para CPP CP CGP CC Constitución
-FT03,Lista de resultados con tipo de documento y fecha,resultados,must,S02,F01 F03,yes,partial,muestra norma y artículo; falta fecha por resultado (hito 3 con orden por fecha)
+FT03,Lista de resultados con tipo de documento y fecha,resultados,must,S02,F01 F03,yes,yes,"norma, artículo, tipo y fecha de promulgación"
 FT04,Contador de resultados,resultados,must,S02,F01 F03,yes,yes,
 FT05,Buscar dentro de los resultados,resultados,should,S02,F03,yes,no,
 FT06,Ordenar resultados por fecha,resultados,should,S02,F03,yes,no,

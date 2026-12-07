@@ -68,6 +68,8 @@ export interface SearchHit {
   documentId: string;
   documentTitle: string;
   shortTitle: string | null;
+  documentKind: string;
+  promulgatedAt: string | null;
 }
 
 export interface SearchResult {
@@ -92,7 +94,8 @@ export function searchArticles(db: DB, input: string, { limit = 30, offset = 0 }
     .prepare(
       `select s.id as sectionId, s.key as sectionKey, s.number, s.heading,
               snippet(sections_fts, 1, ?, ?, '…', 28) as snippet,
-              d.id as documentId, d.title as documentTitle, d.short_title as shortTitle
+              d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
+              d.kind as documentKind, d.promulgated_at as promulgatedAt
        from sections_fts
        join sections s on s.rowid = sections_fts.rowid
        join documents d on d.id = s.document_id

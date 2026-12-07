@@ -3,6 +3,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { SearchForm } from "@/components/SearchForm";
+import { formatCivilDate } from "@/lib/format";
+
+const KIND_LABEL: Record<string, string> = {
+  constitucion: "Constitución",
+  codigo: "Código",
+  texto_ordenado: "Texto ordenado",
+  ley: "Ley",
+  decreto_ley: "Decreto-ley",
+  decreto: "Decreto",
+  sentencia: "Sentencia",
+};
 import { Snippet } from "@/components/Snippet";
 import { anchorFor, parseDirectRef, resolveDirectRef, searchArticles, searchNotes, type NoteHit, type SearchResult } from "@/lib/search";
 
@@ -114,6 +125,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                   <p className="text-sm text-ink-muted">
                     <span className="font-medium text-accent">{h.shortTitle ?? h.documentTitle}</span> · Artículo{" "}
                     {h.number}
+                    <span className="float-right text-xs">
+                      {KIND_LABEL[h.documentKind] ?? ""}
+                      {h.promulgatedAt ? ` · ${formatCivilDate(h.promulgatedAt)}` : ""}
+                    </span>
                   </p>
                   {h.heading && <p className="mt-1 font-serif font-semibold">{h.heading}</p>}
                   <p className="mt-2 font-serif text-[0.95rem] leading-relaxed">
