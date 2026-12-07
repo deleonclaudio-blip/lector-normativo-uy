@@ -12,3 +12,4 @@ export/
 .e2e/
 test-results/
 playwright-report/
+replica/diffs/
