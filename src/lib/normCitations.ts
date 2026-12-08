@@ -10,7 +10,7 @@ import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
 /** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
-export const DETECTOR_VERSION = 1; // los tramos por artículo no cambian el índice: no hace falta subirla
+export const DETECTOR_VERSION = 2; // 2: «3° al 8° inclusive, y 10 de la ley …»
 
 const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 

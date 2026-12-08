@@ -56,7 +56,9 @@ const QUAL_VALUE = "(?:\\d{1,2}|[a-z]\\)?|[IVX]{1,4})[º°]?(?![\\p{L}\\d])";
 // la palabra entera: con \\p{L}* el motor partía «inciso» en «inc-is» + «o» y tomaba la «o» como valor
 const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?)(?![\\p{L}])\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
 const SEP = "\\s*(?:,\\s*(?:y|e)\\s|,|;|-|–|\\s(?:y|e|a|al|hasta)\\s)\\s*";
-const LIST = `${NUM}${QUAL}*(?:${SEP}${NUM}${QUAL}*)*`;
+// «3° al 8° inclusive»: la palabra no corta la lista
+const INCL = "(?:\\s*,?\\s*(?:inclusive|INCLUSIVE)(?![\\p{L}]))?";
+const LIST = `${NUM}${QUAL}*${INCL}(?:${SEP}${NUM}${QUAL}*${INCL})*`;
 const CONN = `\\s*,?\\s*(?:(?:${ci("del")}|${ci("de la")}|${ci("de el")}|${ci("de")}|${ci("en el")}|${ci("en la")})\\s+)?`;
 
 const buildPattern = (target: string) =>

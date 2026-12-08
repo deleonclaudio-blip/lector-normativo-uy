@@ -112,6 +112,10 @@ describe("citas en el texto de una norma", () => {
     expect(norm("conforme al artículo 310 del Código Penal y al artículo 5 de la Ley N° 19.580")).toEqual(["CP:310", "ley 19580:5"]);
   });
 
+  it("«inclusive» no corta la lista", () => {
+    expect(norm("Deróganse los artículos 3° al 8° inclusive, y 10 de la ley 9.480.")).toEqual(["ley 9480:3,4,5,6,7,8,10"]);
+  });
+
   it("no toma como propias las citas a textos que no reconoce", () => {
     expect(norm("sin perjuicio del artículo 279 B del Código Penal y los artículos 5 a 7")).toEqual(["CP:279 b", "propia:5,6,7"]);
     expect(norm("según el artículo 5 del Estatuto de Roma y el artículo 7 del Código Tributario")).toEqual([]);
