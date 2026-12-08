@@ -69,7 +69,7 @@ const buildPattern = (target: string) =>
       // C: la ley sola
       `${NOT_LETTER_BEFORE}${LAW.replace("(\\d", "(?<lawC>\\d")}${NOT_LETTER_AFTER}`,
     ].join("|"),
-    "gu",
+    "dgu",
   );
 const PATTERN = buildPattern(TARGET);
 const NORM_PATTERN = buildPattern(targetPattern(true));
@@ -77,7 +77,7 @@ const NORM_PATTERN = buildPattern(targetPattern(true));
 // En una norma, «artículo 46» a secas es de la misma norma; también «el artículo anterior».
 const BARE = new RegExp(
   `${NOT_LETTER_BEFORE}(?<arts>${ART})(?:(?<list>${LIST})|(?<rel>${ci("anterior")}|${ci("precedente")}|${ci("siguiente")}))${NOT_LETTER_AFTER}`,
-  "gu",
+  "dgu",
 );
 // …salvo que siga otro texto que no reconocemos: «artículo 5 del Estatuto de Roma», «del Código Tributario».
 const EXTERNAL = new RegExp(
@@ -102,6 +102,43 @@ export interface Detected {
   articles: string[];
   /** «el artículo anterior» (-1) o «siguiente» (+1), respecto del artículo donde está la cita */
   relative?: -1 | 1;
+  /** Cada número de una lista, con su posición en el texto: «artículos 266 y 268» → 266 y 268 */
+  parts?: CitationPart[];
+}
+
+export interface CitationPart {
+  start: number;
+  end: number;
+  article: string;
+}
+
+const NUM_RE = new RegExp(NUM, "gu");
+const QUAL_RE = new RegExp(QUAL, "gu");
+
+/** Posición de cada número de la lista (sin los «inc. 2»), relativa al texto completo. */
+function listParts(list: string, offset: number): CitationPart[] {
+  const masked = list.replace(QUAL_RE, (q) => " ".repeat(q.length));
+  const out: CitationPart[] = [];
+  for (const m of masked.matchAll(NUM_RE)) {
+    const raw = m[0].replace(/\s+$/, "");
+    const [article] = parseArticleList(raw);
+    if (article) out.push({ start: offset + m.index, end: offset + m.index + raw.length, article });
+  }
+  return out;
+}
+
+/**
+ * Tramos enlazables de una cita: uno por número de la lista. El primero arranca donde la cita
+ * («artículos 266») y el último termina donde ella («268 del CPP»), para que se vea a qué norma va.
+ * Sin lista (o con un solo número), la cita entera.
+ */
+export function citationParts(d: Detected): Array<{ start: number; end: number; articles: string[] }> {
+  if (!d.parts || d.parts.length < 2) return [{ start: d.start, end: d.end, articles: d.articles }];
+  return d.parts.map((p, i, all) => ({
+    start: i === 0 ? d.start : p.start,
+    end: i === all.length - 1 ? d.end : p.end,
+    articles: [p.article],
+  }));
 }
 
 const MAX_RANGE = 15;
@@ -179,7 +216,15 @@ export function detectCitations(text: string, opts: { norm?: boolean } = {}): De
     const list = g.listA ?? g.listB;
     // "del CPP." : el punto final es de la oración, no de la sigla (en "C.P.P." sí es de la sigla)
     const raw = /[^.]\p{Lu}\.$/u.test(m[0]) ? m[0].slice(0, -1) : m[0];
-    out.push({ start: m.index, end: m.index + raw.length, raw, target, articles: list ? parseArticleList(list) : [] });
+    const at = m.indices?.groups?.listA ?? m.indices?.groups?.listB;
+    out.push({
+      start: m.index,
+      end: m.index + raw.length,
+      raw,
+      target,
+      articles: list ? parseArticleList(list) : [],
+      ...(list && at ? { parts: listParts(list, at[0]) } : {}),
+    });
   }
   if (!opts.norm) return out;
 
@@ -191,7 +236,16 @@ export function detectCitations(text: string, opts: { norm?: boolean } = {}): De
     const rel = g.rel ? (/^sig/i.test(g.rel) ? 1 : -1) : undefined;
     const articles = g.list ? parseArticleList(g.list) : [];
     if (!rel && !articles.length) continue;
-    out.push({ start: m.index, end, raw: m[0], target: { kind: "self" }, articles, ...(rel ? { relative: rel } : {}) });
+    const at = m.indices?.groups?.list;
+    out.push({
+      start: m.index,
+      end,
+      raw: m[0],
+      target: { kind: "self" },
+      articles,
+      ...(rel ? { relative: rel } : {}),
+      ...(g.list && at ? { parts: listParts(g.list, at[0]) } : {}),
+    });
   }
   out.sort((a, b) => a.start - b.start);
 
@@ -301,7 +355,7 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
     const doc = docCache.get(tKey)!;
     if (doc?.id === documentId) continue;
     const docName = doc ? docLabel(doc) : unloadedLabel(d.target);
-    const hrefs: string[] = [];
+    const hrefs = new Map<string, string>();
     for (const article of d.articles.length ? d.articles : [null]) {
       let section: { id: string; key: string } | null = null;
       if (doc && article) {
@@ -317,7 +371,7 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
       const label = article ? `${docName}, art. ${article}` : docName;
       const key = doc ? (article && !section ? `?${doc.id}|${article}` : `${doc.id}|${section?.id ?? ""}`) : `?${tKey}|${article ?? ""}`;
       const href = doc ? `/doc/${doc.id}${section ? `#${anchorFor(section.key)}` : ""}` : null;
-      if (href) hrefs.push(href);
+      if (href && (section || !article)) hrefs.set(article ?? "", href);
       const prev = byKey.get(key);
       if (prev) {
         prev.count++;
@@ -334,8 +388,17 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
               : "propuesta";
       byKey.set(key, { key, label, status, documentId: doc?.id ?? null, sectionId: section?.id ?? null, href, count: 1, sample: d.raw });
     }
-    // en el texto, la cita entera lleva al primer artículo que existe (o a la norma)
-    spans.push({ start: d.start, end: d.end, href: hrefs[0] ?? null, title: doc ? `Ir a ${docName}` : `${docName}: no está cargada` });
+    // en el texto, un enlace por artículo de la lista; la cita sin artículos, a la norma
+    if (!doc) {
+      spans.push({ start: d.start, end: d.end, href: null, title: `${docName}: no está cargada` });
+      continue;
+    }
+    for (const piece of citationParts(d)) {
+      const art = piece.articles.find((a) => hrefs.has(a)) ?? (piece.articles.length ? null : "");
+      const href = art === null ? `/doc/${doc.id}` : (hrefs.get(art) ?? `/doc/${doc.id}`);
+      const what = art ? `, art. ${art}` : piece.articles.length ? `, art. ${piece.articles[0]} (no está en la base)` : "";
+      spans.push({ start: piece.start, end: piece.end, href, title: `Ir a ${docName}${what}` });
+    }
   }
   return { proposals: [...byKey.values()], spans };
 }

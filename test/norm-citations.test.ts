@@ -40,10 +40,15 @@ describe("citas en el texto de las normas", () => {
       ["artículo 310 del Código Penal", `/doc/${cp}#art-310`, "Ir a CP, art. 310"],
       ["Ley N° 19.580", null, "Ley 19.580: no está cargada"],
     ]);
-    // una ley citada por número que es un código cargado; artículo que no está en la base: lleva a la norma
+    // una ley citada por número que es un código cargado; un enlace por artículo de la lista,
+    // y el que no está en la base lleva a la norma
     const cpDoc = getDocument(db, cp)!;
     const cp2 = cpDoc.sections.find((s) => s.number === "2")!;
-    expect(normCitationSpans(db, cp, cpDoc.sections).get(cp2.id)!.map((s) => s.href)).toEqual(["#art-1", `/doc/${cpp}#art-266`]);
+    expect(normCitationSpans(db, cp, cpDoc.sections).get(cp2.id)!.map((s) => [cp2.text!.slice(s.start, s.end), s.href, s.title])).toEqual([
+      ["artículo anterior", "#art-1", "Ir a art. 1"],
+      ["artículos 266", `/doc/${cpp}#art-266`, "Ir a CPP, art. 266"],
+      ["999 de la Ley N° 19.293", `/doc/${cpp}`, "Ir a CPP, art. 999 (no está en la base)"],
+    ]);
   });
 
   it("índice: se arma solo, se rehace al cambiar la norma y alimenta «citado en el texto de»", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectCitations, parseArticleList, type Detected } from "@/lib/citations";
+import { citationParts, detectCitations, parseArticleList, type Detected } from "@/lib/citations";
 
 const fmt = (d: Detected) =>
   `${d.target.kind === "code" ? d.target.alias : d.target.kind === "law" ? `ley ${d.target.number}` : "propia"}:${d.relative ? (d.relative < 0 ? "anterior" : "siguiente") : d.articles.join(",")}`;
@@ -61,6 +61,44 @@ describe("detección de citas", () => {
     const u = "arts. 1 y 2 del C.P.P. Luego";
     const [e] = detectCitations(u);
     expect(e.raw).toBe("arts. 1 y 2 del C.P.P.");
+  });
+});
+
+describe("un enlace por artículo de una lista", () => {
+  const pieces = (text: string, norm = false) =>
+    detectCitations(text, { norm }).flatMap((d) => citationParts(d).map((p) => [text.slice(p.start, p.end), p.articles.join()]));
+
+  it("cada número es un tramo; el primero lleva «artículos» y el último la norma", () => {
+    expect(pieces("Según los artículos 266 a 268 del CPP.")).toEqual([
+      ["artículos 266", "266"],
+      ["268 del CPP", "268"],
+    ]);
+    expect(pieces("CP, arts. 272, 273 BIS y 274")).toEqual([
+      ["CP, arts. 272", "272"],
+      ["273 BIS", "273 bis"],
+      ["274", "274"],
+    ]);
+  });
+
+  it("los incisos no son artículos; un solo número, la cita entera", () => {
+    expect(pieces("arts. 266 inc. 2 y 267 del CPP")).toEqual([
+      ["arts. 266", "266"],
+      ["267 del CPP", "267"],
+    ]);
+    expect(pieces("art. 266 inc. 2 y 3 del CPP")).toEqual([["art. 266 inc. 2 y 3 del CPP", "266"]]);
+    expect(pieces("la Ley N° 19.580")).toEqual([["Ley N° 19.580", ""]]);
+  });
+
+  it("también en las normas: artículos a secas y de este Código", () => {
+    expect(pieces("lo dispuesto en los artículos 71.3, 78 y 84 de este Código", true)).toEqual([
+      ["artículos 71.3", "71"],
+      ["78", "78"],
+      ["84 de este Código", "84"],
+    ]);
+    expect(pieces("los artículos 127 y 128.", true)).toEqual([
+      ["artículos 127", "127"],
+      ["128", "128"],
+    ]);
   });
 });
 

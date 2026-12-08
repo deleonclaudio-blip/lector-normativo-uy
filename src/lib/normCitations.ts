@@ -4,13 +4,13 @@
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { citationIndexState, documents, sections, textCitations } from "@/db/schema";
-import { detectCitations, findDocument, targetKey, unloadedLabel, type CitationSpan, type Detected, type TargetDoc } from "./citations";
+import { citationParts, detectCitations, findDocument, targetKey, unloadedLabel, type CitationSpan, type Detected, type TargetDoc } from "./citations";
 import { docLabel } from "./labels";
 import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
 /** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
-export const DETECTOR_VERSION = 1;
+export const DETECTOR_VERSION = 1; // los tramos por artículo no cambian el índice: no hace falta subirla
 
 const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 
@@ -132,18 +132,22 @@ export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[
         const doc = resolveDoc(d);
         return doc ? { id: doc.id, articles: doc.articles, label: docLabel(doc) } : null;
       })();
-      const arts = citedArticles(d, s, own);
       if (!target) {
         spans.push({ start: d.start, end: d.end, href: null, title: `${unloadedLabel(d.target)}: no está cargada` });
         continue;
       }
-      const first = arts.map((a) => target.articles.byNumber.get(a)).find(Boolean);
-      if (first?.id === s.id) continue; // el artículo se nombra a sí mismo
       const same = target.id === documentId;
-      if (same && !first) continue; // «artículo 999» de la propia norma que no existe: no es un enlace útil
-      const href = `${same ? "" : `/doc/${target.id}`}${first ? `#${anchorFor(first.key)}` : ""}`;
-      const what = first?.number ? `art. ${first.number}` : arts.length ? `art. ${arts[0]} (no está en la base)` : "";
-      spans.push({ start: d.start, end: d.end, href: href || `/doc/${target.id}`, title: `Ir a ${[same ? "" : target.label, what].filter(Boolean).join(", ")}` });
+      // un enlace por número de la lista; «el artículo anterior» y la norma sola, un tramo
+      const pieces = d.relative ? [{ start: d.start, end: d.end, articles: citedArticles(d, s, own) }] : citationParts(d).map((p) => ({ ...p, articles: p.articles.map(norm) }));
+      for (const piece of pieces) {
+        const arts = piece.articles;
+        const first = arts.map((a) => target.articles.byNumber.get(a)).find(Boolean);
+        if (first?.id === s.id) continue; // el artículo se nombra a sí mismo
+        if (same && !first) continue; // «artículo 999» de la propia norma que no existe: no es un enlace útil
+        const href = `${same ? "" : `/doc/${target.id}`}${first ? `#${anchorFor(first.key)}` : ""}`;
+        const what = first?.number ? `art. ${first.number}` : arts.length ? `art. ${arts[0]} (no está en la base)` : "";
+        spans.push({ start: piece.start, end: piece.end, href: href || `/doc/${target.id}`, title: `Ir a ${[same ? "" : target.label, what].filter(Boolean).join(", ")}` });
+      }
     }
     if (spans.length) out.set(s.id, spans);
   }

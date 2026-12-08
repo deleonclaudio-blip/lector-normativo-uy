@@ -91,6 +91,7 @@ usuarios del original.
 4. ~~Botón de favorito con nombre fijo y `aria-pressed`~~ (hecho el 2026-12-08).
 5. ~~FT07 órgano~~ (descartado el 2026-12-08: FT07 queda hecho con tipo, número y años; el órgano pasa a FT37 `skip`,
    porque en este corpus coincide con el tipo. Reconsiderar si se cargan decretos de varios órganos).
+6. ~~Un enlace por artículo dentro de las listas de citas~~ (hecho el 2026-12-08, en normas y sentencias).
 
 No recomiendo FT21 (barra de pestañas propia) ni una versión para el teléfono (FT28): la primera repite lo que ya
 hace el navegador, y la segunda exige un servidor, que contradice la decisión de que todo sea local.

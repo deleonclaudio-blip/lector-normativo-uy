@@ -243,9 +243,15 @@ describe("citas detectadas en sentencias", () => {
       "Ley 19.889, art. 46",
     ]);
     expect(st()).toMatchObject({ "CPP, art. 266": "propuesta", "CP, art. 999": "sin_articulo", "Ley 19.889": "no_cargada" });
-    expect(spans).toHaveLength(5);
-    expect(spans[4].href).toBeNull(); // norma no cargada: sin enlace
-    expect(spans[0].href).toBe(`/doc/${cpp}#art-266`);
+    // un enlace por artículo de la lista; norma no cargada: sin enlace; artículo que falta: a la norma
+    expect(spans.map((s) => [text.slice(s.start, s.end), s.href])).toEqual([
+      ["arts. 266", `/doc/${cpp}#art-266`],
+      ["81 bis del CPP", `/doc/${cpp}#art-81-bis`],
+      ["art. 310 del Código Penal", `/doc/${cp}#art-310`],
+      ["art. 999 del CP", `/doc/${cp}`],
+      ["Ley N° 19.889", null],
+      ["art. 46 del mismo cuerpo", null],
+    ]);
     expect(proposals.find((p) => p.label === "CP, art. 310")!.key).toBe(keyOf(cp, "art:310"));
 
     const target = parseTargetKey(db, keyOf(cpp, "art:266"))!;

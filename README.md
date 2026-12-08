@@ -82,13 +82,13 @@ vincular con artículos. Dos ayudas, que solo completan el formulario (nada se g
 
 **Citas detectadas**: al abrir una sentencia, las citas a normas del texto («arts. 340 y 341 del Código Penal»,
 «art. 360 del C.P.P.», «Ley N° 19.580, art. 5», «arts. 54 a 56 del CP», «del mismo cuerpo legal») se convierten en
-enlaces y se listan en *Citas detectadas* para **Vincular** o **Descartar** una por una (o todas juntas). Es una
+enlaces (uno por artículo: en «arts. 266 y 267 del CPP», «arts. 266» y «267 del CPP» llevan cada uno a su artículo) y se listan en *Citas detectadas* para **Vincular** o **Descartar** una por una (o todas juntas). Es una
 heurística: nada se vincula sin tu confirmación, y «del mismo cuerpo» se resuelve con la última norma citada, así que
 revisalo. Las citas a normas que no están cargadas aparecen aparte.
 
 **Citas en el texto de las normas**: en cada norma, las remisiones del propio texto son enlaces: «artículo 46 de este
-Código», «los artículos 266 a 268», «el artículo anterior», «artículo 310 del Código Penal», «Ley N° 19.580». A la misma
-norma te dejan en el artículo; a otra cargada, la abren; las que no están cargadas no son enlace pero lo dicen al pasar
+Código», «los artículos 266 a 268», «el artículo anterior», «artículo 310 del Código Penal», «Ley N° 19.580». En una lista cada
+número es su propio enlace (en un rango, los extremos). A la misma norma te dejan en el artículo; a otra cargada, la abren; las que no están cargadas no son enlace pero lo dicen al pasar
 el puntero. En *Vínculos* de cada artículo aparece **Citado en el texto de**: los artículos (de esta norma y de las
 demás) que lo citan, sin repetir los que IMPO ya registra en sus notas. No se confirman una por una como en las
 sentencias: salen del texto oficial y son miles. Es una heurística (≈ 98 % de aciertos en una muestra); evita citas a
