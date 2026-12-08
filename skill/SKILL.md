@@ -25,7 +25,8 @@ python3 <carpeta de la skill>/scripts/consulta.py indice CP --nivel 2
 
 - `buscar`: todas las palabras deben aparecer (sin importar tildes); `"frase exacta"`;
   `imput*` por prefijo. Devuelve fragmentos: **antes de citar, abrir el artículo con `articulo`**.
-- `articulo` muestra ubicación (libro › título › capítulo), texto, **notas de IMPO**
+- `articulo` empieza con una línea **VIGENCIA** si IMPO lo da por derogado (entero o en parte),
+  y muestra ubicación (libro › título › capítulo), texto, **notas de IMPO**
   (redacción dada por, derogaciones, reglamentación), la cita formal y la URL del artículo en IMPO.
 - Siglas: {{SIGLAS}}. Las leyes, por número: `ley 19574`, `19.889`, `decreto-ley 14294`.
 
@@ -39,7 +40,9 @@ python3 <carpeta de la skill>/scripts/consulta.py indice CP --nivel 2
    presentar el texto como vigente hoy.
 3. **Notas de IMPO.** Leerlas siempre: dicen qué ley dio la redacción actual (la LUC, Ley 19.889,
    modificó muchos artículos) y si el artículo fue derogado. Un artículo sin texto suele ser de una
-   ley modificativa: la nota indica dónde quedó el texto.
+   ley modificativa: la nota indica dónde quedó el texto. Si `articulo` dice «VIGENCIA: derogado», no
+   citarlo como vigente; «vigencia parcial» quiere decir que se derogó un inciso o numeral y el texto
+   mostrado es lo que queda. `buscar` marca esos resultados con [derogado] o [vigencia parcial].
 4. **CPP 1980 y CPP 2017 son normas distintas.** "CPP" es la Ley 19.293 (vigente desde el
    01/11/2017). "CPP 1980" es el Decreto-Ley 15.032, que sigue aplicándose a las causas tramitadas
    bajo ese régimen. Si la consulta no dice cuál, preguntar o mostrar ambos.

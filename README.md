@@ -46,6 +46,19 @@ npm run import -- --corpus
 Volver a correr el mismo comando actualiza la norma: nunca borra artículos ni tus notas, y avisa si cambió el texto
 de un artículo que tenga notas tuyas. La base queda en `data/lector.db` (respaldala: es un solo archivo).
 
+### ¿Cambió algo en IMPO?
+
+Cada norma muestra «Texto al …»: la última vez que se bajó o se verificó. Pasados 90 días, la lista de normas la marca
+«verificar» y la norma lo avisa. Para saber qué cambió sin tocar nada:
+
+```bash
+npm run check-updates
+```
+
+Consulta cada norma en IMPO (una por segundo; `-- CPP CP` para solo algunas) y lista, por norma, los artículos con
+texto o notas de vigencia distintos, los nuevos y los que ya no figuran, y cuáles de esos tienen notas tuyas. No importa
+nada: al final imprime el `npm run import` para traer los cambios. A las normas sin cambios les actualiza la fecha.
+
 ## Usar
 
 ```bash
@@ -148,7 +161,8 @@ npm run skill
 genera `export/normativa-penal-uy.zip`: las normas (sin tus notas, favoritos ni sentencias) y un script de consulta en
 Python. Subilo en claude.ai (Configuración → Capacidades → Skills; requiere la ejecución de código activada). Claude
 puede leer artículos con sus notas de IMPO, buscar por texto, ver índices y armar citas, siempre indicando la fecha de
-corte. Después de actualizar el corpus, volvé a generarla y subila de nuevo.
+corte. Un artículo derogado (entero o en parte) empieza con una línea «VIGENCIA» y se marca en la búsqueda, con la
+misma regla que la app. Después de actualizar el corpus, volvé a generarla y subila de nuevo.
 
 ## Fuente
 

@@ -92,6 +92,19 @@ def cita(d, art):
     return f"{completa}, art. {art}", f"art. {art} {corta}"
 
 
+# Misma regla que la app (src/lib/vigencia.ts): «Derogado/s por:», «Numeral 3) derogado/s por:»,
+# «Inciso final suprimido/s por:» cuentan; «Derogado anteriormente por:» es historia y no cuenta.
+VIGENTE_NO = re.compile(r"^(?!.*anteriormente)(?:.*\s)?(?:derogad[oa]s?|suprimid[oa]s?)(?:/s)?\s+por:", re.I)
+
+
+def vigencia(texto, notas):
+    """("vigente" | "derogado" | "parcial", líneas de IMPO que lo dicen)."""
+    lineas = [l.strip() for l in (notas or "").split("\n") if VIGENTE_NO.match(l)]
+    if not lineas:
+        return "vigente", []
+    return ("parcial" if (texto or "").strip() else "derogado"), lineas
+
+
 def url_articulo(d, numero):
     return f"{d['source_url']}/{numero.replace(' ', '_').upper()}" if d["source_url"] else ""
 
@@ -134,6 +147,11 @@ def cmd_articulo(db, a):
     r = ruta(db, s)
     if r:
         print(f"Ubicación: {r}")
+    estado, lineas = vigencia(s["text"], s["notes"])
+    if estado == "derogado":
+        print("VIGENCIA: derogado — " + " ".join(lineas))
+    elif estado == "parcial":
+        print("VIGENCIA: vigencia parcial (el texto que sigue es lo que queda) — " + " ".join(lineas))
     if s["missing"]:
         print("ATENCIÓN: este artículo ya no figuraba en IMPO en la última actualización.")
     print()
@@ -179,7 +197,9 @@ def cmd_buscar(db, a):
     print(f"{total} artículos contienen todas las palabras" + (f" (muestro {len(rows)})" if total > len(rows) else "") + ".\n")
     for s in rows:
         d = db.execute("select * from documents where id=?", (s["doc_id"],)).fetchone()
-        print(f"- {etiqueta(d)} art. {s['number']}" + (f" · {s['heading']}" if s["heading"] else ""))
+        estado, _ = vigencia(s["text"], s["notes"])
+        marca = {"derogado": " [derogado]", "parcial": " [vigencia parcial]"}.get(estado, "")
+        print(f"- {etiqueta(d)} art. {s['number']}{marca}" + (f" · {s['heading']}" if s["heading"] else ""))
         frag = s["frag"].strip()
         if "«" not in frag:  # la coincidencia está en el epígrafe o en las notas: mostrar el comienzo del texto
             body = (s["text"] or "").replace("(*)", "").strip()

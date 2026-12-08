@@ -4,6 +4,7 @@ import { SearchForm } from "@/components/SearchForm";
 import { ContinueReading } from "@/components/ContinueReading";
 import { listDocuments } from "@/lib/documents";
 import { formatInstant } from "@/lib/format";
+import { staleDays } from "@/lib/stale";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,12 @@ export default function HomePage() {
                     {d.shortTitle ? <span className="mr-1 text-accent">{d.shortTitle}</span> : null}{" "}
                     {d.title}
                   </span>
-                  <span className="text-sm text-ink-muted">Actualizada al {formatInstant(d.fetchedAt)}</span>
+                  <span className="text-sm text-ink-muted">
+                    Texto al {formatInstant(d.fetchedAt)}
+                    {d.source === "impo" && staleDays(d.fetchedAt) !== null ? (
+                      <span className="ml-2 rounded bg-accent-soft px-1.5 font-medium text-accent">verificar</span>
+                    ) : null}
+                  </span>
                 </Link>
               </li>
             ))}

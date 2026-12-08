@@ -21,6 +21,7 @@ import { NoteItem } from "@/components/NoteItem";
 import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
 import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
+import { staleDays } from "@/lib/stale";
 
 const CPP_NAME = { "2017": "CPP de 2017 (Ley 19.293)", "1980": "CPP de 1980 (Decreto-Ley 15.032)" } as const;
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
@@ -335,6 +336,12 @@ function SourceBox({ doc }: { doc: Doc }) {
         <strong>Texto al {formatInstant(doc.fetchedAt) ?? "—"}</strong>
         {doc.sourceLegend ? ` · IMPO lo informa como “${doc.sourceLegend}”` : ""}.
       </p>
+      {doc.source === "impo" && staleDays(doc.fetchedAt) !== null && (
+        <p className="mt-1 font-medium text-accent">
+          Hace {staleDays(doc.fetchedAt)} días que no se verifica contra IMPO: puede haber cambiado. Corré{" "}
+          <code>npm run check-updates</code>.
+        </p>
+      )}
       <p className="mt-1 text-ink-muted">
         Versión no oficial. Antes de citarlo, verificá la vigencia en la fuente
         {doc.sourceUrl && (

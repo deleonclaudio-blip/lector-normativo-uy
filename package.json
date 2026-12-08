@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate && drizzle-kit export > replica/schema.sql",
     "db:migrate": "tsx scripts/migrate.ts",
     "import": "tsx scripts/import.ts",
+    "check-updates": "tsx scripts/check-updates.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",

@@ -14,6 +14,7 @@ export function listDocuments(db: DB, { withJudgments = false } = {}) {
       kind: documents.kind,
       promulgatedAt: documents.promulgatedAt,
       fetchedAt: documents.fetchedAt,
+      source: documents.source,
     })
     .from(documents);
   return (withJudgments ? q : q.where(ne(documents.kind, "sentencia"))).orderBy(desc(documents.fetchedAt)).all();
