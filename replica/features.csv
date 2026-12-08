@@ -5,7 +5,7 @@ FT03,Lista de resultados con tipo de documento y fecha,resultados,must,S02,F01 F
 FT04,Contador de resultados,resultados,must,S02,F01 F03,yes,yes,
 FT05,Buscar dentro de los resultados,resultados,should,S02,F03,yes,yes,las palabras nuevas se suman a la consulta y se conservan los filtros
 FT06,Ordenar resultados por fecha,resultados,should,S02,F03,yes,yes,"orden por relevancia, más recientes o más antiguas (fecha de la norma o de la sentencia)"
-FT07,Búsqueda avanzada por tipo / número / rango de fechas / órgano,búsqueda,should,S08 S02,F03,yes,partial,"tipo, norma y rango de años; no hay filtro por órgano emisor (no viene en los datos de IMPO)"
+FT07,Búsqueda avanzada por tipo / número / rango de fechas,búsqueda,should,S08 S02,F03,yes,yes,"tipo, norma y rango de años en los filtros; el número por acceso directo («ley 19580», «cpp 266»). El órgano se separó en FT37"
 FT08,Leer documento completo con encabezado (tipo número título fechas),lector,must,S03,F01 F02,yes,yes,
 FT09,Índice navegable del documento hasta artículo,lector,must,S06 S03,F01,yes,yes,índice en árbol con rango de artículos; libros y títulos abiertos por defecto
 FT10,Buscar término dentro del documento con anterior/siguiente,lector,must,S12 S03,F01,yes,yes,resaltado sin tildes ni mayúsculas; contador y anterior/siguiente; Enter/Shift+Enter
@@ -35,3 +35,4 @@ FT33,Corpus editorial de CADE (consolidación / notas / doctrina / índices),con
 FT34,Consejos de salarios / módulo notarial / modelos,contenido,could,,,yes,skip,contenido de CADE
 FT35,Login y suscripción,cuenta,could,S13,,yes,skip,uso propio: sin cuentas
 FT36,Marca y nombre 'EnCADEnados',marca,could,S03,,yes,skip,marca de CADE
+FT37,Filtro de búsqueda por órgano emisor,búsqueda,should,S08 S02,F03,yes,skip,"descartado el 2026-12-08: IMPO no trae el órgano en sus datos y en este corpus (21 leyes, 5 códigos, 2 decretos-ley, la Constitución) el órgano coincide con el tipo, que ya se filtra. Reconsiderar si se cargan decretos o resoluciones de varios órganos"

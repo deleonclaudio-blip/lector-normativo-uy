@@ -4,6 +4,7 @@ Uso personal: este informe sirve como lista de faltantes, no para decidir un lan
 
 ## Parity: 82.1 / 100
 
+> Actualización 2026-12-08, tras separar el órgano de FT07 (FT37, descartado): funciones **96,8**; búsqueda 94,4.
 > Actualización 2026-12-07, tras FT24 (importar sentencias): funciones **95,2** (antes 93,7). El puntaje de diseño no
 > cambió; el total no se recalculó porque depende de ese número poco fiable.
 
@@ -88,8 +89,8 @@ usuarios del original.
 2. ~~Resultados agrupados por norma~~ (hecho el 2026-12-07: «Ver por artículo / norma» en los resultados).
 3. ~~Detectar citas también en el texto de las normas~~ (hecho el 2026-12-08: enlaces en el texto y «citado en el texto de»).
 4. ~~Botón de favorito con nombre fijo y `aria-pressed`~~ (hecho el 2026-12-08).
-5. **FT07 órgano: no hacerlo.** Con este corpus no aporta. Conviene marcarlo `skip` si se confirma que el corpus
-   seguirá siendo de leyes y códigos.
+5. ~~FT07 órgano~~ (descartado el 2026-12-08: FT07 queda hecho con tipo, número y años; el órgano pasa a FT37 `skip`,
+   porque en este corpus coincide con el tipo. Reconsiderar si se cargan decretos de varios órganos).
 
 No recomiendo FT21 (barra de pestañas propia) ni una versión para el teléfono (FT28): la primera repite lo que ya
 hace el navegador, y la segunda exige un servidor, que contradice la decisión de que todo sea local.
