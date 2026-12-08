@@ -22,7 +22,7 @@ layout   35.6  (3 screens compared)
 - general                      100.0  (1 features)
 
 ## Missing, in build order
-- [should] búsqueda: FT07 Búsqueda avanzada por tipo / número / rango de fechas / órgano, partial  (tipo, norma y rango de años; no hay filtro por órgano emisor (no viene en los datos de IMPO))
+- ~~[should] búsqueda: FT07 Búsqueda avanzada por tipo / número / rango de fechas / órgano~~ (hecho el 2026-12-08; el órgano pasó a FT37, descartado)
 - [could] búsqueda: FT23 Modos de búsqueda (simple / profunda / guiada), partial  (simple y guiada (filtros por tipo, norma, años y orden); falta la profunda, que en el original parece del asistente IA (no confirmado))
 - [could] lector: FT28 Lectura sin conexión de documentos guardados, partial  (todo el corpus y las notas son locales: funciona sin conexión en la computadora donde corre; no hay versión para el teléfono)
 - [could] lector: FT20 Reportar error en un documento, partial  (tipo de nota "Revisar" como lista de pendientes; no se envía a nadie (uso propio))
