@@ -86,6 +86,15 @@ enlaces y se listan en *Citas detectadas* para **Vincular** o **Descartar** una 
 heurística: nada se vincula sin tu confirmación, y «del mismo cuerpo» se resuelve con la última norma citada, así que
 revisalo. Las citas a normas que no están cargadas aparecen aparte.
 
+**Citas en el texto de las normas**: en cada norma, las remisiones del propio texto son enlaces: «artículo 46 de este
+Código», «los artículos 266 a 268», «el artículo anterior», «artículo 310 del Código Penal», «Ley N° 19.580». A la misma
+norma te dejan en el artículo; a otra cargada, la abren; las que no están cargadas no son enlace pero lo dicen al pasar
+el puntero. En *Vínculos* de cada artículo aparece **Citado en el texto de**: los artículos (de esta norma y de las
+demás) que lo citan, sin repetir los que IMPO ya registra en sus notas. No se confirman una por una como en las
+sentencias: salen del texto oficial y son miles. Es una heurística (≈ 98 % de aciertos en una muestra); evita citas a
+textos que no reconoce («artículo 5 del Estatuto de Roma», «del Código Rural (artículos 39 a 48)»), y dentro de las
+comillas de una ley que modifica otra, «este Código» se toma como el código modificado.
+
 **Punto de lectura**: la app recuerda en qué artículo ibas en cada norma. Al reabrirla te ofrece «Seguías en art. 266 ·
 Ir ahí», y el inicio muestra *Seguir leyendo*. Si seguís un enlace a otra norma (un vínculo, una nota de IMPO, una cita
 de una sentencia), aparece abajo «← Volver a CP, art. 360», que te deja en el mismo artículo; se puede encadenar. Se

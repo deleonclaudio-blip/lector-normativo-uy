@@ -23,7 +23,7 @@ const FIXTURES: Array<[file: string, url: string]> = [
 export function resetForTests(db: DB, root = process.cwd()) {
   const sqlite = db.$client;
   sqlite.transaction(() => {
-    for (const t of ["dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {
+    for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {
       sqlite.prepare(`delete from ${t}`).run();
     }
   })();

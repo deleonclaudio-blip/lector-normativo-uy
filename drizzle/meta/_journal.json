@@ -22,6 +22,13 @@
       "when": 1796661350445,
       "tag": "0002_unknown_wolverine",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796691279913,
+      "tag": "0003_hesitant_spirit",
+      "breakpoints": true
     }
   ]
 }

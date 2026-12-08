@@ -38,31 +38,60 @@ const LAW = `(?:${ci("decreto")}[-\\s]?${ci("ley")}|D\\.?\\s?L\\.?|${ci("ley")})
 /** "del mismo cuerpo", "de la citada ley", "de este Código": remite a lo último citado. */
 const SAME = `(?:(?:${ci("mismo")}|${ci("citado")}|${ci("referido")}|${ci("dicho")}|${ci("precitado")}|${ci("este")}|${ci("ese")})\\s+(?:${ci("cuerpo")}(?:\\s+(?:${ci("legal")}|${ci("normativo")}))?|${ci("codigo")}|${ci("texto")}(?:\\s+${ci("legal")})?|${ci("ordenamiento")})|(?:${ci("misma")}|${ci("citada")}|${ci("referida")}|${ci("dicha")}|${ci("precitada")}|${ci("esta")})\\s+(?:${ci("ley")}|${ci("norma")}))`;
 
-const TARGET = `(?:${CODES.map(([, p], i) => `(?<c${i}>${p})`).join("|")}|${LAW.replace("(\\d", "(?<law>\\d")}|(?<same>${SAME}))`;
+/** En el texto de una norma: «este Código», «la presente ley», «este decreto» = la propia norma. */
+const SELF = `(?:(?:${ci("este")}|${ci("presente")})\\s+(?:${ci("codigo")}|${ci("cuerpo")}(?:\\s+(?:${ci("legal")}|${ci("normativo")}))?|${ci("texto")}(?:\\s+${ci("legal")})?|${ci("decreto")}(?:[-\\s]${ci("ley")})?)|(?:${ci("esta")}|${ci("presente")})\\s+(?:${ci("ley")}|${ci("norma")}))`;
+/** En una norma, «este»/«esta» no remiten a lo último citado sino a la norma misma. */
+const SAME_NORM = SAME.replace(`|${ci("este")}|${ci("ese")}`, "").replace(`|${ci("esta")}`, "");
+
+const targetPattern = (norm: boolean) =>
+  `(?:${CODES.map(([, p], i) => `(?<c${i}>${p})`).join("|")}|${LAW.replace("(\\d", "(?<law>\\d")}|${norm ? `(?<self>${SELF})|(?<same>${SAME_NORM})` : `(?<same>${SAME})`})`;
+const TARGET = targetPattern(false);
 
 const ART = `${ci("art")}(?:${ci("iculo")}${ci("s")}?|${ci("s")})?\\.?\\s*`;
-const SUFFIX = "(?:\\s*(?:bis|ter|quater|quinquies|BIS|TER)(?![\\p{L}]))?";
+// «279 B del Código Penal»: letra mayúscula sola como sufijo (en minúscula sería «a» de un rango)
+const SUFFIX = "(?:\\s*(?:bis|ter|quater|quinquies|BIS|TER|QUATER|QUINQUIES)(?![\\p{L}])|\\s?[A-F](?![\\p{L}\\d]))?";
 const NUM = `\\d{1,4}(?:\\s*[º°])?${SUFFIX}(?:\\.\\d{1,2}(?![\\d.]))?`;
 // inciso, numeral, literal, ordinal: se aceptan y se descartan ("art. 266 inc. 2")
 const QUAL_VALUE = "(?:\\d{1,2}|[a-z]\\)?|[IVX]{1,4})[º°]?(?![\\p{L}\\d])";
-const QUAL = `(?:\\s*,?\\s*(?:inc|num|lit|ord)\\p{L}*\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
-const SEP = "\\s*(?:,|;|-|–|\\s(?:y|e|a|al|hasta)\\s)\\s*";
+// la palabra entera: con \\p{L}* el motor partía «inciso» en «inc-is» + «o» y tomaba la «o» como valor
+const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?)(?![\\p{L}])\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
+const SEP = "\\s*(?:,\\s*(?:y|e)\\s|,|;|-|–|\\s(?:y|e|a|al|hasta)\\s)\\s*";
 const LIST = `${NUM}${QUAL}*(?:${SEP}${NUM}${QUAL}*)*`;
 const CONN = `\\s*,?\\s*(?:(?:${ci("del")}|${ci("de la")}|${ci("de el")}|${ci("de")}|${ci("en el")}|${ci("en la")})\\s+)?`;
 
-const PATTERN = new RegExp(
-  [
-    // A: "arts. 266 y 267 del CPP"
-    `${NOT_LETTER_BEFORE}(?<artsA>${ART})(?<listA>${LIST})${CONN}${TARGET}${NOT_LETTER_AFTER}`,
-    // B: "CPP, art. 266", "Ley 19.574 art. 34"
-    `${NOT_LETTER_BEFORE}${TARGET.replace(/\?<(\w+)>/g, "?<$1B>")}\\s*,?\\s*(?:${ci("en su")}\\s+)?(?<artsB>${ART})(?<listB>${LIST})${NOT_LETTER_AFTER}`,
-    // C: la ley sola
-    `${NOT_LETTER_BEFORE}${LAW.replace("(\\d", "(?<lawC>\\d")}${NOT_LETTER_AFTER}`,
-  ].join("|"),
+const buildPattern = (target: string) =>
+  new RegExp(
+    [
+      // A: "arts. 266 y 267 del CPP"
+      `${NOT_LETTER_BEFORE}(?<artsA>${ART})(?<listA>${LIST})${CONN}${target}${NOT_LETTER_AFTER}`,
+      // B: "CPP, art. 266", "Ley 19.574 art. 34"
+      `${NOT_LETTER_BEFORE}${target.replace(/\?<(\w+)>/g, "?<$1B>")}\\s*,?\\s*(?:${ci("en su")}\\s+)?(?<artsB>${ART})(?<listB>${LIST})${NOT_LETTER_AFTER}`,
+      // C: la ley sola
+      `${NOT_LETTER_BEFORE}${LAW.replace("(\\d", "(?<lawC>\\d")}${NOT_LETTER_AFTER}`,
+    ].join("|"),
+    "gu",
+  );
+const PATTERN = buildPattern(TARGET);
+const NORM_PATTERN = buildPattern(targetPattern(true));
+
+// En una norma, «artículo 46» a secas es de la misma norma; también «el artículo anterior».
+const BARE = new RegExp(
+  `${NOT_LETTER_BEFORE}(?<arts>${ART})(?:(?<list>${LIST})|(?<rel>${ci("anterior")}|${ci("precedente")}|${ci("siguiente")}))${NOT_LETTER_AFTER}`,
   "gu",
 );
+// …salvo que siga otro texto que no reconocemos: «artículo 5 del Estatuto de Roma», «del Código Tributario».
+const EXTERNAL = new RegExp(
+  // «artículo 18 párrafo 2 del Estatuto», «artículo 14, inciso segundo, de la ley citada»
+  `^(?:\\s*,?\\s*(?:${ci("parrafo")}|${ci("inciso")}|${ci("numeral")}|${ci("literal")}|${ci("apartado")}|${ci("ordinal")})\\s+[\\p{L}\\d°º)]+)*\\s*,?\\s*(?:${ci("del")}|${ci("de")}\\s+(?:${ci("la")}|${ci("los")}|${ci("las")})|${ci("de")})\\s+(?:\\p{Lu}|${["ley", "decreto", "codigo", "convencion", "pacto", "estatuto", "reglamento", "constitucion", "tratado", "acuerdo", "protocolo", "resolucion", "acordada", "texto", "mismo", "misma", "citad", "referid", "dich", "precitad", "titulo", "capitulo", "libro", "seccion"].map(ci).join("|")})`,
+  "u",
+);
+// …o que esté entre paréntesis justo después de nombrar otro texto: «del Código Rural (artículos 39 a 48)».
+const EXTERNAL_BEFORE = new RegExp(
+  `(?:${["codigo", "estatuto", "convencion", "pacto", "tratado", "protocolo", "reglamento", "decreto"].map(ci).join("|")})[^.;()]{0,60}\\(\\s*$`,
+  "u",
+);
 
-export type CitationTarget = { kind: "code"; alias: string } | { kind: "law"; number: string };
+export type CitationTarget = { kind: "code"; alias: string } | { kind: "law"; number: string } | { kind: "self" };
 
 export interface Detected {
   start: number;
@@ -71,22 +100,27 @@ export interface Detected {
   target: CitationTarget;
   /** vacío = la norma entera */
   articles: string[];
+  /** «el artículo anterior» (-1) o «siguiente» (+1), respecto del artículo donde está la cita */
+  relative?: -1 | 1;
 }
 
 const MAX_RANGE = 15;
 
 /** "266 inc. 2, 267 a 269 y 310 bis" → ["266", "267", "268", "269", "310 bis"] */
 export function parseArticleList(list: string): string[] {
-  const cleaned = list.replace(new RegExp(QUAL, "gu"), "").replace(/\.\d{1,2}(?![\d.])/g, "");
+  const cleaned = list
+    .replace(new RegExp(QUAL, "gu"), "")
+    .replace(/\.\d{1,2}(?![\d.])/g, "")
+    .replace(/(\d)\s?([A-F])(?![\p{L}\d])/gu, "$1 letra$2");
   const out: string[] = [];
   let range = false;
-  for (const m of cleaned.matchAll(/(\d{1,4})(?:\s*[º°])?(?:\s*(bis|ter|quater|quinquies))?|(-|–|\ba\b|\bal\b|\bhasta\b)/giu)) {
+  for (const m of cleaned.matchAll(/(\d{1,4})(?:\s*[º°])?(?:\s*(bis|ter|quater|quinquies|letra[a-f]))?|(-|–|\ba\b|\bal\b|\bhasta\b)/giu)) {
     if (m[3]) {
       range = true;
       continue;
     }
     const n = m[1];
-    const art = m[2] ? `${n} ${m[2].toLowerCase()}` : n;
+    const art = m[2] ? `${n} ${m[2].toLowerCase().replace(/^letra/, "")}` : n;
     const prev = out.at(-1);
     if (range && prev && /^\d+$/.test(prev) && !m[2]) {
       const from = Number(prev);
@@ -99,15 +133,42 @@ export function parseArticleList(list: string): string[] {
   return out;
 }
 
-/** Busca citas en el texto. Las referencias "del mismo cuerpo" toman la última norma citada antes. */
-export function detectCitations(text: string): Detected[] {
+/** Tramos entre comillas: en una ley que modifica otra, el texto citado habla en nombre de la otra. */
+function quoteRegions(text: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  const pairs: Record<string, string> = { "“": "”", "«": "»" };
+  for (let i = 0; i < text.length; i++) {
+    const close = pairs[text[i]];
+    if (close) {
+      const j = text.indexOf(close, i + 1);
+      if (j < 0) continue;
+      out.push([i, j]);
+      i = j;
+    } else if (text[i] === '"') {
+      const j = text.indexOf('"', i + 1);
+      if (j < 0) continue;
+      out.push([i, j]);
+      i = j;
+    }
+  }
+  return out;
+}
+
+/**
+ * Busca citas en el texto. Las referencias "del mismo cuerpo" toman la última norma citada antes.
+ * Con { norm: true } (texto de una norma): «este Código», «la presente ley» y «artículo 46» a secas
+ * remiten a la propia norma (target self), salvo entre comillas después de citar otra norma
+ * («Sustitúyese el artículo 266 del CPP por el siguiente: “… artículo 265 de este Código …”»).
+ */
+export function detectCitations(text: string, opts: { norm?: boolean } = {}): Detected[] {
   const out: Detected[] = [];
   let last: CitationTarget | null = null;
-  for (const m of text.matchAll(PATTERN)) {
+  for (const m of text.matchAll(opts.norm ? NORM_PATTERN : PATTERN)) {
     const g = m.groups ?? {};
     let target: CitationTarget | null = null;
     const lawNumber = g.law ?? g.lawB ?? g.lawC;
     if (lawNumber) target = { kind: "law", number: lawNumber.replace(".", "") };
+    else if (g.self !== undefined || g.selfB !== undefined) target = { kind: "self" };
     else if (g.same !== undefined || g.sameB !== undefined) target = last;
     else {
       const i = CODES.findIndex((_, k) => g[`c${k}`] !== undefined || g[`c${k}B`] !== undefined);
@@ -120,7 +181,36 @@ export function detectCitations(text: string): Detected[] {
     const raw = /[^.]\p{Lu}\.$/u.test(m[0]) ? m[0].slice(0, -1) : m[0];
     out.push({ start: m.index, end: m.index + raw.length, raw, target, articles: list ? parseArticleList(list) : [] });
   }
-  return out;
+  if (!opts.norm) return out;
+
+  const taken = (a: number, b: number) => out.some((d) => a < d.end && b > d.start);
+  for (const m of text.matchAll(BARE)) {
+    const end = m.index + m[0].length;
+    if (taken(m.index, end) || EXTERNAL.test(text.slice(end, end + 80)) || EXTERNAL_BEFORE.test(text.slice(Math.max(0, m.index - 80), m.index))) continue;
+    const g = m.groups ?? {};
+    const rel = g.rel ? (/^sig/i.test(g.rel) ? 1 : -1) : undefined;
+    const articles = g.list ? parseArticleList(g.list) : [];
+    if (!rel && !articles.length) continue;
+    out.push({ start: m.index, end, raw: m[0], target: { kind: "self" }, articles, ...(rel ? { relative: rel } : {}) });
+  }
+  out.sort((a, b) => a.start - b.start);
+
+  // entre comillas, «este Código» y los artículos a secas son de la norma citada justo antes
+  const regions = quoteRegions(text);
+  if (regions.length) {
+    for (const d of out) {
+      if (d.target.kind !== "self") continue;
+      const region = regions.find(([a, b]) => d.start > a && d.end <= b);
+      if (!region) continue;
+      const before = out.filter((x) => x.end <= region[0] && x.target.kind !== "self").at(-1);
+      if (before) {
+        d.target = before.target;
+        delete d.relative; // «el artículo anterior» de otra norma: sin dato para resolverlo
+        if (!d.articles.length) d.start = d.end; // se descarta abajo
+      }
+    }
+  }
+  return out.filter((d) => d.end > d.start);
 }
 
 // ---------- resolución contra la base ----------
@@ -148,7 +238,7 @@ export interface CitationSpan {
   title: string;
 }
 
-interface TargetDoc {
+export interface TargetDoc {
   id: string;
   kind: string;
   shortTitle: string | null;
@@ -156,8 +246,13 @@ interface TargetDoc {
   title: string;
 }
 
-function findDocument(db: DB, target: CitationTarget): TargetDoc | null {
+export function targetKey(t: CitationTarget): string {
+  return t.kind === "code" ? `c:${t.alias}` : t.kind === "law" ? `l:${t.number}` : "self";
+}
+
+export function findDocument(db: DB, target: CitationTarget): TargetDoc | null {
   const sel = { id: documents.id, kind: documents.kind, shortTitle: documents.shortTitle, number: documents.number, title: documents.title };
+  if (target.kind === "self") return null; // solo en normas: lo resuelve quien conoce el documento
   if (target.kind === "code") {
     return db.select(sel).from(documents).where(eq(documents.shortTitle, target.alias)).get() ?? null;
   }
@@ -171,8 +266,9 @@ function findDocument(db: DB, target: CitationTarget): TargetDoc | null {
   );
 }
 
-function unloadedLabel(target: CitationTarget): string {
+export function unloadedLabel(target: CitationTarget): string {
   if (target.kind === "code") return target.alias;
+  if (target.kind === "self") return "esta norma";
   const n = target.number.length === 5 ? `${target.number.slice(0, 2)}.${target.number.slice(2)}` : target.number;
   return `Ley ${n}`;
 }
@@ -200,7 +296,7 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
   const byKey = new Map<string, Proposal>();
   const spans: CitationSpan[] = [];
   for (const d of detected) {
-    const tKey = d.target.kind === "code" ? `c:${d.target.alias}` : `l:${d.target.number}`;
+    const tKey = targetKey(d.target);
     if (!docCache.has(tKey)) docCache.set(tKey, findDocument(db, d.target));
     const doc = docCache.get(tKey)!;
     if (doc?.id === documentId) continue;

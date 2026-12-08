@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { detectCitations, parseArticleList } from "@/lib/citations";
+import { detectCitations, parseArticleList, type Detected } from "@/lib/citations";
 
-const simple = (text: string) =>
-  detectCitations(text).map((d) => `${d.target.kind === "code" ? d.target.alias : `ley ${d.target.number}`}:${d.articles.join(",")}`);
+const fmt = (d: Detected) =>
+  `${d.target.kind === "code" ? d.target.alias : d.target.kind === "law" ? `ley ${d.target.number}` : "propia"}:${d.relative ? (d.relative < 0 ? "anterior" : "siguiente") : d.articles.join(",")}`;
+const simple = (text: string) => detectCitations(text).map(fmt);
+const norm = (text: string) => detectCitations(text, { norm: true }).map(fmt);
 
 describe("detección de citas", () => {
   it("artículo + código por sigla o nombre", () => {
@@ -61,3 +63,38 @@ describe("detección de citas", () => {
     expect(e.raw).toBe("arts. 1 y 2 del C.P.P.");
   });
 });
+
+describe("citas en el texto de una norma", () => {
+  it("la propia norma: «este Código», «la presente ley», artículo a secas, anterior y siguiente", () => {
+    expect(norm("Lo dispuesto en el artículo 46 de este Código y en los artículos 3 y 4 de la presente ley.")).toEqual(["propia:46", "propia:3,4"]);
+    expect(norm("Se aplicará lo previsto en los artículos 266 a 268, salvo el artículo anterior.")).toEqual(["propia:266,267,268", "propia:anterior"]);
+    expect(norm("En el caso del artículo siguiente")).toEqual(["propia:siguiente"]);
+    expect(norm("los delitos previstos en los artículos 272, 273 bis, y 274, y en la Ley N° 17.815")).toEqual(["propia:272,273 bis,274", "ley 17815:"]);
+    // ajenas que reconocemos, igual que en sentencias
+    expect(norm("conforme al artículo 310 del Código Penal y al artículo 5 de la Ley N° 19.580")).toEqual(["CP:310", "ley 19580:5"]);
+  });
+
+  it("no toma como propias las citas a textos que no reconoce", () => {
+    expect(norm("sin perjuicio del artículo 279 B del Código Penal y los artículos 5 a 7")).toEqual(["CP:279 b", "propia:5,6,7"]);
+    expect(norm("según el artículo 5 del Estatuto de Roma y el artículo 7 del Código Tributario")).toEqual([]);
+    expect(norm("el artículo 3 de la Convención sobre los Derechos del Niño")).toEqual([]);
+    expect(norm("los artículos 1 y 2 del Decreto 500/991")).toEqual([]);
+    expect(norm("a favor del Estado (artículo 18 párrafo 2 del Estatuto de Roma)")).toEqual([]);
+    expect(norm("el plazo fijado por el artículo 14, inciso segundo, de la ley citada")).toEqual([]);
+    expect(norm("las disposiciones del Código Rural relativas a animales (artículos 39 a 48)")).toEqual([]);
+    // un paréntesis después de una norma que sí es la propia sigue valiendo
+    expect(norm("los procesos relativos a intereses difusos (artículo 42)")).toEqual(["propia:42"]);
+    // «la citada ley» remite a la última citada, no a la propia
+    expect(norm("la Ley N° 17.823 y el artículo 4 de la citada ley")).toEqual(["ley 17823:", "ley 17823:4"]);
+    // en una sentencia, «artículo 46» a secas no se detecta
+    expect(simple("el artículo 46 de este Código")).toEqual([]);
+  });
+
+  it("entre comillas, «este Código» es el código que se modifica", () => {
+    const t =
+      "Sustitúyese el artículo 266 del Código del Proceso Penal, por el siguiente: “ARTÍCULO 266. La solicitud se hará conforme al artículo 265 de este Código y al artículo anterior.” Lo dispuesto en el artículo 2 de la presente ley rige desde su promulgación.";
+    // el rótulo «ARTÍCULO 266» del texto nuevo también es del CPP; «el artículo anterior» de otra norma se descarta
+    expect(norm(t)).toEqual(["CPP:266", "CPP:266", "CPP:265", "propia:2"]);
+  });
+});
+

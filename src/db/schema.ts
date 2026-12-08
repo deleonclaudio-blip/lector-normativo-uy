@@ -214,3 +214,35 @@ export const dismissedCitations = sqliteTable(
   },
   (t) => [uniqueIndex("dismissed_citations_unique").on(t.fromDocumentId, t.targetKey)],
 );
+
+// Citas detectadas en el texto de las normas (no en sentencias: esas las confirma el usuario).
+// Es un índice derivado del texto: se rehace por norma cuando cambia la norma o el detector.
+// target: "self" (la propia norma), "c:CP" (código por sigla) o "l:19580" (ley por número): se guarda
+// sin resolver para que una norma cargada después aparezca como citada sin reindexar las demás.
+export const textCitations = sqliteTable(
+  "text_citations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    fromDocumentId: text("from_document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    fromSectionId: text("from_section_id")
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    target: text("target").notNull(),
+    article: text("article"), // en minúsculas («81 bis»); null = la norma entera
+  },
+  (t) => [
+    index("text_citations_target").on(t.target, t.article),
+    index("text_citations_from").on(t.fromDocumentId),
+    index("text_citations_section").on(t.fromSectionId),
+  ],
+);
+
+export const citationIndexState = sqliteTable("citation_index_state", {
+  documentId: text("document_id")
+    .primaryKey()
+    .references(() => documents.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  indexedAt: integer("indexed_at", { mode: "timestamp_ms" }).notNull(),
+});

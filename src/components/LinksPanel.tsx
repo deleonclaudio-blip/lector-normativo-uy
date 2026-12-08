@@ -18,14 +18,21 @@ interface Props {
   documentId: string;
   sectionId: string | null;
   impoRefs: ImpoRef[];
+  /** artículos cuyo texto cita a este (detectado) */
+  textRefs?: LinkEnd[];
   manual: ManualLinkView[];
   listId: string;
   defaultOpen?: boolean;
 }
 
 /** Vínculos de un artículo: los manuales (en ambos sentidos) y las remisiones que IMPO registra en otras normas. */
-export function LinksPanel({ documentId, sectionId, impoRefs, manual, listId, defaultOpen }: Props) {
-  const total = impoRefs.length + manual.length;
+const SHOWN = 24;
+
+export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], manual, listId, defaultOpen }: Props) {
+  // si IMPO ya registra la remisión, no se repite
+  const known = new Set(impoRefs.map((r) => `${r.documentId}|${r.sectionKey}`));
+  const cites = textRefs.filter((r) => !known.has(`${r.documentId}|${r.sectionKey}`));
+  const total = impoRefs.length + manual.length + cites.length;
   return (
     <details className="mt-2 text-sm" open={defaultOpen}>
       <summary className="cursor-pointer text-ink-muted">Vínculos ({total})</summary>
@@ -63,6 +70,21 @@ export function LinksPanel({ documentId, sectionId, impoRefs, manual, listId, de
                   </Link>
                 </li>
               ))}
+            </ul>
+          </div>
+        )}
+        {cites.length > 0 && (
+          <div>
+            <p className="text-xs uppercase tracking-wide text-ink-muted">Citado en el texto de</p>
+            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+              {cites.slice(0, SHOWN).map((r) => (
+                <li key={`${r.documentId}-${r.sectionKey}`}>
+                  <Link href={hrefFor(r)} className="text-accent underline">
+                    {r.documentId === documentId && r.sectionNumber ? `art. ${r.sectionNumber}` : endLabel(r)}
+                  </Link>
+                </li>
+              ))}
+              {cites.length > SHOWN && <li className="text-ink-muted">y {cites.length - SHOWN} más</li>}
             </ul>
           </div>
         )}

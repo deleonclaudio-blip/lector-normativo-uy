@@ -86,8 +86,7 @@ usuarios del original.
 1. ~~Importar una sentencia pegando su enlace~~ (hecho el 2026-12-07: sentencias de casación o su PDF por enlace,
    PDF subido y datos desde el texto pegado; la BJN está en mantenimiento y su ficha nueva queda por validar).
 2. ~~Resultados agrupados por norma~~ (hecho el 2026-12-07: «Ver por artículo / norma» en los resultados).
-3. **Detectar citas también en el texto de las normas** («artículo 266 de este Código», «Ley N° 19.580»), para
-   completar la red de remisiones que las notas de IMPO no cubren.
+3. ~~Detectar citas también en el texto de las normas~~ (hecho el 2026-12-08: enlaces en el texto y «citado en el texto de»).
 4. **Botón de favorito con nombre fijo y `aria-pressed`** (el pendiente de accesibilidad de `bugs.md`). Es chico.
 5. **FT07 órgano: no hacerlo.** Con este corpus no aporta. Conviene marcarlo `skip` si se confirma que el corpus
    seguirá siendo de leyes y códigos.

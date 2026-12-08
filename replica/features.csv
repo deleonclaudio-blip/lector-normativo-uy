@@ -11,8 +11,8 @@ FT09,Índice navegable del documento hasta artículo,lector,must,S06 S03,F01,yes
 FT10,Buscar término dentro del documento con anterior/siguiente,lector,must,S12 S03,F01,yes,yes,resaltado sin tildes ni mayúsculas; contador y anterior/siguiente; Enter/Shift+Enter
 FT11,Aumentar / disminuir tamaño de letra,lector,should,S03,F01,yes,yes,6 escalones; se guarda en el navegador y se aplica antes del primer pintado
 FT12,Notas de vigencia sobre el documento o artículo,lector,must,S03,F01,yes,yes,notas de IMPO plegadas y diferenciadas de las propias
-FT13,Enlaces inline a otras normas citadas,enlaces,must,S03,F04,yes,yes,enlaces de las notas de IMPO: a normas cargadas abren el lector; el resto va a IMPO
-FT14,Lista de documentos vinculados con contador,enlaces,should,S07 S03,F04,yes,yes,"propios (manuales, ambos sentidos) + remisiones de las notas de IMPO calculadas al vuelo"
+FT13,Enlaces inline a otras normas citadas,enlaces,must,S03,F04,yes,yes,enlaces de las notas de IMPO y citas detectadas en el texto de cada artículo (propia norma u otra cargada); el resto va a IMPO o se marca como no cargada
+FT14,Lista de documentos vinculados con contador,enlaces,should,S07 S03,F04,yes,yes,"propios (manuales, ambos sentidos) + remisiones de las notas de IMPO + «citado en el texto de» (índice de citas detectadas en todas las normas)"
 FT15,Volver al punto exacto de lectura tras seguir un enlace,lector,should,S03,F04,yes,yes,"botón «Volver a …» tras seguir un enlace entre normas (pila por pestaña, se acomoda con Atrás); posición de lectura por norma con aviso «Seguías en…» y lista «Seguir leyendo» en el inicio (en este navegador)"
 FT16,Marcar documento como favorito,favoritos,must,S03 S10,F05,yes,yes,estrella por artículo y por norma
 FT17,Lista de favoritos,favoritos,must,S10,F05,yes,yes,

@@ -1,0 +1,221 @@
+// Citas en el texto de las normas: enlaces dentro del artículo y el índice inverso («citado en el texto de…»).
+// A diferencia de las sentencias, no se proponen para confirmar: son miles y salen del texto oficial.
+
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import type { DB } from "@/db/client";
+import { citationIndexState, documents, sections, textCitations } from "@/db/schema";
+import { detectCitations, findDocument, targetKey, unloadedLabel, type CitationSpan, type Detected, type TargetDoc } from "./citations";
+import { docLabel } from "./labels";
+import type { LinkEnd } from "./links";
+import { anchorFor } from "./search";
+
+/** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
+export const DETECTOR_VERSION = 1;
+
+const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
+
+interface SectionLite {
+  id: string;
+  key: string;
+  level: string;
+  number: string | null;
+  text: string | null;
+}
+
+/** Artículos de una norma por número, y su orden para «el artículo anterior». */
+class ArticleIndex {
+  byNumber = new Map<string, SectionLite>();
+  order: SectionLite[] = [];
+  constructor(rows: SectionLite[]) {
+    for (const s of rows) {
+      if (s.level !== "articulo" || !s.number) continue;
+      this.order.push(s);
+      if (!this.byNumber.has(norm(s.number))) this.byNumber.set(norm(s.number), s);
+    }
+  }
+  neighbor(sectionId: string, step: -1 | 1): SectionLite | null {
+    const i = this.order.findIndex((s) => s.id === sectionId);
+    return i < 0 ? null : (this.order[i + step] ?? null);
+  }
+}
+
+function articlesOf(db: DB, documentId: string): ArticleIndex {
+  return new ArticleIndex(
+    db
+      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text })
+      .from(sections)
+      .where(eq(sections.documentId, documentId))
+      .orderBy(sections.position)
+      .all(),
+  );
+}
+
+/** Artículos concretos de una cita (resuelve «anterior»/«siguiente» con el artículo de origen). */
+function citedArticles(d: Detected, from: SectionLite, own: ArticleIndex): string[] {
+  if (d.relative) {
+    const n = own.neighbor(from.id, d.relative);
+    return n?.number ? [norm(n.number)] : [];
+  }
+  return d.articles.map(norm);
+}
+
+// ---------- índice ----------
+
+/** Rehace el índice de citas de una norma. */
+export function indexDocumentCitations(db: DB, documentId: string, now = new Date()) {
+  const own = articlesOf(db, documentId);
+  const rows: Array<{ fromDocumentId: string; fromSectionId: string; target: string; article: string | null }> = [];
+  for (const s of own.order.concat(
+    db
+      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text })
+      .from(sections)
+      .where(and(eq(sections.documentId, documentId), eq(sections.level, "disposicion")))
+      .all(),
+  )) {
+    if (!s.text) continue;
+    const seen = new Set<string>();
+    for (const d of detectCitations(s.text, { norm: true })) {
+      const target = targetKey(d.target);
+      const arts = citedArticles(d, s, own);
+      for (const article of arts.length ? arts : d.relative ? [] : [null]) {
+        const k = `${target}|${article ?? ""}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        rows.push({ fromDocumentId: documentId, fromSectionId: s.id, target, article });
+      }
+    }
+  }
+  db.transaction((tx) => {
+    tx.delete(textCitations).where(eq(textCitations.fromDocumentId, documentId)).run();
+    for (let i = 0; i < rows.length; i += 500) tx.insert(textCitations).values(rows.slice(i, i + 500)).run();
+    tx.insert(citationIndexState)
+      .values({ documentId, version: DETECTOR_VERSION, indexedAt: now })
+      .onConflictDoUpdate({ target: citationIndexState.documentId, set: { version: DETECTOR_VERSION, indexedAt: now } })
+      .run();
+  });
+  return rows.length;
+}
+
+/** Indexa las normas nuevas, reimportadas o indexadas con un detector anterior. Barato si no hay nada que hacer. */
+export function ensureCitationIndex(db: DB): number {
+  const stale = db.$client
+    .prepare(
+      `select d.id from documents d
+       left join citation_index_state st on st.document_id = d.id
+       where d.kind != 'sentencia' and (st.version is null or st.version != ? or st.indexed_at < d.updated_at)`,
+    )
+    .all(DETECTOR_VERSION) as { id: string }[];
+  for (const { id } of stale) indexDocumentCitations(db, id);
+  return stale.length;
+}
+
+// ---------- enlaces en el texto ----------
+
+/** Citas de cada artículo de una norma, como enlaces (offsets relativos al texto del artículo). */
+export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[]): Map<string, CitationSpan[]> {
+  const own = new ArticleIndex(rows);
+  const docs = new Map<string, (TargetDoc & { articles: ArticleIndex }) | null>();
+  const resolveDoc = (d: Detected) => {
+    const key = targetKey(d.target);
+    if (!docs.has(key)) {
+      const found = findDocument(db, d.target);
+      docs.set(key, found ? { ...found, articles: found.id === documentId ? own : articlesOf(db, found.id) } : null);
+    }
+    return docs.get(key)!;
+  };
+  const out = new Map<string, CitationSpan[]>();
+  for (const s of rows) {
+    if (!s.text || (s.level !== "articulo" && s.level !== "disposicion")) continue;
+    const spans: CitationSpan[] = [];
+    for (const d of detectCitations(s.text, { norm: true })) {
+      const target = d.target.kind === "self" ? { id: documentId, articles: own, label: "esta norma" } : (() => {
+        const doc = resolveDoc(d);
+        return doc ? { id: doc.id, articles: doc.articles, label: docLabel(doc) } : null;
+      })();
+      const arts = citedArticles(d, s, own);
+      if (!target) {
+        spans.push({ start: d.start, end: d.end, href: null, title: `${unloadedLabel(d.target)}: no está cargada` });
+        continue;
+      }
+      const first = arts.map((a) => target.articles.byNumber.get(a)).find(Boolean);
+      if (first?.id === s.id) continue; // el artículo se nombra a sí mismo
+      const same = target.id === documentId;
+      if (same && !first) continue; // «artículo 999» de la propia norma que no existe: no es un enlace útil
+      const href = `${same ? "" : `/doc/${target.id}`}${first ? `#${anchorFor(first.key)}` : ""}`;
+      const what = first?.number ? `art. ${first.number}` : arts.length ? `art. ${arts[0]} (no está en la base)` : "";
+      spans.push({ start: d.start, end: d.end, href: href || `/doc/${target.id}`, title: `Ir a ${[same ? "" : target.label, what].filter(Boolean).join(", ")}` });
+    }
+    if (spans.length) out.set(s.id, spans);
+  }
+  return out;
+}
+
+// ---------- citado por ----------
+
+/** Claves con que otras normas pueden citar a esta: su sigla si es un código y su número de ley. */
+function keysFor(doc: { kind: string; shortTitle: string | null; number: string | null }): string[] {
+  const keys: string[] = [];
+  if (doc.shortTitle) keys.push(`c:${doc.shortTitle}`);
+  if (doc.number && /^\d{4,5}$/.test(doc.number) && doc.kind !== "sentencia") keys.push(`l:${doc.number}`);
+  return keys;
+}
+
+/**
+ * Artículos de normas cargadas cuyo texto cita artículos de esta norma (también los de la propia).
+ * Devuelve: clave del artículo citado → artículos que lo citan.
+ */
+export function incomingTextRefs(db: DB, documentId: string): Map<string, LinkEnd[]> {
+  const doc = db.select().from(documents).where(eq(documents.id, documentId)).get();
+  const out = new Map<string, LinkEnd[]>();
+  if (!doc || doc.kind === "sentencia") return out;
+  const keys = keysFor(doc);
+  const own = articlesOf(db, documentId);
+  const where = or(
+    and(eq(textCitations.target, "self"), eq(textCitations.fromDocumentId, documentId)),
+    keys.length ? and(inArray(textCitations.target, keys), ne(textCitations.fromDocumentId, documentId)) : sql`0`,
+  );
+  const rows = db
+    .select({
+      article: textCitations.article,
+      documentId: textCitations.fromDocumentId,
+      sectionId: textCitations.fromSectionId,
+      shortTitle: documents.shortTitle,
+      documentTitle: documents.title,
+      documentKind: documents.kind,
+      documentNumber: documents.number,
+      sectionKey: sections.key,
+      sectionNumber: sections.number,
+      position: sections.position,
+    })
+    .from(textCitations)
+    .innerJoin(documents, eq(documents.id, textCitations.fromDocumentId))
+    .innerJoin(sections, eq(sections.id, textCitations.fromSectionId))
+    .where(and(where, sql`${textCitations.article} is not null`))
+    .all();
+  for (const r of rows) {
+    const target = own.byNumber.get(r.article!);
+    if (!target || target.id === r.sectionId) continue;
+    const list = out.get(target.key) ?? [];
+    if (list.some((x) => x.documentId === r.documentId && x.sectionKey === r.sectionKey)) continue;
+    list.push({
+      documentId: r.documentId,
+      shortTitle: r.shortTitle,
+      documentTitle: r.documentTitle,
+      documentKind: r.documentKind,
+      documentNumber: r.documentNumber,
+      sectionKey: r.sectionKey,
+      sectionNumber: r.sectionNumber,
+    });
+    out.set(target.key, list);
+  }
+  // primero los de la propia norma, después las demás; dentro de cada una, por número de artículo
+  for (const list of out.values()) {
+    list.sort(
+      (a, b) =>
+        Number(b.documentId === documentId) - Number(a.documentId === documentId) ||
+        (a.shortTitle ?? a.documentTitle).localeCompare(b.shortTitle ?? b.documentTitle) ||
+        (parseInt(a.sectionNumber ?? "", 10) || 0) - (parseInt(b.sectionNumber ?? "", 10) || 0),
+    );
+  }
+  return out;
+}

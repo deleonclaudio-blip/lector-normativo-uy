@@ -13,6 +13,7 @@ import { CaseHistory } from "@/components/CaseHistory";
 import { ReadingTracker } from "@/components/ReadingTracker";
 import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history";
 import { citationProposals, type CitationSpan } from "@/lib/citations";
+import { ensureCitationIndex, incomingTextRefs, normCitationSpans } from "@/lib/normCitations";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -28,7 +29,7 @@ import { Suspense } from "react";
 import { anchorFor } from "@/lib/search";
 import { citations, type CiteJudgment } from "@/lib/cite";
 import { getJudgment, listJudgments } from "@/lib/judgments";
-import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type ManualLinkView } from "@/lib/links";
+import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type LinkEnd, type ManualLinkView } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   const docNotes = notesBySection.get("") ?? [];
   const judgment = doc.kind === "sentencia" ? getJudgment(db, id) : null;
   const impoRefs = incomingImpoRefs(db, id);
+  // en una norma, las citas del texto se muestran como enlaces y alimentan «Citado en el texto de»
+  if (!judgment) ensureCitationIndex(db);
+  const normSpans = judgment ? null : normCitationSpans(db, id, sections);
+  const textRefs = judgment ? null : incomingTextRefs(db, id);
   const linksBySection = new Map<string, ManualLinkView[]>();
   for (const l of manualLinksForDocument(db, id)) {
     const k = l.localSectionId ?? "";
@@ -245,13 +250,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               doc={doc}
               judgment={judgment}
               impoRefs={impoRefs.get(s.key) ?? []}
+              textRefs={textRefs?.get(s.key) ?? []}
               links={linksBySection.get(s.id) ?? []}
               section={s}
               terms={terms}
               notes={notesBySection.get(s.id) ?? []}
               favorite={favs.has(s.id)}
               loaded={loaded}
-              citationSpans={s.level === "disposicion" ? cited?.spans : undefined}
+              citationSpans={judgment ? (s.level === "disposicion" ? cited?.spans : undefined) : normSpans?.get(s.id)}
             />
           ) : (
             <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
@@ -330,6 +336,7 @@ function Article({
   doc,
   judgment,
   impoRefs,
+  textRefs,
   links,
   section,
   terms,
@@ -341,6 +348,7 @@ function Article({
   doc: Doc;
   judgment: CiteJudgment | null;
   impoRefs: ImpoRef[];
+  textRefs: LinkEnd[];
   links: ManualLinkView[];
   section: Section;
   terms: string[];
@@ -397,7 +405,7 @@ function Article({
         ))}
         <NoteEditor documentId={documentId} sectionId={section.id} />
       </div>
-      {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} manual={links} listId={TARGETS_LIST} />}
+      {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
     </article>
   );
 }

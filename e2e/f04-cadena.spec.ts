@@ -54,4 +54,29 @@ test.describe("F04 seguir la cadena normativa", () => {
     await expect(art.getByText("Sin vínculos todavía.")).toBeVisible();
     expect((await counts(request)).links).toBe(0);
   });
+
+  test("F04-H2 citas del texto de la norma: enlace, volver y «citado en el texto de»", async ({ page }) => {
+    await page.goto("/buscar?q=cpp 266");
+    await hydrated(page);
+    const art = page.locator("#art-266");
+    // una cita a la propia norma lleva al artículo en la misma página
+    await art.getByRole("link", { name: "artículo 81.2" }).click();
+    await expect(page).toHaveURL(/#art-81$/);
+    const target = page.locator("#art-81");
+    await expect(target).toBeInViewport();
+    await target.getByText(/^Vínculos/).click();
+    // IMPO ya registra esta remisión en sus notas: se muestra una sola vez
+    await expect(target.getByRole("link", { name: /art\. 266$/ })).toHaveCount(1);
+    await page.getByRole("button", { name: "← Volver a CPP, art. 266" }).click();
+    await expect(page).toHaveURL(/#art-266$/);
+    // una norma que no está cargada no es un enlace, pero lo dice
+    await expect(art.getByText("artículo 80 de la Constitución de la República")).toHaveAttribute("title", "Constitución: no está cargada");
+    await checkA11y(page, "artículo con citas en el texto");
+    // a otra norma cargada: CPP 81 bis cita el Código Penal
+    const bis = page.locator("#art-81-bis");
+    await bis.getByRole("link", { name: /^Código Penal artículos 277 BIS/ }).click();
+    await expect(page).toHaveURL(/\/doc\/[^#]+$/);
+    await expect(page.getByRole("heading", { level: 1, name: /Código Penal/ })).toBeVisible();
+  });
 });
+
