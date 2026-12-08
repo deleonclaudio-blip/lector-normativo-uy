@@ -78,5 +78,17 @@ test.describe("F04 seguir la cadena normativa", () => {
     await expect(page).toHaveURL(/\/doc\/[^#]+$/);
     await expect(page.getByRole("heading", { level: 1, name: /Código Penal/ })).toBeVisible();
   });
+  test("F04-H3 un artículo derogado lo dice y muestra por qué norma", async ({ page }) => {
+    await page.goto("/buscar?q=cp 310 bis");
+    const art = page.locator("#art-310-bis");
+    await expect(art.getByText("derogado", { exact: true })).toBeVisible();
+    const note = art.getByRole("note");
+    await expect(note).toContainText("Este artículo no tiene texto vigente.");
+    await expect(note).toContainText(/Derogado\/s por: Ley Nº 19\.645/);
+    // la ley que deroga no está cargada: el enlace va a IMPO
+    await expect(note.getByRole("link")).toHaveAttribute("href", /^https:\/\/www\.impo\.com\.uy\/bases\/leyes\/19645-2018\//);
+    await checkA11y(page, "artículo derogado");
+    // el artículo vigente de al lado no lleva marca
+    await expect(page.locator("#art-310").getByRole("note")).toHaveCount(0);
+  });
 });
-

@@ -85,6 +85,8 @@ export interface SearchHit {
   documentKind: string;
   documentNumber: string | null;
   promulgatedAt: string | null;
+  /** «vigente», «parcial» o «derogado», según las notas de IMPO */
+  vigencia: string;
 }
 
 export interface SearchResult {
@@ -148,7 +150,8 @@ export function searchArticles(db: DB, input: string, opts: SearchOptions = {}):
       `select s.id as sectionId, s.key as sectionKey, s.number, s.heading,
               coalesce(snippet(sections_fts, 1, ?, ?, '…', 28), snippet(sections_fts, -1, ?, ?, '…', 28), '') as snippet,
               d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
-              d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt
+              d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt,
+              vigencia(s.text, s.source_notes) as vigencia
        ${from}
        order by ${order}
        limit ? offset ?`,
@@ -190,7 +193,7 @@ export function searchByDocument(db: DB, input: string, opts: SearchOptions & { 
                 coalesce(snippet(sections_fts, 1, ?, ?, '…', 28), snippet(sections_fts, -1, ?, ?, '…', 28), '') as snippet, ${BM25} as score,
                 d.id as documentId, d.title as documentTitle, d.short_title as shortTitle,
                 d.kind as documentKind, d.number as documentNumber, d.promulgated_at as promulgatedAt,
-                coalesce(d.promulgated_at, d.published_at) as docDate
+                coalesce(d.promulgated_at, d.published_at) as docDate, vigencia(s.text, s.source_notes) as vigencia
          ${from}
        ), r as (
          select m.*, row_number() over (partition by documentId order by score, position) as rn,
@@ -238,6 +241,7 @@ export function searchByDocument(db: DB, input: string, opts: SearchOptions & { 
       documentKind: row.documentKind,
       documentNumber: row.documentNumber,
       promulgatedAt: row.promulgatedAt,
+      vigencia: row.vigencia,
     });
   }
   return { total, groups };

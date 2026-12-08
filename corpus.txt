@@ -31,5 +31,4 @@ https://www.impo.com.uy/bases/leyes/19446-2016          # libertad provisional, 
 https://www.impo.com.uy/bases/leyes/19483-2017          # Ley Orgánica de la Fiscalía General de la Nación
 https://www.impo.com.uy/bases/leyes/19889-2020          # Ley de Urgente Consideración (LUC)
 https://www.impo.com.uy/bases/leyes/15750-1985          # Ley Orgánica de la Judicatura y de Organización de los Tribunales (LOT)
-https://www.impo.com.uy/bases/leyes/19831-2019          # libertad vigilada
 https://www.impo.com.uy/bases/leyes/17016-1998          # estupefacientes (modifica el Decreto-Ley 14.294)

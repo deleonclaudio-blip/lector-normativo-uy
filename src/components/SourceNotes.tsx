@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { resolveImpoHref } from "@/lib/impoLinks";
+import { noteLines, type NoteLine } from "@/lib/vigencia";
 
 interface Props {
   text: string;
@@ -7,38 +8,40 @@ interface Props {
   loaded: Map<string, string>;
 }
 
-/** Notas de IMPO con sus enlaces: a normas cargadas → lector local; al resto → IMPO. */
+/** Una línea de las notas con sus enlaces: a normas cargadas → lector local; al resto → IMPO. */
+export function NoteLineView({ line, loaded }: { line: NoteLine; loaded: Map<string, string> }) {
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  for (const link of line.links) {
+    if (link.at > cursor) parts.push(line.text.slice(cursor, link.at));
+    const r = resolveImpoHref(link.href, loaded);
+    parts.push(
+      r.internal ? (
+        <Link key={parts.length} href={r.href} className="text-accent underline underline-offset-2">
+          {link.text}
+        </Link>
+      ) : (
+        <a key={parts.length} href={r.href} target="_blank" rel="noreferrer" className="underline underline-offset-2" title="Abre en IMPO">
+          {link.text}
+          <span aria-hidden="true">↗</span>
+        </a>
+      ),
+    );
+    cursor = link.at + link.text.length;
+  }
+  parts.push(line.text.slice(cursor));
+  return <>{parts}</>;
+}
+
+/** Notas de IMPO con sus enlaces. */
 export function SourceNotes({ text, links, loaded }: Props) {
-  const queue = [...(links ?? [])];
   return (
     <div className="mt-1 space-y-1 border-l-2 border-line pl-3 text-ink-muted">
-      {text.split("\n").map((line, li) => {
-        const parts: React.ReactNode[] = [];
-        let cursor = 0;
-        // Los enlaces vienen en el mismo orden que en el texto: se ubican de izquierda a derecha.
-        while (queue.length) {
-          const at = line.indexOf(queue[0].text, cursor);
-          if (at === -1) break;
-          const link = queue.shift()!;
-          if (at > cursor) parts.push(line.slice(cursor, at));
-          const r = resolveImpoHref(link.href, loaded);
-          parts.push(
-            r.internal ? (
-              <Link key={parts.length} href={r.href} className="text-accent underline underline-offset-2">
-                {link.text}
-              </Link>
-            ) : (
-              <a key={parts.length} href={r.href} target="_blank" rel="noreferrer" className="underline underline-offset-2" title="Abre en IMPO">
-                {link.text}
-                <span aria-hidden="true">↗</span>
-              </a>
-            ),
-          );
-          cursor = at + link.text.length;
-        }
-        parts.push(line.slice(cursor));
-        return <p key={li}>{parts}</p>;
-      })}
+      {noteLines(text, links).map((line, li) => (
+        <p key={li}>
+          <NoteLineView line={line} loaded={loaded} />
+        </p>
+      ))}
     </div>
   );
 }

@@ -95,6 +95,15 @@ sentencias: salen del texto oficial y son miles. Es una heurística (≈ 98 % de
 textos que no reconoce («artículo 5 del Estatuto de Roma», «del Código Rural (artículos 39 a 48)»), y dentro de las
 comillas de una ley que modifica otra, «este Código» se toma como el código modificado.
 
+**Vigencia**: lo que IMPO anota como derogado se ve sin abrir las notas. Un artículo derogado entero lleva la
+etiqueta *derogado* y, en lugar del texto, la línea de IMPO que dice por qué norma («Derogado/s por: Ley Nº 19.549 …
+artículo 36», con enlace); si se derogó o suprimió solo una parte (un numeral, un literal, el inciso final), *vigencia
+parcial* y esa línea arriba del texto. En el índice, un capítulo o sección con todos sus artículos derogados lo dice. Una
+cita en el texto de una norma o de una sentencia que lleva a un artículo derogado muestra *derogado* junto al enlace
+(no en la propia cláusula que lo deroga). Los artículos sin texto propio porque solo modifican otra norma muestran a cuál
+(«Este artículo dio nueva redacción a: …»). Sale de las notas de IMPO tal como vienen: si IMPO no lo anota, la app no
+lo sabe, y el texto de una norma bajada hace tiempo puede estar desactualizado.
+
 **Punto de lectura**: la app recuerda en qué artículo ibas en cada norma. Al reabrirla te ofrece «Seguías en art. 266 ·
 Ir ahí», y el inicio muestra *Seguir leyendo*. Si seguís un enlace a otra norma (un vínculo, una nota de IMPO, una cita
 de una sentencia), aparece abajo «← Volver a CP, art. 360», que te deja en el mismo artículo; se puede encadenar. Se

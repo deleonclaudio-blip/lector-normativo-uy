@@ -18,7 +18,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
 import { NoteItem } from "@/components/NoteItem";
-import { SourceNotes } from "@/components/SourceNotes";
+import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
+import { noteLines, vigencia } from "@/lib/vigencia";
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { formatCivilDate, formatInstant } from "@/lib/format";
@@ -362,6 +363,9 @@ function Article({
   const isArticle = section.level === "articulo";
   const label = isArticle ? `Artículo ${section.number}` : section.number ? `Disposición ${section.number}` : "Texto de la sentencia";
   const missing = section.sourceState === "missing_in_source";
+  const vig = isArticle ? vigencia(section.text, section.sourceNotes, section.sourceNoteLinks) : null;
+  const badge = vig?.status === "derogado" ? (/^derogad/i.test(vig.lines[0].text) ? "derogado" : "sin texto vigente") : vig?.status === "parcial" ? "vigencia parcial" : null;
+  const ownLine = !section.text && vig?.status === "vigente" && section.sourceNotes ? noteLines(section.sourceNotes, section.sourceNoteLinks)[0] : null;
   return (
     <article id={anchor} data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""} className="-mx-2 mt-6 rounded px-2 py-1">
       <h3 className="flex items-start gap-1 font-serif text-base font-semibold">
@@ -375,12 +379,23 @@ function Article({
               <Highlighted text={section.heading} terms={terms} />
             </span>
           )}
+          {badge && <span className="ml-2 inline-block rounded bg-accent-soft px-1.5 align-middle font-sans text-xs font-medium text-accent">{badge}</span>}
         </span>
         {isArticle && <CiteButton options={citeOptions(doc, section, judgment)} />}
         {isArticle && <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />}
       </h3>
       {missing && (
         <p className="mt-1 text-sm text-accent">Este artículo ya no figura en IMPO desde la última actualización.</p>
+      )}
+      {vig && vig.status !== "vigente" && (
+        <div role="note" className="mt-2 rounded border border-accent/30 bg-accent-soft px-3 py-2 text-sm">
+          <p className="font-medium text-accent">{vig.status === "derogado" ? "Este artículo no tiene texto vigente." : "Parte de este artículo ya no rige:"}</p>
+          {vig.lines.map((line, i) => (
+            <p key={i}>
+              <NoteLineView line={line} loaded={loaded} />
+            </p>
+          ))}
+        </div>
       )}
       {section.text ? (
         <div className="mt-2 space-y-3 font-serif text-reading leading-relaxed">
@@ -390,8 +405,13 @@ function Article({
             </p>
           ))}
         </div>
+      ) : vig?.status === "derogado" ? null : ownLine ? (
+        <p className="mt-2 text-sm text-ink-muted">
+          <span className="italic">Sin texto propio. </span>
+          <NoteLineView line={ownLine} loaded={loaded} />
+        </p>
       ) : (
-        <p className="mt-2 text-sm italic text-ink-muted">Sin texto en la fuente: ver notas de IMPO.</p>
+        <p className="mt-2 text-sm italic text-ink-muted">Sin texto en la fuente.</p>
       )}
       {section.sourceNotes && (
         <details className="mt-2 text-sm">

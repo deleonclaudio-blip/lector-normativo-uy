@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { migrateDb } from "./migrate";
 import * as schema from "./schema";
+import { vigencia } from "../lib/vigencia";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -12,6 +13,10 @@ export function openDb(file = process.env.DB_PATH ?? "data/lector.db"): DB {
   const sqlite = new Database(file);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON"); // SQLite las trae apagadas
+  // la misma regla de vigencia que el lector, para filtrar y marcar en las consultas
+  sqlite.function("vigencia", { deterministic: true }, (text: unknown, notes: unknown) =>
+    vigencia(typeof text === "string" ? text : null, typeof notes === "string" ? notes : null).status,
+  );
   return drizzle(sqlite, { schema }) as DB;
 }
 

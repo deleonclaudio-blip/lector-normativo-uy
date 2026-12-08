@@ -6,6 +6,7 @@ import type { DB } from "@/db/client";
 import { citationIndexState, documents, sections, textCitations } from "@/db/schema";
 import { citationParts, detectCitations, findDocument, targetKey, unloadedLabel, type CitationSpan, type Detected, type TargetDoc } from "./citations";
 import { docLabel } from "./labels";
+import { isDerogated } from "./vigencia";
 import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
@@ -20,6 +21,7 @@ interface SectionLite {
   level: string;
   number: string | null;
   text: string | null;
+  sourceNotes: string | null;
 }
 
 /** Artículos de una norma por número, y su orden para «el artículo anterior». */
@@ -42,7 +44,7 @@ class ArticleIndex {
 function articlesOf(db: DB, documentId: string): ArticleIndex {
   return new ArticleIndex(
     db
-      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text })
+      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text, sourceNotes: sections.sourceNotes })
       .from(sections)
       .where(eq(sections.documentId, documentId))
       .orderBy(sections.position)
@@ -67,7 +69,7 @@ export function indexDocumentCitations(db: DB, documentId: string, now = new Dat
   const rows: Array<{ fromDocumentId: string; fromSectionId: string; target: string; article: string | null }> = [];
   for (const s of own.order.concat(
     db
-      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text })
+      .select({ id: sections.id, key: sections.key, level: sections.level, number: sections.number, text: sections.text, sourceNotes: sections.sourceNotes })
       .from(sections)
       .where(and(eq(sections.documentId, documentId), eq(sections.level, "disposicion")))
       .all(),
@@ -111,6 +113,15 @@ export function ensureCitationIndex(db: DB): number {
 
 // ---------- enlaces en el texto ----------
 
+/** ¿La cita está en una oración que deroga («Deróganse los artículos…», «Derógase el artículo…»)? */
+function derogatingClause(text: string, at: number): boolean {
+  const before = text.slice(Math.max(0, at - 300), at);
+  // fin de oración: punto, punto y coma o dos puntos seguidos de espacio (no el de «19.446»)
+  const ends = [...before.matchAll(/[.;:](?=\s)/g)];
+  const sentence = ends.length ? before.slice(ends.at(-1)!.index + 1) : before;
+  return /der[oó]g/i.test(sentence);
+}
+
 /** Citas de cada artículo de una norma, como enlaces (offsets relativos al texto del artículo). */
 export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[]): Map<string, CitationSpan[]> {
   const own = new ArticleIndex(rows);
@@ -145,8 +156,16 @@ export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[
         if (first?.id === s.id) continue; // el artículo se nombra a sí mismo
         if (same && !first) continue; // «artículo 999» de la propia norma que no existe: no es un enlace útil
         const href = `${same ? "" : `/doc/${target.id}`}${first ? `#${anchorFor(first.key)}` : ""}`;
-        const what = first?.number ? `art. ${first.number}` : arts.length ? `art. ${arts[0]} (no está en la base)` : "";
-        spans.push({ start: piece.start, end: piece.end, href: href || `/doc/${target.id}`, title: `Ir a ${[same ? "" : target.label, what].filter(Boolean).join(", ")}` });
+        // en «Deróganse los artículos…» la marca repetiría lo que el texto dice
+        const derogated = first && !derogatingClause(s.text, d.start) ? isDerogated(first.text, first.sourceNotes) : false;
+        const what = first?.number ? `art. ${first.number}${derogated ? " (derogado)" : ""}` : arts.length ? `art. ${arts[0]} (no está en la base)` : "";
+        spans.push({
+          start: piece.start,
+          end: piece.end,
+          href: href || `/doc/${target.id}`,
+          title: `Ir a ${[same ? "" : target.label, what].filter(Boolean).join(", ")}`,
+          ...(derogated ? { derogated } : {}),
+        });
       }
     }
     if (spans.length) out.set(s.id, spans);

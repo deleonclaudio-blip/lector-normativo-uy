@@ -373,6 +373,9 @@ function HitCard({ h }: { h: SearchHit }) {
           {h.documentKind === "sentencia" ? h.documentTitle : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}
         </span>
         {h.number ? ` · Artículo ${h.number}` : ""}
+        {h.vigencia !== "vigente" && (
+          <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs font-medium text-accent">{h.vigencia === "derogado" ? "derogado" : "vigencia parcial"}</span>
+        )}
         <span className="float-right text-xs">
           {KIND_LABEL[h.documentKind] ?? ""}
           {h.promulgatedAt ? ` · ${formatCivilDate(h.promulgatedAt)}` : ""}

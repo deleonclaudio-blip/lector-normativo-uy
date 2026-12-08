@@ -18,6 +18,7 @@ export function CitedText({ text, offset, spans, terms }: { text: string; offset
       s.href ? (
         <Link key={`c${i}`} href={s.href} title={s.title} className="text-accent underline decoration-dotted underline-offset-2">
           {piece}
+          {s.derogated && <span className="ml-0.5 rounded bg-accent-soft px-1 align-[0.1em] font-sans text-[0.7em] font-medium no-underline">derogado</span>}
         </Link>
       ) : (
         <span key={`c${i}`} title={s.title} className="underline decoration-line decoration-dotted underline-offset-2">

@@ -6,6 +6,7 @@ import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { anchorFor } from "@/lib/search";
 import { LEVEL_LABEL } from "@/lib/labels";
 import { TreeBranch } from "@/components/TreeBranch";
+import { isDerogated } from "@/lib/vigencia";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ interface Node {
   children: Node[];
   first?: string; // primer artículo bajo este título
   last?: string;
+  articles: number;
+  derogated: number; // si son todos, el tramo entero ya no rige
 }
 
 function buildTree(sections: Section[]): Node[] {
@@ -30,13 +33,16 @@ function buildTree(sections: Section[]): Node[] {
     if (s.sourceState === "missing_in_source" && s.level !== "articulo") continue;
     if (s.level === "articulo") {
       // sube por los ancestros registrando el rango de artículos
+      const gone = isDerogated(s.text, s.sourceNotes);
       for (let p = s.parentId ? byId.get(s.parentId) : undefined; p; p = p.section.parentId ? byId.get(p.section.parentId) : undefined) {
         p.first ??= s.number ?? undefined;
         p.last = s.number ?? undefined;
+        p.articles++;
+        if (gone) p.derogated++;
       }
       continue;
     }
-    const node: Node = { section: s, children: [] };
+    const node: Node = { section: s, children: [], articles: 0, derogated: 0 };
     byId.set(s.id, node);
     const parent = s.parentId ? byId.get(s.parentId) : undefined;
     (parent ? parent.children : roots).push(node);
@@ -56,6 +62,9 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
               <span className="ml-2 whitespace-nowrap text-xs text-ink-muted">
                 {n.first === n.last ? `art. ${n.first}` : `arts. ${n.first}–${n.last}`}
               </span>
+            )}
+            {n.articles > 0 && n.derogated === n.articles && (
+              <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs font-medium text-accent">derogado</span>
             )}
           </>
         );

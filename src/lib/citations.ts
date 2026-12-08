@@ -7,6 +7,7 @@ import type { DB } from "@/db/client";
 import { dismissedCitations, documents, links, sections } from "@/db/schema";
 import { docLabel } from "./labels";
 import { anchorFor } from "./search";
+import { isDerogated } from "./vigencia";
 
 /** Letra a clase sin distinguir mayúsculas ni tildes: ci("codigo") ≈ /[cC][oOóÓ].../ */
 function ci(word: string): string {
@@ -292,6 +293,8 @@ export interface CitationSpan {
   end: number;
   href: string | null;
   title: string;
+  /** el artículo de destino está derogado entero */
+  derogated?: boolean;
 }
 
 export interface TargetDoc {
@@ -336,7 +339,7 @@ export function unloadedLabel(target: CitationTarget): string {
 export function citationProposals(db: DB, documentId: string, text: string): { proposals: Proposal[]; spans: CitationSpan[] } {
   const detected = detectCitations(text);
   const docCache = new Map<string, TargetDoc | null>();
-  const sectionCache = new Map<string, { id: string; key: string } | null>();
+  const sectionCache = new Map<string, { id: string; key: string; text: string | null; source_notes: string | null } | null>();
   const linked = new Set(
     db
       .select({ to: links.toDocumentId, sec: links.toSectionId })
@@ -358,14 +361,15 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
     if (doc?.id === documentId) continue;
     const docName = doc ? docLabel(doc) : unloadedLabel(d.target);
     const hrefs = new Map<string, string>();
+    const derogatedArts = new Set<string>();
     for (const article of d.articles.length ? d.articles : [null]) {
-      let section: { id: string; key: string } | null = null;
+      let section: { id: string; key: string; text: string | null; source_notes: string | null } | null = null;
       if (doc && article) {
         const sKey = `${doc.id}|${article}`;
         if (!sectionCache.has(sKey)) {
           const row = db.$client
-            .prepare(`select id, key from sections where document_id = ? and level = 'articulo' and lower(number) = lower(?) limit 1`)
-            .get(doc.id, article) as { id: string; key: string } | undefined;
+            .prepare(`select id, key, text, source_notes from sections where document_id = ? and level = 'articulo' and lower(number) = lower(?) limit 1`)
+            .get(doc.id, article) as { id: string; key: string; text: string | null; source_notes: string | null } | undefined;
           sectionCache.set(sKey, row ?? null);
         }
         section = sectionCache.get(sKey)!;
@@ -374,6 +378,7 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
       const key = doc ? (article && !section ? `?${doc.id}|${article}` : `${doc.id}|${section?.id ?? ""}`) : `?${tKey}|${article ?? ""}`;
       const href = doc ? `/doc/${doc.id}${section ? `#${anchorFor(section.key)}` : ""}` : null;
       if (href && (section || !article)) hrefs.set(article ?? "", href);
+      if (section && isDerogated(section.text, section.source_notes)) derogatedArts.add(article!);
       const prev = byKey.get(key);
       if (prev) {
         prev.count++;
@@ -398,8 +403,9 @@ export function citationProposals(db: DB, documentId: string, text: string): { p
     for (const piece of citationParts(d)) {
       const art = piece.articles.find((a) => hrefs.has(a)) ?? (piece.articles.length ? null : "");
       const href = art === null ? `/doc/${doc.id}` : (hrefs.get(art) ?? `/doc/${doc.id}`);
-      const what = art ? `, art. ${art}` : piece.articles.length ? `, art. ${piece.articles[0]} (no está en la base)` : "";
-      spans.push({ start: piece.start, end: piece.end, href, title: `Ir a ${docName}${what}` });
+      const derogated = Boolean(art && derogatedArts.has(art));
+      const what = art ? `, art. ${art}${derogated ? " (derogado)" : ""}` : piece.articles.length ? `, art. ${piece.articles[0]} (no está en la base)` : "";
+      spans.push({ start: piece.start, end: piece.end, href, title: `Ir a ${docName}${what}`, ...(derogated ? { derogated } : {}) });
     }
   }
   return { proposals: [...byKey.values()], spans };
