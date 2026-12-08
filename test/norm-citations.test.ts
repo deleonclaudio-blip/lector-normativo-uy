@@ -68,4 +68,21 @@ describe("citas en el texto de las normas", () => {
     expect(ensureCitationIndex(db)).toBe(1);
     expect(incomingTextRefs(db, cp2).get("art:310")!.map((r) => r.shortTitle)).toEqual(["CPP"]);
   });
+  it("«Código del Proceso Penal» en un texto anterior a la Ley 19.293 es el CPP de 1980", () => {
+    const { db, cp } = setup();
+    const set = (number: string, fields: { text: string; sourceNotes?: string | null }) =>
+      db.update(sections).set(fields).where(and(eq(sections.documentId, cp), eq(sections.number, number))).run();
+    // el CP es de 1933: el CPP de 2017 no existía
+    set("1", { text: "Según el artículo 266 del Código del Proceso Penal.", sourceNotes: null });
+    // el mismo texto con redacción de la LUC habla del CPP de 2017
+    set("2", { text: "Según el artículo 266 del Código del Proceso Penal.", sourceNotes: "Redacción dada por: Ley Nº 19.889 de 09/07/2020 artículo 1." });
+    const doc = getDocument(db, cp)!;
+    const spans = normCitationSpans(db, cp, doc.sections);
+    const of = (n: string) => spans.get(doc.sections.find((s) => s.number === n)!.id)!.map((s) => [s.href, s.title]);
+    expect(of("1")).toEqual([[null, "CPP 1980: no está cargada"]]);
+    expect(of("2")[0][1]).toBe("Ir a CPP, art. 266");
+    ensureCitationIndex(db);
+    const targets = db.$client.prepare("select target from text_citations where from_document_id = ? and article = '266' order by target").all(cp);
+    expect(targets).toEqual([{ target: "c:CPP" }, { target: "c:CPP 1980" }]);
+  });
 });

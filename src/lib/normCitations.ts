@@ -11,7 +11,7 @@ import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
 /** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
-export const DETECTOR_VERSION = 2; // 2: «3° al 8° inclusive, y 10 de la ley …»
+export const DETECTOR_VERSION = 3; // 2: «3° al 8° inclusive…»; 3: «CPP» en textos anteriores a la Ley 19.293 = CPP de 1980
 
 const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 
@@ -52,6 +52,26 @@ function articlesOf(db: DB, documentId: string): ArticleIndex {
   );
 }
 
+// ---------- qué CPP ----------
+
+/** Fecha de la Ley 19.293 (CPP de 2017). Un texto anterior que dice «Código del Proceso Penal» solo puede hablar del de 1980. */
+const CPP_2017_LAW = "2014-12-19";
+
+/** Fecha del texto de un artículo: la de su última redacción según IMPO o, si no tiene, la de la norma. */
+export function textDate(sourceNotes: string | null, documentDate: string | null): string | null {
+  const dates = [...(sourceNotes ?? "").matchAll(/Redacci[oó]n dada por:[^\n]*? de (\d{2})\/(\d{2})\/(\d{4})/g)].map((m) => `${m[3]}-${m[2]}-${m[1]}`);
+  return dates.sort().at(-1) ?? documentDate;
+}
+
+/** «CPP» a secas en un texto anterior a la Ley 19.293 es el CPP de 1980 (sigue rigiendo para las causas anteriores). */
+function whichCpp(d: Detected, date: string | null): Detected {
+  if (d.target.kind === "code" && d.target.alias === "CPP" && date && date < CPP_2017_LAW) return { ...d, target: { kind: "code", alias: "CPP 1980" } };
+  return d;
+}
+
+const documentDate = (db: DB, documentId: string) =>
+  db.select({ p: documents.promulgatedAt, q: documents.publishedAt }).from(documents).where(eq(documents.id, documentId)).get() ?? { p: null, q: null };
+
 /** Artículos concretos de una cita (resuelve «anterior»/«siguiente» con el artículo de origen). */
 function citedArticles(d: Detected, from: SectionLite, own: ArticleIndex): string[] {
   if (d.relative) {
@@ -66,6 +86,7 @@ function citedArticles(d: Detected, from: SectionLite, own: ArticleIndex): strin
 /** Rehace el índice de citas de una norma. */
 export function indexDocumentCitations(db: DB, documentId: string, now = new Date()) {
   const own = articlesOf(db, documentId);
+  const dd = documentDate(db, documentId);
   const rows: Array<{ fromDocumentId: string; fromSectionId: string; target: string; article: string | null }> = [];
   for (const s of own.order.concat(
     db
@@ -76,7 +97,9 @@ export function indexDocumentCitations(db: DB, documentId: string, now = new Dat
   )) {
     if (!s.text) continue;
     const seen = new Set<string>();
-    for (const d of detectCitations(s.text, { norm: true })) {
+    const date = textDate(s.sourceNotes, dd.p ?? dd.q);
+    for (const found of detectCitations(s.text, { norm: true })) {
+      const d = whichCpp(found, date);
       const target = targetKey(d.target);
       const arts = citedArticles(d, s, own);
       for (const article of arts.length ? arts : d.relative ? [] : [null]) {
@@ -135,10 +158,13 @@ export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[
     return docs.get(key)!;
   };
   const out = new Map<string, CitationSpan[]>();
+  const dd = documentDate(db, documentId);
   for (const s of rows) {
     if (!s.text || (s.level !== "articulo" && s.level !== "disposicion")) continue;
     const spans: CitationSpan[] = [];
-    for (const d of detectCitations(s.text, { norm: true })) {
+    const date = textDate(s.sourceNotes, dd.p ?? dd.q);
+    for (const found of detectCitations(s.text, { norm: true })) {
+      const d = whichCpp(found, date);
       const target = d.target.kind === "self" ? { id: documentId, articles: own, label: "esta norma" } : (() => {
         const doc = resolveDoc(d);
         return doc ? { id: doc.id, articles: doc.articles, label: docLabel(doc) } : null;
