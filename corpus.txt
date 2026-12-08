@@ -30,3 +30,6 @@ https://www.impo.com.uy/bases/leyes/19247-2014          # tipificación de delit
 https://www.impo.com.uy/bases/leyes/19446-2016          # libertad provisional, condicional y anticipada; penas sustitutivas
 https://www.impo.com.uy/bases/leyes/19483-2017          # Ley Orgánica de la Fiscalía General de la Nación
 https://www.impo.com.uy/bases/leyes/19889-2020          # Ley de Urgente Consideración (LUC)
+https://www.impo.com.uy/bases/leyes/15750-1985          # Ley Orgánica de la Judicatura y de Organización de los Tribunales (LOT)
+https://www.impo.com.uy/bases/leyes/19831-2019          # libertad vigilada
+https://www.impo.com.uy/bases/leyes/17016-1998          # estupefacientes (modifica el Decreto-Ley 14.294)
