@@ -11,6 +11,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "import": "tsx scripts/import.ts",
     "check-updates": "tsx scripts/check-updates.ts",
+    "delete-norm": "tsx scripts/delete-norm.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",

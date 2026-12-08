@@ -46,6 +46,9 @@ npm run import -- --corpus
 Volver a correr el mismo comando actualiza la norma: nunca borra artículos ni tus notas, y avisa si cambió el texto
 de un artículo que tenga notas tuyas. La base queda en `data/lector.db` (respaldala: es un solo archivo).
 
+Para sacar una norma de la base: `npm run delete-norm -- 19.831` (número o sigla). Se niega si tiene notas, favoritos o
+vínculos tuyos; si sigue en `corpus.txt`, avisa que el próximo `--corpus` la vuelve a traer.
+
 ### ¿Cambió algo en IMPO?
 
 Cada norma muestra «Texto al …»: la última vez que se bajó o se verificó. Pasados 90 días, la lista de normas la marca
