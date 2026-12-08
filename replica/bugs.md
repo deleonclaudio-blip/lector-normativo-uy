@@ -52,6 +52,6 @@ Sin S1 ni S2.
 
 ## Para revisar (no reproducido como falla)
 
-- Favorito: el botón cambia de nombre («Guardar…» / «Quitar…») y además usa `aria-pressed`. Algunos lectores anuncian las dos cosas; lo más limpio es un nombre fijo con `aria-pressed`. No lo marca axe.
+- ~~Favorito: el botón cambiaba de nombre («Guardar…» / «Quitar…») y además usaba `aria-pressed`.~~ Arreglado el 2026-12-08: nombre fijo «Marcar … como favorito» y el estado solo en `aria-pressed` (F05-H1 lo verifica).
 - Sin probar con un lector de pantalla real (NVDA/VoiceOver): axe cubre reglas, no la experiencia.
 - Solo Chromium: Firefox y Safari no están instalados en este entorno.

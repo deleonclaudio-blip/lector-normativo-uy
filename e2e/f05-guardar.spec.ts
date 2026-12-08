@@ -6,11 +6,15 @@ test.describe("F05 guardar y retomar", () => {
     await expect(page.getByText("Todavía no guardaste nada.")).toBeVisible();
     await checkA11y(page, "favoritos vacío");
     await page.goto("/buscar?q=cpp 266");
-    await page.locator("#art-266").getByRole("button", { name: "Guardar el artículo 266 en favoritos" }).click();
-    await expect(page.locator("#art-266").getByRole("button", { name: "Quitar el artículo 266 de favoritos" })).toHaveAttribute("aria-pressed", "true");
+    const star = page.locator("#art-266").getByRole("button", { name: "Marcar el artículo 266 como favorito" });
+    await expect(star).toHaveAttribute("aria-pressed", "false");
+    await star.click();
+    // Mismo botón, mismo nombre: solo cambia el estado.
+    await expect(star).toHaveAttribute("aria-pressed", "true");
     expect((await counts(request)).favorites).toBe(1);
     await page.goto("/favoritos");
     await checkA11y(page, "favoritos");
+    await expect(page.getByRole("button", { name: "Marcar el artículo 266 como favorito" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("link", { name: /266/ }).first().click();
     await expect(page).toHaveURL(/#art-266$/);
   });
