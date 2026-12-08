@@ -112,7 +112,8 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await page.getByLabel("Texto").fill(PDF_TEXT);
     await page.getByRole("button", { name: "Completar desde el texto" }).click();
     const status = page.getByRole("status");
-    await expect(status).toContainText("Completé número, fecha, IUE, materia y redactor.");
+    await expect(status).toContainText("Completé número, fecha, IUE, materia, código procesal y redactor.");
+    await expect(status).toContainText("Sugerí el CPP de 2017 por: IUE de 2023");
     await expect(status).toContainText(/Uní \d+ renglones/);
     // lo que escribió el usuario no se pisa
     await expect(page.getByLabel("Sede")).toHaveValue("Mi sede");
@@ -124,6 +125,34 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await page.getByLabel("Sede").fill("SCJ");
     await page.getByRole("button", { name: "Guardar sentencia" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 57\/2025 – SCJ/ })).toBeVisible();
+  });
+
+  test("F07-H5 código procesal de la causa: sugerido, guardado y aplicado a las citas", async ({ page }) => {
+    await page.goto("/sentencias/nueva");
+    await hydrated(page);
+    await page.getByLabel("Sede").fill("TAP 2º");
+    await page.getByLabel("Número").fill("88/2019");
+    await page.getByLabel("Fecha").fill("2019-06-01");
+    await page.getByLabel("Texto").fill("IUE 2-777/2015.\nSe dispuso el procesamiento con prisión de AA. Rige el art. 266 del CPP.");
+    await page.getByRole("button", { name: "Completar desde el texto" }).click();
+    await expect(page.getByRole("status")).toContainText("Sugerí el CPP de 1980 por: IUE de 2015, «auto de procesamiento». Es una pista, no una certeza: confirmalo.");
+    await expect(page.getByLabel("Código procesal de la causa")).toHaveValue("1980");
+    await page.getByRole("button", { name: "Guardar sentencia" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 88\/2019/ })).toBeVisible();
+    await expect(page.getByText("CPP de 1980 (Decreto-Ley 15.032)")).toBeVisible();
+    // el CPP de 1980 no está cargado en la base de prueba: la cita se lista como no cargada (panel cerrado)
+    await page.getByText(/^Citas detectadas/).click();
+    await expect(page.getByText("CPP 1980, art. 266")).toBeVisible();
+
+    // sin indicar: «CPP» vuelve a ser el de 2017, y la ficha avisa con la sugerencia
+    await page.getByRole("link", { name: "Editar datos" }).click();
+    await hydrated(page);
+    await page.getByLabel("Código procesal de la causa").selectOption("");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText(/Sin indicar: «CPP» a secas se toma como el de 2017/)).toBeVisible();
+    await expect(page.getByText("Las pistas apuntan al CPP de 1980 (IUE de 2015, «auto de procesamiento»).")).toBeVisible();
+    await expect(page.getByText("CPP, art. 266")).toBeVisible();
+    await checkA11y(page, "sentencia sin código procesal");
   });
 
   test("F07-N3 un enlace de otro sitio se rechaza sin salir a la red", async ({ page }) => {
@@ -158,7 +187,7 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("status")).toContainText("Elegí un archivo PDF.");
     await page.getByLabel("PDF de la sentencia").setInputFiles({ name: "sentencia.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
     await page.getByRole("button", { name: "Leer PDF" }).click();
-    await expect(page.getByRole("status")).toContainText("Completé sede, número, fecha, IUE, materia, redactor y el texto.");
+    await expect(page.getByRole("status")).toContainText("Completé sede, número, fecha, IUE, materia, código procesal, redactor y el texto.");
     await expect(page.getByRole("status")).toContainText("Leí el PDF (1 página)");
     await expect(page.getByLabel("Número")).toHaveValue("57/2025");
     await expect(page.getByLabel("Texto")).toHaveValue(/caratulados: AA - UN DELITO DE RAPIÑA - CASACIÓN PENAL, IUE: 2-1234\/2023, venidos/);

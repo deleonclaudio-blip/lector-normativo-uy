@@ -67,6 +67,9 @@ describe("FT24 importar sentencias: lectura del texto", () => {
       iue: "2-1234/2023",
       judges: "Redactor: Juan Perez Gomez",
       matter: "Penal",
+      // el expediente empezó con el CPP de 2017 ya vigente
+      cpp: "2017",
+      cppWhy: "IUE de 2023",
     });
     // sentencia de un tribunal con número y año en la cabecera
     const tap = extractJudgmentMeta(
@@ -184,6 +187,9 @@ describe("FT24 importar sentencias: PDF", () => {
       iue: "2-1234/2023",
       judges: "Redactor: Juan Perez Gomez",
       matter: "Penal",
+      // el expediente empezó con el CPP de 2017 ya vigente
+      cpp: "2017",
+      cppWhy: "IUE de 2023",
     });
     const paras = r.values!.text!.split("\n");
     expect(paras).toContain("RESULTANDO:");

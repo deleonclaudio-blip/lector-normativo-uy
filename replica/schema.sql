@@ -73,6 +73,7 @@ CREATE TABLE `judgments` (
 	`matter` text,
 	`iue` text,
 	`judges` text,
+	`cpp` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	FOREIGN KEY (`document_id`) REFERENCES `documents`(`id`) ON UPDATE no action ON DELETE cascade

@@ -10,6 +10,10 @@ export interface JudgmentMeta {
   iue?: string;
   matter?: string;
   judges?: string;
+  /** código procesal sugerido (se confirma en el formulario) */
+  cpp?: "2017" | "1980";
+  /** por qué se sugiere ese código */
+  cppWhy?: string;
 }
 
 const MONTHS: Record<string, number> = {
@@ -168,7 +172,56 @@ export function extractJudgmentMeta(text: string): JudgmentMeta {
   }
 
   if (/casaci[oó]n\s+penal|en\s+lo\s+penal|\bdelitos?\b|\bimputad[oa]\b|\bformalizaci[oó]n\b/iu.test(head)) meta.matter = "Penal";
+  const guess = guessCpp(text, meta.iue);
+  if (guess) {
+    meta.cpp = guess.cpp;
+    meta.cppWhy = guess.why;
+  }
   return meta;
+}
+
+// ---------- qué CPP rige la causa ----------
+// Rigen los dos: el de 2017 (Ley 19.293) para las causas desde ese año y el de 1980 (Decreto-Ley 15.032) para las
+// abiertas antes. Pistas, ninguna concluyente sola: el año del IUE (cuándo empezó el expediente), si el texto nombra
+// un código y el vocabulario propio de cada proceso. Es una sugerencia: se confirma en el formulario.
+
+const CPP_SIGNS: Record<"2017" | "1980", Array<[RegExp, string, number]>> = {
+  "1980": [
+    [/Decreto[-\s]*Ley\s*(?:N[º°o.]*\s*)?15\.?032|C\.?\s?P\.?\s?P\.?\s*(?:de\s+)?(?:19)?80(?!\d)|C[óo]digo\s+del\s+Proceso\s+Penal\s+de\s+1980/iu, "cita el CPP de 1980", 3],
+    [/auto\s+de\s+procesamiento|\bprocesamiento\s+(?:con|sin)\s+prisi[oó]n|\bdispuso\s+(?:el|su)\s+procesamiento/iu, "«auto de procesamiento»", 2],
+    [/\bsumario\b|\bsumarial\b/iu, "«sumario»", 1],
+    [/\bplenario\b/iu, "«plenario»", 1],
+  ],
+  "2017": [
+    [/Ley\s*(?:N[º°o.]*\s*)?19\.?293|nuevo\s+(?:C[óo]digo\s+del\s+Proceso\s+Penal|C\.?\s?P\.?\s?P)|\bN\.\s?C\.\s?P\.\s?P\b|\bNCPP\b/u, "cita el CPP de 2017", 3],
+    [/\bformalizaci[oó]n\b|\bformaliz(?:ó|ada|ado)\b/iu, "«formalización»", 2],
+    [/proceso\s+abreviado/iu, "«proceso abreviado»", 1],
+    [/control\s+de\s+(?:la\s+)?acusaci[oó]n/iu, "«control de acusación»", 1],
+    [/proceso\s+simplificado|acuerdo\s+reparatorio|suspensi[oó]n\s+condicional\s+del\s+proceso/iu, "institutos del CPP de 2017", 1],
+  ],
+};
+
+export function guessCpp(text: string, iue?: string): { cpp: "2017" | "1980"; why: string } | null {
+  const score = { "2017": 0, "1980": 0 };
+  const why: Record<"2017" | "1980", string[]> = { "2017": [], "1980": [] };
+  const year = iue?.match(/\/(\d{4})$/)?.[1];
+  if (year && Number(year) <= 2016) {
+    score["1980"] += 2;
+    why["1980"].push(`IUE de ${year}`);
+  } else if (year && Number(year) >= 2018) {
+    score["2017"] += 2;
+    why["2017"].push(`IUE de ${year}`);
+  }
+  for (const code of ["1980", "2017"] as const) {
+    for (const [re, label, points] of CPP_SIGNS[code]) {
+      if (!re.test(text)) continue;
+      score[code] += points;
+      why[code].push(label);
+    }
+  }
+  const [a, b] = score["1980"] >= score["2017"] ? (["1980", "2017"] as const) : (["2017", "1980"] as const);
+  if (score[a] < 2 || score[a] - score[b] < 2) return null; // sin pistas o contradictorias: que lo indique el usuario
+  return { cpp: a, why: why[a].join(", ") };
 }
 
 const PARA_START = /^(?:[IVXL]+\s*[).-]|\d{1,3}\s*(?:[).]|[º°]\s*[).-]?|\.-)|[a-z]\)\s|[-–•]\s|(?:vistos?|resultando|considerando|atento|fallo|falla|se\s+resuelve|por\s+estos\s+fundamentos)\b)/iu;

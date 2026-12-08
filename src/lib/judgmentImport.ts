@@ -1,4 +1,4 @@
-import { extractJudgmentMeta, findDates, looksLikeMaintenance, reflowPdfLines, type JudgmentMeta } from "@/lib/judgmentText";
+import { extractJudgmentMeta, guessCpp, findDates, looksLikeMaintenance, reflowPdfLines, type JudgmentMeta } from "@/lib/judgmentText";
 import { MAX_PDF_BYTES, pdfToText } from "@/lib/pdfText";
 
 /**
@@ -121,7 +121,12 @@ export async function judgmentFromPdf(bytes: Uint8Array, sourceUrl: string, base
   const { text } = reflowPdfLines(raw.text, { force: true });
   const meta = extractJudgmentMeta(text);
   const values: Values = { ...base, sourceUrl, text };
-  for (const [k, v] of Object.entries(meta) as [keyof JudgmentMeta, string][]) if (v) values[k] = v;
+  for (const [k, v] of Object.entries(meta) as [keyof JudgmentMeta, string][]) if (v) (values as unknown as Record<string, unknown>)[k] = v;
+  // la sugerencia del código procesal, con el IUE final (la página de casación lo trae aunque el PDF no)
+  const guess = guessCpp(text, values.iue);
+  delete values.cpp;
+  delete values.cppWhy;
+  if (guess) Object.assign(values, { cpp: guess.cpp, cppWhy: guess.why });
   return {
     ok: true,
     values,

@@ -80,6 +80,15 @@ vincular con artículos. Dos ayudas, que solo completan el formulario (nada se g
   (también la fecha en palabras: «veintiséis de febrero de dos mil veintiséis»). No pisa lo que escribiste vos; sí
   corrige lo que había completado sola.
 
+**Código procesal de la causa**: rigen dos CPP, el de 2017 (Ley 19.293) para las causas desde ese año y el de 1980
+(Decreto-Ley 15.032) para las anteriores. Cada sentencia indica cuál rige su causa, y eso decide a qué código van las
+citas al «CPP» a secas (sin indicar: al de 2017). «Nuevo CPP», «NCPP» y «Ley 19.293» van siempre al de 2017, y «CPP de
+1980» o «Decreto-Ley 15.032» al de 1980. Al completar desde el texto o importar, la app sugiere el código por el año del
+IUE (cuándo empezó el expediente), si el texto nombra uno de los dos y por el vocabulario del proceso («auto de
+procesamiento», «sumario» frente a «formalización», «proceso abreviado»), y dice por qué; es una pista, se confirma a
+mano. Una sentencia sin código indicado que cita el «CPP» lo avisa en su ficha. En el texto de las normas, una anterior a
+la Ley 19.293 que dice «Código del Proceso Penal» remite al de 1980.
+
 **Citas detectadas**: al abrir una sentencia, las citas a normas del texto («arts. 340 y 341 del Código Penal»,
 «art. 360 del C.P.P.», «Ley N° 19.580, art. 5», «arts. 54 a 56 del CP», «del mismo cuerpo legal») se convierten en
 enlaces (uno por artículo: en «arts. 266 y 267 del CPP», «arts. 266» y «267 del CPP» llevan cada uno a su artículo) y se listan en *Citas detectadas* para **Vincular** o **Descartar** una por una (o todas juntas). Es una

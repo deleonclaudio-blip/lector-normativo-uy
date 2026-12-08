@@ -109,8 +109,12 @@ export const judgments = sqliteTable(
     matter: text("matter"),
     iue: text("iue"),
     judges: text("judges"),
+    // código procesal de la causa: rigen los dos (el de 2017 para las causas desde ese año, el de 1980 para las anteriores).
+    // null = sin indicar: «CPP» a secas se toma como el de 2017
+    cpp: text("cpp", { enum: ["2017", "1980"] }),
     ...timestamps,
   },
+  // sin CHECK para cpp: agregarlo obliga a reconstruir la tabla; el valor se valida en saveJudgment
   (t) => [index("judgments_court_decided").on(t.court, t.decidedAt)],
 );
 

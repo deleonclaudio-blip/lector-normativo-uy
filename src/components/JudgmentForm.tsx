@@ -14,6 +14,8 @@ export interface JudgmentFormValues {
   matter: string;
   iue: string;
   judges: string;
+  /** "2017", "1980" o "" (sin indicar) */
+  cpp: string;
   sourceUrl: string;
   text: string;
 }
@@ -21,17 +23,22 @@ export interface JudgmentFormValues {
 const input = "w-full rounded border border-line bg-surface px-3 py-2";
 
 type Field = Exclude<keyof JudgmentFormValues, "documentId">;
-const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "judges"];
+const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "cpp", "judges"];
 const FIELD_NAMES: Record<Field, string> = {
   court: "sede",
   judgmentNumber: "número",
   decidedAt: "fecha",
   iue: "IUE",
   matter: "materia",
+  cpp: "código procesal",
   judges: "redactor",
   sourceUrl: "enlace",
   text: "texto",
 };
+
+const CPP_LABEL: Record<string, string> = { "2017": "el CPP de 2017", "1980": "el CPP de 1980" };
+const cppNotice = (cpp: string, why?: string) =>
+  `Sugerí ${CPP_LABEL[cpp]}${why ? ` por: ${why}` : ""}. Es una pista, no una certeza: confirmalo.`;
 
 const listOf = (names: string[]) =>
   names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`;
@@ -47,7 +54,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   // Controlados: si el guardado falla (p. ej., sentencia duplicada), React reinicia el formulario
   // y se perdería el texto pegado.
   const [v, setV] = useState<JudgmentFormValues>(
-    values ?? { court: "", judgmentNumber: "", decidedAt: "", matter: "", iue: "", judges: "", sourceUrl: "", text: "" },
+    values ?? { court: "", judgmentNumber: "", decidedAt: "", matter: "", iue: "", judges: "", cpp: "", sourceUrl: "", text: "" },
   );
   // campos completados automáticamente y no tocados después: un análisis posterior puede corregirlos
   const [auto, setAuto] = useState<Set<Field>>(new Set());
@@ -91,7 +98,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       return;
     }
     const { text, joined } = reflowPdfLines(v.text);
-    const meta = extractJudgmentMeta(text);
+    const { cppWhy, ...meta } = extractJudgmentMeta(text);
     if (joined) {
       // el usuario pidió ordenar este texto: se reemplaza aunque lo haya pegado él
       latest.current = { ...latest.current, v: { ...latest.current.v, text } };
@@ -101,6 +108,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     const metaChanged = META_FIELDS.filter((f) => changed.includes(f)); // en el orden del formulario
     const parts: string[] = [];
     if (metaChanged.length) parts.push(`Completé ${listOf(metaChanged.map((f) => FIELD_NAMES[f]))}.`);
+    if (changed.includes("cpp")) parts.push(cppNotice(meta.cpp!, cppWhy));
     if (joined) parts.push(`Uní ${joined} renglones cortados del PDF en párrafos.`);
     const missing = META_FIELDS.slice(0, 3).filter((f) => !latest.current.v[f]);
     if (missing.length) parts.push(`No encontré ${listOf(missing.map((f) => FIELD_NAMES[f]))}: completalos a mano.`);
@@ -114,7 +122,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       setReport({ tone: "error", message: r.error ?? "No se pudo importar." });
       return;
     }
-    const { text, ...meta } = r.values;
+    const { text, cppWhy, ...meta } = r.values;
     const hadText = Boolean(latest.current.v.text.trim());
     const changed = fill({ ...meta, text: hadText ? undefined : text });
     const filled = META_FIELDS.filter((f) => changed.includes(f)).map((f) => FIELD_NAMES[f]);
@@ -123,6 +131,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       tone: "info",
       message: [
         filled.length ? `Completé ${listOf(filled)}.` : "",
+        changed.includes("cpp") && meta.cpp ? cppNotice(meta.cpp, cppWhy) : "",
         text && hadText ? "«Texto» ya tenía contenido: no lo reemplacé (borralo y volvé a importar si querés el del PDF)." : "",
         r.notice ?? "",
       ]
@@ -245,6 +254,19 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             Materia
           </label>
           <input id="j-matter" {...bind("matter")} placeholder="Penal" className={input} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="j-cpp" className="text-sm font-medium">
+            Código procesal de la causa
+          </label>
+          <select id="j-cpp" {...bind("cpp")} aria-describedby="j-cpp-help" className={input}>
+            <option value="">Sin indicar</option>
+            <option value="2017">CPP de 2017 (Ley 19.293)</option>
+            <option value="1980">CPP de 1980 (Decreto-Ley 15.032)</option>
+          </select>
+          <p id="j-cpp-help" className="text-xs text-ink-muted">
+            Rigen los dos: el de 2017 para las causas desde ese año, el de 1980 para las anteriores. Decide a cuál van las citas al «CPP» a secas; sin indicar, al de 2017.
+          </p>
         </div>
         <div className="space-y-1 sm:col-span-2">
           <label htmlFor="j-judges" className="text-sm font-medium">

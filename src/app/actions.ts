@@ -198,6 +198,7 @@ export async function saveJudgmentAction(_prev: ActionState, form: FormData): Pr
       matter: str(form, "matter"),
       iue: str(form, "iue"),
       judges: str(form, "judges"),
+      cpp: str(form, "cpp"),
       sourceUrl: str(form, "sourceUrl"),
       text: str(form, "text"),
     });

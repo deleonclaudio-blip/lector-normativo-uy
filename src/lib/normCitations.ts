@@ -11,7 +11,7 @@ import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
 /** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
-export const DETECTOR_VERSION = 3; // 2: «3° al 8° inclusive…»; 3: «CPP» en textos anteriores a la Ley 19.293 = CPP de 1980
+export const DETECTOR_VERSION = 4; // 2: «3° al 8° inclusive…»; 3: «CPP» en textos anteriores a la Ley 19.293 = CPP de 1980; 4: «nuevo CPP»
 
 const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 

@@ -20,6 +20,9 @@ import { NoteEditor } from "@/components/NoteEditor";
 import { NoteItem } from "@/components/NoteItem";
 import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
 import { noteLines, vigencia } from "@/lib/vigencia";
+import { guessCpp } from "@/lib/judgmentText";
+
+const CPP_NAME = { "2017": "CPP de 2017 (Ley 19.293)", "1980": "CPP de 1980 (Decreto-Ley 15.032)" } as const;
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { formatCivilDate, formatInstant } from "@/lib/format";
@@ -109,6 +112,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   // en una sentencia, las citas a normas se detectan al vuelo sobre su único bloque de texto
   const judgmentText = judgment ? (sections.find((s) => s.level === "disposicion")?.text ?? "") : "";
   const cited = judgment ? citationProposals(db, id, judgmentText) : null;
+  // sin código indicado y con citas al «CPP» a secas: se avisa, con la sugerencia si la hay
+  const citesBareCpp = Boolean(judgment && !judgment.cpp && cited?.proposals.some((p) => /^CPP(,|$)/.test(p.label)));
+  const cppGuess = citesBareCpp ? guessCpp(judgmentText, judgment?.iue ?? undefined) : null;
   const history = judgment ? caseHistory(db, id) : [];
   const previousId = judgment ? previousInstance(db, id) : null;
   const instanceOptions = judgment
@@ -163,6 +169,24 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                 <>
                   <dt className="text-ink-muted">Integración</dt>
                   <dd>{judgment.judges}</dd>
+                </>
+              )}
+              {(judgment.cpp || citesBareCpp) && (
+                <>
+                  <dt className="text-ink-muted">Código procesal</dt>
+                  <dd>
+                    {judgment.cpp ? (
+                      CPP_NAME[judgment.cpp]
+                    ) : (
+                      <span>
+                        Sin indicar: «CPP» a secas se toma como el de 2017.{" "}
+                        {cppGuess?.cpp === "1980" && <strong className="font-medium text-accent">Las pistas apuntan al CPP de 1980 ({cppGuess.why}). </strong>}
+                        <Link href={`/sentencias/nueva?id=${doc.id}`} className="text-accent underline">
+                          Indicarlo
+                        </Link>
+                      </span>
+                    )}
+                  </dd>
                 </>
               )}
             </>

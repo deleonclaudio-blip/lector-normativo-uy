@@ -10,6 +10,8 @@ export interface JudgmentInput {
   matter?: string;
   iue?: string;
   judges?: string;
+  /** código procesal de la causa: "2017", "1980" o vacío (sin indicar) */
+  cpp?: string;
   sourceUrl?: string;
   text: string;
 }
@@ -34,6 +36,7 @@ export function validateJudgment(input: JudgmentInput): string | null {
   const date = new Date(Date.UTC(y, m - 1, d));
   if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return "La fecha no existe.";
   if (!judgmentParagraphs(input.text ?? "")) return "Pegá el texto de la sentencia.";
+  if (input.cpp && input.cpp !== "2017" && input.cpp !== "1980") return "El código procesal debe ser el de 2017 o el de 1980.";
   if (input.sourceUrl && !/^https?:\/\//.test(input.sourceUrl.trim())) return "El enlace debe empezar con http:// o https://.";
   return null;
 }
@@ -66,6 +69,7 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
     matter: clean(input.matter),
     iue: clean(input.iue),
     judges: clean(input.judges),
+    cpp: input.cpp === "2017" || input.cpp === "1980" ? (input.cpp as "2017" | "1980") : null,
   };
   const text = judgmentParagraphs(input.text);
 

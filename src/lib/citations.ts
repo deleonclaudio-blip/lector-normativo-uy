@@ -4,7 +4,7 @@
 
 import { and, eq } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { dismissedCitations, documents, links, sections } from "@/db/schema";
+import { dismissedCitations, documents, judgments, links, sections } from "@/db/schema";
 import { docLabel } from "./labels";
 import { anchorFor } from "./search";
 import { isDerogated } from "./vigencia";
@@ -26,7 +26,7 @@ const NOT_LETTER_AFTER = "(?![\\p{L}\\d])";
 /** Cuerpos normativos por sigla o nombre → alias (short_title en la base). El orden importa: lo más largo primero. */
 const CODES: Array<[alias: string, pattern: string]> = [
   ["CPP 1980", `(?:${ab("C", "P", "P")}|${ci("codigo del proceso penal")})\\s*(?:${ci("de")}\\s*)?(?:19)?80${NOT_LETTER_AFTER}`],
-  ["CPP", `(?:${ab("N", "C", "P", "P")}|${ab("C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ci("codigo del proceso penal")})`],
+  ["CPP", `(?:${ab("N", "C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ab("C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ci("codigo del proceso penal")})`],
   ["CGP", `(?:${ab("C", "G", "P")}|${ci("codigo general del proceso")})`],
   ["CNA", `(?:${ab("C", "N", "A")}|${ci("codigo de la ninez y")}\\s+(?:${ci("de")}\\s+)?${ci("la adolescencia")})`],
   ["CP", `(?:${ab("C", "P")}(?!\\s?P)|${ci("codigo penal")})`],
@@ -200,7 +200,7 @@ function quoteRegions(text: string): Array<[number, number]> {
  * remiten a la propia norma (target self), salvo entre comillas después de citar otra norma
  * («Sustitúyese el artículo 266 del CPP por el siguiente: “… artículo 265 de este Código …”»).
  */
-export function detectCitations(text: string, opts: { norm?: boolean } = {}): Detected[] {
+export function detectCitations(text: string, opts: { norm?: boolean; cpp1980?: boolean } = {}): Detected[] {
   const out: Detected[] = [];
   let last: CitationTarget | null = null;
   for (const m of text.matchAll(opts.norm ? NORM_PATTERN : PATTERN)) {
@@ -213,6 +213,10 @@ export function detectCitations(text: string, opts: { norm?: boolean } = {}): De
     else {
       const i = CODES.findIndex((_, k) => g[`c${k}`] !== undefined || g[`c${k}B`] !== undefined);
       if (i >= 0) target = { kind: "code", alias: CODES[i][0] };
+      // causa del CPP de 1980: «CPP» a secas es ese; «nuevo CPP» o «NCPP» siguen siendo el de 2017
+      if (opts.cpp1980 && target?.kind === "code" && target.alias === "CPP" && !/nuevo|\bN\.?\s?C\.?\s?P\.?\s?P/iu.test(m[0])) {
+        target = { kind: "code", alias: "CPP 1980" };
+      }
     }
     if (!target) continue; // "del mismo cuerpo" sin cita previa
     last = target;
@@ -337,7 +341,8 @@ export function unloadedLabel(target: CitationTarget): string {
  * propuesta (se puede vincular), vinculada, descartada, sin_articulo (la norma está pero el artículo no) o no_cargada.
  */
 export function citationProposals(db: DB, documentId: string, text: string): { proposals: Proposal[]; spans: CitationSpan[] } {
-  const detected = detectCitations(text);
+  const cpp = db.select({ cpp: judgments.cpp }).from(judgments).where(eq(judgments.documentId, documentId)).get()?.cpp;
+  const detected = detectCitations(text, { cpp1980: cpp === "1980" });
   const docCache = new Map<string, TargetDoc | null>();
   const sectionCache = new Map<string, { id: string; key: string; text: string | null; source_notes: string | null } | null>();
   const linked = new Set(
