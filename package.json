@@ -12,6 +12,7 @@
     "import": "tsx scripts/import.ts",
     "check-updates": "tsx scripts/check-updates.ts",
     "delete-norm": "tsx scripts/delete-norm.ts",
+    "import-bjn": "tsx scripts/import-bjn.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
