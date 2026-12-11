@@ -8,9 +8,10 @@ import { htmlToText } from "../src/lib/judgmentImport";
 
 const BASE = "https://bjn.poderjudicial.gub.uy";
 const PAGE_SIZE = 50;
-const DELAY_MS = 1500;
-const RETRY_WAIT_MS = 60_000;
+const DELAY_MS = 2000;
+const RETRY_WAIT_MS = 90_000;
 const MATERIAS = ["DERECHO PENAL", "DERECHO PROCESAL PENAL"];
+const BJN_COOKIE = process.env["BJN_COOKIE"] ?? "";
 
 interface Hit {
   _id: string;
@@ -63,7 +64,11 @@ async function searchPage(materia: string, page: number): Promise<{ hits: Hit[];
   };
   const res = await fetch(`${BASE}/api/search`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": "lector-normativo-uy (uso personal)" },
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      ...(BJN_COOKIE ? { "Cookie": BJN_COOKIE } : {}),
+    },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
