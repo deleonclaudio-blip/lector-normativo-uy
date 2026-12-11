@@ -1,5 +1,5 @@
 app = "lector-normativo-uy"
-primary_region = "gru"
+primary_region = "iad"
 
 [build]
 
