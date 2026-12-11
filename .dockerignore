@@ -1,0 +1,12 @@
+.git
+node_modules
+.next
+data/
+*.db
+*.db-shm
+*.db-wal
+.env*
+npm-debug.log*
+README.md
+replica/
+scripts/
