@@ -8,7 +8,7 @@ import { htmlToText } from "../src/lib/judgmentImport";
 
 const BASE = "https://bjn.poderjudicial.gub.uy";
 const PAGE_SIZE = 50;
-const DELAY_MS = 2000;
+const DELAY_MS = 4000;
 const RETRY_WAIT_MS = 90_000;
 const MATERIAS = ["DERECHO PENAL", "DERECHO PROCESAL PENAL"];
 const BJN_COOKIE = process.env["BJN_COOKIE"] ?? "";
