@@ -1,0 +1,35 @@
+app = "lector-normativo-uy"
+primary_region = "gru"
+
+[build]
+
+[env]
+  DB_PATH = "/data/lector.db"
+  NODE_ENV = "production"
+
+[mounts]
+  source = "lector_data"
+  destination = "/data"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 3000
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+    force_https = true
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
