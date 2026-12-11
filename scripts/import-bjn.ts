@@ -1,10 +1,10 @@
 // Importa todas las sentencias penales de la Base de Jurisprudencia Nacional del Poder Judicial.
 // Uso: npm run import-bjn
-// La primera vez imprime el _source del primer resultado para que puedas verificar los nombres de campo.
 import { openDb } from "../src/db/client";
 import { migrateDb } from "../src/db/migrate";
 import { saveJudgment } from "../src/lib/judgments";
 import { guessCpp } from "../src/lib/judgmentText";
+import { htmlToText } from "../src/lib/judgmentImport";
 
 const BASE = "https://bjn.poderjudicial.gub.uy";
 const PAGE_SIZE = 50;
@@ -43,6 +43,8 @@ function parseDate(raw: string | undefined): string | undefined {
   // "15/04/2023"
   const dmy = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  // Unix timestamp en milisegundos (13 dígitos)
+  if (/^\d{13}$/.test(raw)) return new Date(Number(raw)).toISOString().slice(0, 10);
   return undefined;
 }
 
@@ -99,7 +101,6 @@ async function main() {
   let saved = 0;
   let skipped = 0;
   let errors = 0;
-  let diagDone = false;
   const seen = new Set<string>();
 
   for (const materia of MATERIAS) {
@@ -111,14 +112,6 @@ async function main() {
     const total = first.total;
     const pages = Math.ceil(total / PAGE_SIZE);
     console.log(`  Total: ${total} sentencias en ${pages} páginas`);
-
-    // Primera vez: imprimir el _source para diagnóstico
-    if (!diagDone && first.hits.length > 0) {
-      diagDone = true;
-      console.log(`\n  ── _source del primer resultado (verificá los nombres de campo) ──`);
-      console.log(JSON.stringify(first.hits[0]._source, null, 2));
-      console.log(`  ────────────────────────────────────────────────────────────────\n`);
-    }
 
     for (let p = 1; p <= pages; p++) {
       if (p > 1) await new Promise((r) => setTimeout(r, DELAY_MS));
@@ -139,7 +132,7 @@ async function main() {
         const judgmentNumber = pick(s, "numero", "numeroSentencia", "nroSentencia", "nro", "numeroResolucion");
         const fechaRaw = pick(s, "fecha", "fechaSentencia", "fechaResolucion", "fechaProvidencia", "date");
         const decidedAt = parseDate(fechaRaw);
-        const matter = pick(s, "materia", "nombreMateria", "materiaNombre");
+        const matter = pick(s, "materias", "materia", "nombreMateria", "materiaNombre");
         const iue = pick(s, "iue", "expediente", "ficha", "nroExpediente");
 
         const redactor = pick(s, "redactor", "nombreRedactor");
@@ -147,7 +140,8 @@ async function main() {
         const firmantes = strOf(firmantesRaw);
         const judges = [redactor, firmantes].filter(Boolean).join("; ") || undefined;
 
-        const text = pick(s, "texto", "textoFicha", "textoCompleto", "textFicha", "contenido", "cuerpo");
+        const textRaw = pick(s, "textoSensible", "texto", "textoFicha", "textoCompleto", "textFicha", "contenido", "cuerpo");
+        const text = textRaw ? htmlToText(textRaw) : undefined;
 
         if (!court || !judgmentNumber || !decidedAt || !text) {
           errors++;
