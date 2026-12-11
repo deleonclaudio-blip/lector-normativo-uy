@@ -13,3 +13,8 @@ export/
 test-results/
 playwright-report/
 replica/diffs/
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
