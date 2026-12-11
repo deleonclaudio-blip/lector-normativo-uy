@@ -12,6 +12,9 @@ const DELAY_MS = 2000;
 const RETRY_WAIT_MS = 90_000;
 const MATERIAS = ["DERECHO PENAL", "DERECHO PROCESAL PENAL"];
 const BJN_COOKIE = process.env["BJN_COOKIE"] ?? "";
+// Delays sucesivos ante 429: 90s, 3min, 5min, 10min
+const RETRY_DELAYS_MS = [90_000, 180_000, 300_000, 600_000];
+const MATERIA_PAUSE_MS = 180_000; // 3 min entre materias
 
 interface Hit {
   _id: string;
@@ -82,21 +85,24 @@ async function searchPage(materia: string, page: number): Promise<{ hits: Hit[];
 }
 
 async function fetchWithRetry(materia: string, page: number): Promise<{ hits: Hit[]; total: number } | null> {
-  try {
-    return await searchPage(materia, page);
-  } catch (err) {
-    if (err instanceof Error && (err as unknown as Record<string,unknown>)["is429"]) {
-      console.warn(`  429 en página ${page}. Esperando ${RETRY_WAIT_MS / 1000}s y reintentando...`);
-      await new Promise((r) => setTimeout(r, RETRY_WAIT_MS));
-      try {
-        return await searchPage(materia, page);
-      } catch {
-        console.error(`  429 persistente. Deteniendo esta materia.`);
-        return null;
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      return await searchPage(materia, page);
+    } catch (err) {
+      if (err instanceof Error && (err as unknown as Record<string,unknown>)["is429"]) {
+        if (attempt === RETRY_DELAYS_MS.length) {
+          console.error(`  429 persistente tras ${attempt} reintentos. Deteniendo esta materia.`);
+          return null;
+        }
+        const wait = RETRY_DELAYS_MS[attempt]!;
+        console.warn(`  429 en página ${page} (intento ${attempt + 1}). Esperando ${wait / 1000}s...`);
+        await new Promise((r) => setTimeout(r, wait));
+      } else {
+        throw err;
       }
     }
-    throw err;
   }
+  return null;
 }
 
 async function main() {
@@ -108,7 +114,12 @@ async function main() {
   let errors = 0;
   const seen = new Set<string>();
 
-  for (const materia of MATERIAS) {
+  for (let mi = 0; mi < MATERIAS.length; mi++) {
+    if (mi > 0) {
+      console.log(`\n  Pausa de ${MATERIA_PAUSE_MS / 1000}s antes de la siguiente materia...`);
+      await new Promise((r) => setTimeout(r, MATERIA_PAUSE_MS));
+    }
+    const materia = MATERIAS[mi]!;
     console.log(`\n── ${materia}`);
 
     const first = await fetchWithRetry(materia, 1);
@@ -177,7 +188,7 @@ async function main() {
         }
       }
 
-      if (p % 10 === 0) console.log(`  Página ${p}/${pages} — guardadas: ${saved}, saltadas: ${skipped}`);
+        if (p % 10 === 0) console.log(`  Página ${p}/${pages} — guardadas: ${saved}, saltadas: ${skipped}`);
     }
   }
 
