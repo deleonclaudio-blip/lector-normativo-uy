@@ -20,7 +20,8 @@ export interface JudgmentFormValues {
   text: string;
 }
 
-const input = "w-full rounded border border-line bg-surface px-3 py-2";
+const input = "w-full rounded border border-line bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none";
+const label = "font-mono text-xs uppercase tracking-widest text-ink-muted";
 
 type Field = Exclude<keyof JudgmentFormValues, "documentId">;
 const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "cpp", "judges"];
@@ -164,11 +165,11 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   return (
     <div className="space-y-6">
       {!v.documentId && (
-        <form onSubmit={importUrl} className="space-y-2 rounded border border-line p-4" aria-labelledby="j-import-title">
-          <h2 id="j-import-title" className="font-medium">
-            Importar desde un enlace
+        <form onSubmit={importUrl} className="space-y-3 rounded border border-line bg-surface p-4" aria-labelledby="j-import-title">
+          <h2 id="j-import-title" className="font-mono text-xs font-bold uppercase tracking-widest text-cyan">
+            // importar desde enlace
           </h2>
-          <p id="j-import-help" className="text-xs text-ink-muted">
+          <p id="j-import-help" className="font-mono text-xs text-ink-muted">
             Sentencias de casación del Poder Judicial, un PDF del Poder Judicial o la Base de Jurisprudencia Nacional. Trae
             los datos y el texto y los deja en el formulario para que los revises; no guarda nada solo.
           </p>
@@ -186,123 +187,146 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
               placeholder="https://www.poderjudicial.gub.uy/sentencias-de-casacion/…"
               className={`${input} min-w-0 flex-1`}
             />
-            <button type="submit" disabled={importing} className="rounded border border-accent px-4 py-2 font-medium text-accent disabled:opacity-60">
-              {importing ? "Trayendo…" : "Traer datos"}
+            <button
+              type="submit"
+              disabled={importing}
+              className="rounded border border-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
+            >
+              {importing ? "trayendo…" : "traer datos"}
             </button>
           </div>
         </form>
       )}
       {!v.documentId && (
-        <form onSubmit={importPdf} className="space-y-2 rounded border border-line p-4" aria-labelledby="j-pdf-title">
-          <h2 id="j-pdf-title" className="font-medium">
-            Leer un PDF
+        <form onSubmit={importPdf} className="space-y-3 rounded border border-line bg-surface p-4" aria-labelledby="j-pdf-title">
+          <h2 id="j-pdf-title" className="font-mono text-xs font-bold uppercase tracking-widest text-cyan">
+            // leer PDF
           </h2>
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="j-pdf" className="text-sm">
+            <label htmlFor="j-pdf" className={label}>
               PDF de la sentencia
             </label>
-            <input id="j-pdf" name="pdf" type="file" accept="application/pdf,.pdf" className="min-w-0 flex-1 text-sm" />
-            <button type="submit" disabled={importing} className="rounded border border-accent px-4 py-2 font-medium text-accent disabled:opacity-60">
-              {importing ? "Leyendo…" : "Leer PDF"}
+            <input id="j-pdf" name="pdf" type="file" accept="application/pdf,.pdf" className="min-w-0 flex-1 font-mono text-sm text-ink-muted" />
+            <button
+              type="submit"
+              disabled={importing}
+              className="rounded border border-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
+            >
+              {importing ? "leyendo…" : "leer PDF"}
             </button>
           </div>
         </form>
       )}
       <div role="status" aria-live="polite">
         {report && (
-          <div className={`rounded border p-3 text-sm ${report.tone === "error" ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}>
+          <div className={`rounded border p-3 font-mono text-xs ${report.tone === "error" ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink"}`}>
             <p>{report.message}</p>
             {report.pdfUrl && (
               <p className="mt-1">
-                <a href={report.pdfUrl} target="_blank" rel="noreferrer" className="text-accent underline">
-                  Abrir el PDF de la sentencia ↗
+                <a href={report.pdfUrl} target="_blank" rel="noreferrer" className="text-cyan underline hover:text-accent">
+                  abrir PDF de la sentencia ↗
                 </a>
               </p>
             )}
           </div>
         )}
       </div>
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4">
-      {v.documentId && <input type="hidden" name="documentId" value={v.documentId} />}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1 sm:col-span-2">
-          <label htmlFor="j-court" className="text-sm font-medium">
-            Sede <span className="text-accent">*</span>
-          </label>
-          <input id="j-court" {...bind("court")} required placeholder="SCJ, TAP 1°, JLP 3° turno…" className={input} />
+      <form onSubmit={submitWithoutReset(action)} className="space-y-4">
+        {v.documentId && <input type="hidden" name="documentId" value={v.documentId} />}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor="j-court" className={label}>
+              sede <span className="text-accent">*</span>
+            </label>
+            <input id="j-court" {...bind("court")} required placeholder="SCJ, TAP 1°, JLP 3° turno…" className={input} />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="j-num" className={label}>
+              número <span className="text-accent">*</span>
+            </label>
+            <input id="j-num" {...bind("judgmentNumber")} required placeholder="123/2025" className={input} />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="j-date" className={label}>
+              fecha <span className="text-accent">*</span>
+            </label>
+            <input id="j-date" {...bind("decidedAt")} type="date" required className={input} />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="j-iue" className={label}>
+              IUE
+            </label>
+            <input id="j-iue" {...bind("iue")} placeholder="2-12345/2024" className={input} />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="j-matter" className={label}>
+              materia
+            </label>
+            <input id="j-matter" {...bind("matter")} placeholder="Penal" className={input} />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="j-cpp" className={label}>
+              código procesal de la causa
+            </label>
+            <select id="j-cpp" {...bind("cpp")} aria-describedby="j-cpp-help" className={input}>
+              <option value="">Sin indicar</option>
+              <option value="2017">CPP de 2017 (Ley 19.293)</option>
+              <option value="1980">CPP de 1980 (Decreto-Ley 15.032)</option>
+            </select>
+            <p id="j-cpp-help" className="font-mono text-xs text-ink-muted">
+              Rigen los dos: el de 2017 para las causas desde ese año, el de 1980 para las anteriores. Decide a cuál van las citas al «CPP» a secas; sin indicar, al de 2017.
+            </p>
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor="j-judges" className={label}>
+              integración / redactor
+            </label>
+            <input id="j-judges" {...bind("judges")} className={input} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor="j-url" className={label}>
+              enlace a la fuente
+            </label>
+            <input id="j-url" {...bind("sourceUrl")} type="url" placeholder="https://bjn.poderjudicial.gub.uy/…" className={input} />
+          </div>
         </div>
         <div className="space-y-1">
-          <label htmlFor="j-num" className="text-sm font-medium">
-            Número <span className="text-accent">*</span>
+          <label htmlFor="j-text" className={label}>
+            texto <span className="text-accent">*</span>
           </label>
-          <input id="j-num" {...bind("judgmentNumber")} required placeholder="123/2025" className={input} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="j-date" className="text-sm font-medium">
-            Fecha <span className="text-accent">*</span>
-          </label>
-          <input id="j-date" {...bind("decidedAt")} type="date" required className={input} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="j-iue" className="text-sm font-medium">
-            IUE
-          </label>
-          <input id="j-iue" {...bind("iue")} placeholder="2-12345/2024" className={input} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="j-matter" className="text-sm font-medium">
-            Materia
-          </label>
-          <input id="j-matter" {...bind("matter")} placeholder="Penal" className={input} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="j-cpp" className="text-sm font-medium">
-            Código procesal de la causa
-          </label>
-          <select id="j-cpp" {...bind("cpp")} aria-describedby="j-cpp-help" className={input}>
-            <option value="">Sin indicar</option>
-            <option value="2017">CPP de 2017 (Ley 19.293)</option>
-            <option value="1980">CPP de 1980 (Decreto-Ley 15.032)</option>
-          </select>
-          <p id="j-cpp-help" className="text-xs text-ink-muted">
-            Rigen los dos: el de 2017 para las causas desde ese año, el de 1980 para las anteriores. Decide a cuál van las citas al «CPP» a secas; sin indicar, al de 2017.
+          <p id="j-text-help" className="font-mono text-xs text-ink-muted">
+            Pegalo tal cual: cada salto de línea se toma como un párrafo. Si viene de un PDF, «Completar desde el texto» une
+            los renglones cortados y busca sede, número, fecha, IUE y redactor.
           </p>
+          <textarea
+            id="j-text"
+            {...bind("text")}
+            required
+            rows={14}
+            aria-describedby="j-text-help"
+            className={`${input} font-serif leading-relaxed`}
+          />
+          <button
+            type="button"
+            onClick={analyzeText}
+            className="mt-1 rounded border border-line px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            completar desde el texto
+          </button>
         </div>
-        <div className="space-y-1 sm:col-span-2">
-          <label htmlFor="j-judges" className="text-sm font-medium">
-            Integración / redactor
-          </label>
-          <input id="j-judges" {...bind("judges")} className={input} />
-        </div>
-        <div className="space-y-1 sm:col-span-2">
-          <label htmlFor="j-url" className="text-sm font-medium">
-            Enlace a la fuente
-          </label>
-          <input id="j-url" {...bind("sourceUrl")} type="url" placeholder="https://bjn.poderjudicial.gub.uy/…" className={input} />
-        </div>
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="j-text" className="text-sm font-medium">
-          Texto <span className="text-accent">*</span>
-        </label>
-        <p id="j-text-help" className="text-xs text-ink-muted">
-          Pegalo tal cual: cada salto de línea se toma como un párrafo. Si viene de un PDF, «Completar desde el texto» une
-          los renglones cortados y busca sede, número, fecha, IUE y redactor.
-        </p>
-        <textarea id="j-text" {...bind("text")} required rows={14} aria-describedby="j-text-help" className={`${input} font-serif leading-relaxed`} />
-        <button type="button" onClick={analyzeText} className="rounded border border-line px-3 py-1.5 text-sm">
-          Completar desde el texto
+        {state.error && (
+          <p role="alert" className="rounded border border-accent bg-accent-soft p-3 font-mono text-xs text-accent">
+            {state.error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded border border-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
+        >
+          {pending ? "guardando…" : v.documentId ? "guardar cambios" : "guardar sentencia"}
         </button>
-      </div>
-      {state.error && (
-        <p role="alert" className="rounded border border-accent bg-accent-soft p-3 text-sm">
-          {state.error}
-        </p>
-      )}
-      <button type="submit" disabled={pending} className="rounded bg-accent px-4 py-2 font-medium text-surface disabled:opacity-60">
-        {pending ? "Guardando…" : v.documentId ? "Guardar cambios" : "Guardar sentencia"}
-      </button>
-    </form>
+      </form>
     </div>
   );
 }

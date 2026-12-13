@@ -35,24 +35,34 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
   const total = impoRefs.length + manual.length + cites.length;
   return (
     <details className="mt-2 text-sm" open={defaultOpen}>
-      <summary className="cursor-pointer text-ink-muted">Vínculos ({total})</summary>
-      <div className="mt-2 space-y-3 border-l-2 border-line pl-3">
+      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+        // vínculos ({total})
+      </summary>
+      <div className="mt-2 space-y-4 border-l-2 border-line pl-3">
         {manual.length > 0 && (
-          <ul className="space-y-1" aria-label="Vínculos propios">
+          <ul className="space-y-1.5" aria-label="Vínculos propios">
             {manual.map((l) => (
               <li key={`${l.id}-${l.direction}`} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-ink-muted">{(l.direction === "out" ? RELATION_OUT : RELATION_IN)[l.relation] ?? l.relation}</span>
-                <Link href={hrefFor(l.other)} className="text-accent underline">
+                <span className="font-mono text-xs text-ink-muted">
+                  {(l.direction === "out" ? RELATION_OUT : RELATION_IN)[l.relation] ?? l.relation}
+                </span>
+                <Link href={hrefFor(l.other)} className="text-accent transition-colors hover:text-cyan hover:underline">
                   {endLabel(l.other)}
                 </Link>
-                {l.origin === "detectado" && <span className="text-xs text-ink-muted">(cita detectada)</span>}
+                {l.origin === "detectado" && (
+                  <span className="font-mono text-xs text-ink-muted">(detectado)</span>
+                )}
                 {l.comment && <span className="italic text-ink-muted">— {l.comment}</span>}
                 <form action={deleteLinkAction} className="ml-auto">
                   <input type="hidden" name="id" value={l.id} />
                   <input type="hidden" name="documentId" value={documentId} />
                   <input type="hidden" name="otherDocumentId" value={l.other.documentId} />
-                  <button type="submit" className="text-xs text-ink-muted hover:text-accent hover:underline" aria-label={`Quitar vínculo con ${endLabel(l.other)}`}>
-                    Quitar
+                  <button
+                    type="submit"
+                    className="font-mono text-xs text-ink-muted transition-colors hover:text-accent"
+                    aria-label={`Quitar vínculo con ${endLabel(l.other)}`}
+                  >
+                    quitar
                   </button>
                 </form>
               </li>
@@ -61,11 +71,11 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
         )}
         {impoRefs.length > 0 && (
           <div>
-            <p className="text-xs uppercase tracking-wide text-ink-muted">Citado en notas de IMPO por</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-cyan">// citado en notas IMPO por</p>
             <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
               {impoRefs.map((r) => (
                 <li key={`${r.documentId}-${r.sectionKey}`}>
-                  <Link href={hrefFor(r)} className="text-accent underline">
+                  <Link href={hrefFor(r)} className="text-accent transition-colors hover:text-cyan hover:underline">
                     {endLabel(r)}
                   </Link>
                 </li>
@@ -75,20 +85,24 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
         )}
         {cites.length > 0 && (
           <div>
-            <p className="text-xs uppercase tracking-wide text-ink-muted">Citado en el texto de</p>
+            <p className="font-mono text-xs uppercase tracking-widest text-cyan">// citado en el texto de</p>
             <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
               {cites.slice(0, SHOWN).map((r) => (
                 <li key={`${r.documentId}-${r.sectionKey}`}>
-                  <Link href={hrefFor(r)} className="text-accent underline">
+                  <Link href={hrefFor(r)} className="text-accent transition-colors hover:text-cyan hover:underline">
                     {r.documentId === documentId && r.sectionNumber ? `art. ${r.sectionNumber}` : endLabel(r)}
                   </Link>
                 </li>
               ))}
-              {cites.length > SHOWN && <li className="text-ink-muted">y {cites.length - SHOWN} más</li>}
+              {cites.length > SHOWN && (
+                <li className="font-mono text-xs text-ink-muted">y {cites.length - SHOWN} más</li>
+              )}
             </ul>
           </div>
         )}
-        {total === 0 && <p className="text-ink-muted">Sin vínculos todavía.</p>}
+        {total === 0 && (
+          <p className="font-mono text-xs text-ink-muted">// sin vínculos todavía</p>
+        )}
         <LinkForm documentId={documentId} sectionId={sectionId} listId={listId} />
       </div>
     </details>
