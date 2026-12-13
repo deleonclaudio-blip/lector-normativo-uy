@@ -23,7 +23,6 @@ import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
 
-const CPP_NAME = { "2017": "CPP de 2017 (Ley 19.293)", "1980": "CPP de 1980 (Decreto-Ley 15.032)" } as const;
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { formatCivilDate, formatInstant } from "@/lib/format";
@@ -38,6 +37,8 @@ import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type LinkEnd, t
 
 export const dynamic = "force-dynamic";
 
+const CPP_NAME = { "2017": "CPP de 2017 (Ley 19.293)", "1980": "CPP de 1980 (Decreto-Ley 15.032)" } as const;
+
 export async function generateMetadata({ params }: PageProps<"/doc/[id]">): Promise<Metadata> {
   const { id } = await params;
   const data = getDocument(getDb(), id);
@@ -48,13 +49,13 @@ function headingClass(level: string) {
   switch (level) {
     case "parte":
     case "libro":
-      return "mt-12 font-serif text-2xl font-semibold";
+      return "mt-12 font-mono text-lg font-bold uppercase tracking-widest text-ink";
     case "titulo":
-      return "mt-10 font-serif text-xl font-semibold";
+      return "mt-10 font-mono text-base font-bold uppercase tracking-widest text-ink";
     case "capitulo":
-      return "mt-8 font-serif text-lg font-semibold";
+      return "mt-8 font-mono text-sm font-semibold uppercase tracking-widest text-ink-muted";
     default:
-      return "mt-6 font-serif text-base font-semibold uppercase tracking-wide text-ink-muted";
+      return "mt-6 font-mono text-xs font-semibold uppercase tracking-widest text-ink-muted";
   }
 }
 
@@ -126,62 +127,80 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="mx-auto max-w-reading">
-      <header className="space-y-3 pb-4">
-        {doc.shortTitle && <p className="text-sm font-medium uppercase tracking-wide text-accent">{doc.shortTitle}</p>}
-        <h1 className="font-serif text-3xl font-semibold leading-tight">
+      <header className="space-y-4 pb-6 border-b border-line">
+        {/* Breadcrumb tipo HUD */}
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-accent)" }}>//</span>
+          {doc.shortTitle && (
+            <span className="font-mono text-xs font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
+              {doc.shortTitle}
+            </span>
+          )}
+          <span className="font-mono text-xs text-ink-muted uppercase tracking-wider">
+            {judgment ? "sentencia" : "norma"}
+          </span>
+        </div>
+
+        <h1 className="font-serif text-2xl font-semibold leading-tight text-ink">
           {doc.title}
           <FavoriteButton documentId={doc.id} sectionId={null} active={favs.has("")} what={judgment ? "la sentencia" : "la norma"} />
         </h1>
+
         <div className="flex flex-wrap items-center gap-3">
           <CiteButton options={citeOptions(doc, null, judgment)} />
           {judgment && (
             <>
-              <Link href={`/sentencias/nueva?id=${doc.id}`} className="text-sm text-accent underline">
+              <Link href={`/sentencias/nueva?id=${doc.id}`} className="font-mono text-xs text-accent underline hover:no-underline">
                 Editar datos
               </Link>
               <JudgmentDelete documentId={doc.id} />
             </>
           )}
         </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded border border-line bg-surface px-4 py-3">
           {judgment && (
             <>
-              <dt className="text-ink-muted">Sede</dt>
-              <dd>{judgment.court}</dd>
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Sede</dt>
+              <dd className="font-mono text-xs text-ink">{judgment.court}</dd>
               {judgment.decidedAt && (
                 <>
-                  <dt className="text-ink-muted">Fecha</dt>
-                  <dd>{formatCivilDate(judgment.decidedAt)}</dd>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Fecha</dt>
+                  <dd className="font-mono text-xs text-ink">{formatCivilDate(judgment.decidedAt)}</dd>
                 </>
               )}
               {judgment.iue && (
                 <>
-                  <dt className="text-ink-muted">IUE</dt>
-                  <dd>{judgment.iue}</dd>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">IUE</dt>
+                  <dd className="font-mono text-xs text-ink">{judgment.iue}</dd>
                 </>
               )}
               {judgment.matter && (
                 <>
-                  <dt className="text-ink-muted">Materia</dt>
-                  <dd>{judgment.matter}</dd>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Materia</dt>
+                  <dd className="font-mono text-xs text-ink">{judgment.matter}</dd>
                 </>
               )}
               {judgment.judges && (
                 <>
-                  <dt className="text-ink-muted">Integración</dt>
-                  <dd>{judgment.judges}</dd>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Integración</dt>
+                  <dd className="font-mono text-xs text-ink">{judgment.judges}</dd>
                 </>
               )}
               {(judgment.cpp || citesBareCpp) && (
                 <>
-                  <dt className="text-ink-muted">Código procesal</dt>
-                  <dd>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">CPP</dt>
+                  <dd className="font-mono text-xs text-ink">
                     {judgment.cpp ? (
                       CPP_NAME[judgment.cpp]
                     ) : (
                       <span>
-                        Sin indicar: «CPP» a secas se toma como el de 2017.{" "}
-                        {cppGuess?.cpp === "1980" && <strong className="font-medium text-accent">Las pistas apuntan al CPP de 1980 ({cppGuess.why}). </strong>}
+                        Sin indicar — «CPP» se toma como el de 2017.{" "}
+                        {cppGuess?.cpp === "1980" && (
+                          <strong className="font-bold" style={{ color: "var(--color-accent)" }}>
+                            Pistas apuntan al CPP de 1980 ({cppGuess.why}).{" "}
+                          </strong>
+                        )}
                         <Link href={`/sentencias/nueva?id=${doc.id}`} className="text-accent underline">
                           Indicarlo
                         </Link>
@@ -194,30 +213,32 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           )}
           {doc.number && !judgment && (
             <>
-              <dt className="text-ink-muted">Número</dt>
-              <dd>
-                {doc.number}
-                {doc.year ? ` (${doc.year})` : ""}
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Número</dt>
+              <dd className="font-mono text-xs text-ink">
+                {doc.number}{doc.year ? ` (${doc.year})` : ""}
               </dd>
             </>
           )}
           {doc.promulgatedAt && !judgment && (
             <>
-              <dt className="text-ink-muted">Promulgación</dt>
-              <dd>{formatCivilDate(doc.promulgatedAt)}</dd>
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Promulgación</dt>
+              <dd className="font-mono text-xs text-ink">{formatCivilDate(doc.promulgatedAt)}</dd>
             </>
           )}
           {doc.publishedAt && (
             <>
-              <dt className="text-ink-muted">Publicación</dt>
-              <dd>{formatCivilDate(doc.publishedAt)}</dd>
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Publicación</dt>
+              <dd className="font-mono text-xs text-ink">{formatCivilDate(doc.publishedAt)}</dd>
             </>
           )}
           {!judgment && (
             <>
-              <dt className="text-ink-muted">Artículos</dt>
-              <dd>
-                {articleCount} · <Link href={`/doc/${doc.id}/indice`} className="text-accent underline">ver índice</Link>
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Artículos</dt>
+              <dd className="font-mono text-xs text-ink">
+                {articleCount} ·{" "}
+                <Link href={`/doc/${doc.id}/indice`} className="text-accent underline hover:no-underline">
+                  ver índice
+                </Link>
               </dd>
             </>
           )}
@@ -258,7 +279,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       <Suspense>
         <ReadingTracker key={doc.id} documentId={doc.id} docLabel={docLabel(doc)} />
       </Suspense>
-      <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur">
+      <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur-sm"
+           style={{ borderColor: "rgba(0,255,65,0.1)" }}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <DocFind query={query} total={hits} />
@@ -314,50 +336,48 @@ function paragraphs(text: string) {
 function SourceBox({ doc }: { doc: Doc }) {
   if (doc.kind === "sentencia") {
     return (
-      <aside aria-label="Fuente" className="rounded border border-line bg-surface p-3 text-sm">
-        <p>
-          Texto cargado a mano el {formatInstant(doc.fetchedAt) ?? "—"}
-          {doc.sourceUrl ? (
+      <aside aria-label="Fuente" className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs space-y-1">
+        <p className="text-ink-muted">
+          <span style={{ color: "var(--color-accent)", opacity: 0.6 }}>// </span>
+          Cargado el {formatInstant(doc.fetchedAt) ?? "—"}
+          {doc.sourceUrl && (
             <>
               {" · "}
-              <a href={doc.sourceUrl} className="text-accent underline" target="_blank" rel="noreferrer">
-                {doc.source === "bjn" ? "ver en la BJN" : "ver fuente"}
+              <a href={doc.sourceUrl} className="text-accent underline hover:no-underline" target="_blank" rel="noreferrer">
+                {doc.source === "bjn" ? "ver en BJN" : "ver fuente"}
               </a>
             </>
-          ) : null}
-          .
+          )}
         </p>
       </aside>
     );
   }
   return (
-    <aside aria-label="Fuente y vigencia" className="rounded border border-line bg-surface p-3 text-sm">
-      <p>
-        <strong>Texto al {formatInstant(doc.fetchedAt) ?? "—"}</strong>
-        {doc.sourceLegend ? ` · IMPO lo informa como “${doc.sourceLegend}”` : ""}.
+    <aside aria-label="Fuente y vigencia" className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs space-y-1">
+      <p className="text-ink-muted">
+        <span style={{ color: "var(--color-accent)", opacity: 0.6 }}>// </span>
+        Texto al {formatInstant(doc.fetchedAt) ?? "—"}
+        {doc.sourceLegend ? ` · IMPO: «${doc.sourceLegend}»` : ""}
       </p>
       {doc.source === "impo" && staleDays(doc.fetchedAt) !== null && (
-        <p className="mt-1 font-medium text-accent">
-          Hace {staleDays(doc.fetchedAt)} días que no se verifica contra IMPO: puede haber cambiado. Corré{" "}
-          <code>npm run check-updates</code>.
+        <p className="font-semibold" style={{ color: "var(--color-accent)" }}>
+          Sin verificar hace {staleDays(doc.fetchedAt)} días — puede haber cambiado.
         </p>
       )}
-      <p className="mt-1 text-ink-muted">
-        Versión no oficial. Antes de citarlo, verificá la vigencia en la fuente
+      <p className="text-ink-muted">
+        Versión no oficial.
         {doc.sourceUrl && (
           <>
-            {": "}
-            <a href={doc.sourceUrl} className="text-accent underline" target="_blank" rel="noreferrer">
-              ver en IMPO
+            {" "}
+            <a href={doc.sourceUrl} className="text-accent underline hover:no-underline" target="_blank" rel="noreferrer">
+              Ver en IMPO
             </a>
           </>
         )}
-        .
       </p>
       {doc.source === "impo" && (
-        <p className="mt-1 text-xs text-ink-muted">
-          Fuente: IMPO – Centro de Información Oficial. Datos reutilizados bajo la Licencia de Datos Abiertos – Uruguay
-          (Decreto 54/017).
+        <p className="text-ink-muted opacity-60">
+          Fuente: IMPO – Centro de Información Oficial (Decreto 54/017).
         </p>
       )}
     </aside>
@@ -398,62 +418,85 @@ function Article({
   const badge = vig?.status === "derogado" ? (/^derogad/i.test(vig.lines[0].text) ? "derogado" : "sin texto vigente") : vig?.status === "parcial" ? "vigencia parcial" : null;
   const ownLine = !section.text && vig?.status === "vigente" && section.sourceNotes ? noteLines(section.sourceNotes, section.sourceNoteLinks)[0] : null;
   return (
-    <article id={anchor} data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""} className="-mx-2 mt-6 rounded px-2 py-1">
-      <h3 className="flex items-start gap-1 font-serif text-base font-semibold">
-        <span className="flex-1">
-          <a href={`#${anchor}`} className="hover:underline">
+    <article
+      id={anchor}
+      data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""}
+      className="-mx-2 mt-6 rounded border border-transparent px-3 py-2 transition-colors target:border-line target:bg-surface"
+    >
+      <h3 className="flex items-start gap-1">
+        <span className="flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <a
+            href={`#${anchor}`}
+            className="font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+            style={{ color: "var(--color-accent)" }}
+          >
             {label}
           </a>
           {section.heading && (
-            <span className="font-normal italic">
-              {" · "}
+            <span className="font-serif text-sm font-normal italic text-ink-muted">
               <Highlighted text={section.heading} terms={terms} />
             </span>
           )}
-          {badge && <span className="ml-2 inline-block rounded bg-accent-soft px-1.5 align-middle font-sans text-xs font-medium text-accent">{badge}</span>}
+          {badge && (
+            <span
+              className="inline-block rounded px-1.5 font-mono text-xs font-bold"
+              style={{ color: "var(--color-accent)", background: "var(--color-accent-soft)", border: "1px solid rgba(0,255,65,0.2)" }}
+            >
+              {badge}
+            </span>
+          )}
         </span>
         {isArticle && <CiteButton options={citeOptions(doc, section, judgment)} />}
         {isArticle && <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />}
       </h3>
+
       {missing && (
-        <p className="mt-1 text-sm text-accent">Este artículo ya no figura en IMPO desde la última actualización.</p>
+        <p className="mt-1 font-mono text-xs" style={{ color: "var(--color-accent)" }}>
+          // Este artículo ya no figura en IMPO desde la última actualización.
+        </p>
       )}
       {vig && vig.status !== "vigente" && (
-        <div role="note" className="mt-2 rounded border border-accent/30 bg-accent-soft px-3 py-2 text-sm">
-          <p className="font-medium text-accent">{vig.status === "derogado" ? "Este artículo no tiene texto vigente." : "Parte de este artículo ya no rige:"}</p>
+        <div role="note" className="mt-2 rounded border px-3 py-2 font-mono text-xs" style={{ borderColor: "rgba(0,255,65,0.2)", background: "var(--color-accent-soft)" }}>
+          <p className="font-bold mb-1" style={{ color: "var(--color-accent)" }}>
+            {vig.status === "derogado" ? "// Sin texto vigente" : "// Vigencia parcial"}
+          </p>
           {vig.lines.map((line, i) => (
-            <p key={i}>
-              <NoteLineView line={line} loaded={loaded} />
-            </p>
+            <p key={i} className="text-ink-muted"><NoteLineView line={line} loaded={loaded} /></p>
           ))}
         </div>
       )}
+
       {section.text ? (
-        <div className="mt-2 space-y-3 font-serif text-reading leading-relaxed">
+        <div className="mt-3 space-y-3 font-serif text-reading leading-relaxed text-ink">
           {paragraphs(section.text).map(({ text: p, offset }, i) => (
             <p key={i}>
-              {citationSpans?.length ? <CitedText text={p} offset={offset} spans={citationSpans} terms={terms} /> : <Highlighted text={p} terms={terms} />}
+              {citationSpans?.length
+                ? <CitedText text={p} offset={offset} spans={citationSpans} terms={terms} />
+                : <Highlighted text={p} terms={terms} />}
             </p>
           ))}
         </div>
       ) : vig?.status === "derogado" ? null : ownLine ? (
-        <p className="mt-2 text-sm text-ink-muted">
-          <span className="italic">Sin texto propio. </span>
-          <NoteLineView line={ownLine} loaded={loaded} />
+        <p className="mt-2 font-mono text-xs text-ink-muted">
+          Sin texto propio. <NoteLineView line={ownLine} loaded={loaded} />
         </p>
       ) : (
-        <p className="mt-2 text-sm italic text-ink-muted">Sin texto en la fuente.</p>
+        <p className="mt-2 font-mono text-xs italic text-ink-muted">Sin texto en la fuente.</p>
       )}
+
       {section.sourceNotes && (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer text-ink-muted">Notas de IMPO</summary>
-          <SourceNotes text={section.sourceNotes} links={section.sourceNoteLinks} loaded={loaded} />
+        <details className="mt-2">
+          <summary className="cursor-pointer font-mono text-xs text-ink-muted hover:text-accent transition-colors">
+            // notas IMPO
+          </summary>
+          <div className="mt-1 pl-3 border-l border-line">
+            <SourceNotes text={section.sourceNotes} links={section.sourceNoteLinks} loaded={loaded} />
+          </div>
         </details>
       )}
+
       <div className="mt-2 space-y-2">
-        {notes.map((n) => (
-          <NoteItem key={n.id} note={n} />
-        ))}
+        {notes.map((n) => <NoteItem key={n.id} note={n} />)}
         <NoteEditor documentId={documentId} sectionId={section.id} />
       </div>
       {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
