@@ -8,7 +8,6 @@ import { KIND_LABEL } from "@/lib/labels";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explorar" };
 
-// Orden de los grupos: de la norma de mayor rango a la sentencia.
 const KIND_ORDER = ["constitucion", "codigo", "texto_ordenado", "ley", "decreto_ley", "decreto", "resolucion", "acordada_scj", "sentencia", "otro"];
 const PLURAL: Record<string, string> = {
   constitucion: "Constitución",
@@ -40,49 +39,99 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
     list.sort((a, b) => (b.promulgatedAt ?? "").localeCompare(a.promulgatedAt ?? "") || a.title.localeCompare(b.title, "es"));
   }
 
-  const tab = (href: string, label: string, active: boolean) => (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-full border px-3 py-1 text-sm ${active ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-muted hover:border-accent"}`}
-    >
-      {label}
-    </Link>
-  );
+  const totalDocs = docs.length;
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
-      <h1 className="font-serif text-2xl font-semibold">Explorar</h1>
+      {/* Header HUD */}
+      <div className="border-b border-line pb-4">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-accent)" }}>//</span>
+          <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
+            Explorar
+          </h1>
+          {totalDocs > 0 && (
+            <span className="font-mono text-xs text-ink-muted">[{totalDocs} normas]</span>
+          )}
+        </div>
+      </div>
+
+      {/* Tabs */}
       <nav aria-label="Agrupar" className="flex gap-2">
-        {tab("/explorar", "Por tipo", !byYear)}
-        {tab("/explorar?orden=anio", "Por año", byYear)}
+        <Link
+          href="/explorar"
+          aria-current={!byYear ? "page" : undefined}
+          className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
+            !byYear
+              ? "border-accent bg-accent-soft text-accent"
+              : "border-line text-ink-muted hover:border-accent hover:text-accent"
+          }`}
+        >
+          Por tipo
+        </Link>
+        <Link
+          href="/explorar?orden=anio"
+          aria-current={byYear ? "page" : undefined}
+          className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
+            byYear
+              ? "border-accent bg-accent-soft text-accent"
+              : "border-line text-ink-muted hover:border-accent hover:text-accent"
+          }`}
+        >
+          Por año
+        </Link>
       </nav>
+
       {docs.length === 0 ? (
-        <p className="rounded border border-dashed border-line bg-surface p-5 text-ink-muted">Todavía no hay nada cargado.</p>
+        <p className="rounded border border-dashed border-line bg-surface p-5 font-mono text-xs text-ink-muted">
+          // Todavía no hay nada cargado.
+        </p>
       ) : (
-        keys.map((k) => (
-          <section key={k} aria-labelledby={`g-${k}`} className="space-y-2">
-            <h2 id={`g-${k}`} className="font-serif text-lg font-semibold">
-              {byYear ? k : (PLURAL[k] ?? k)} <span className="text-sm font-normal text-ink-muted">({groups.get(k)!.length})</span>
-            </h2>
-            <ul className="divide-y divide-line rounded border border-line bg-surface">
-              {groups.get(k)!.map((d) => (
-                <li key={d.id}>
-                  <Link href={`/doc/${d.id}`} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 hover:bg-accent-soft">
-                    <span>
-                      {d.shortTitle && d.kind !== "sentencia" ? <span className="mr-1 font-medium text-accent">{d.shortTitle}</span> : null}{" "}
-                      {d.title}
-                    </span>
-                    <span className="text-sm text-ink-muted">
-                      {byYear ? `${KIND_LABEL[d.kind] ?? d.kind} · ` : ""}
-                      {d.promulgatedAt ? formatCivilDate(d.promulgatedAt) : ""}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        keys.map((k) => {
+          const group = groups.get(k)!;
+          return (
+            <section key={k} aria-labelledby={`g-${k}`} className="space-y-2">
+              {/* Section header */}
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-cyan)" }}>//</span>
+                <h2
+                  id={`g-${k}`}
+                  className="font-mono text-xs font-bold uppercase tracking-widest"
+                  style={{ color: "var(--color-cyan)" }}
+                >
+                  {byYear ? k : (PLURAL[k] ?? k)}
+                </h2>
+                <span className="font-mono text-xs text-ink-muted">[{group.length}]</span>
+                <div className="flex-1 h-px bg-line" />
+              </div>
+
+              {/* Items */}
+              <ul className="space-y-1">
+                {group.map((d) => (
+                  <li key={d.id}>
+                    <Link
+                      href={`/doc/${d.id}`}
+                      className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded border border-transparent px-3 py-2 transition-all hover:border-line hover:bg-surface"
+                    >
+                      <span className="font-mono text-sm text-ink">
+                        {d.shortTitle && d.kind !== "sentencia" ? (
+                          <span className="mr-2 font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
+                            {d.shortTitle}
+                          </span>
+                        ) : null}
+                        <span className="font-serif text-sm">{d.title}</span>
+                      </span>
+                      <span className="font-mono text-xs text-ink-muted">
+                        {byYear ? `${KIND_LABEL[d.kind] ?? d.kind} · ` : ""}
+                        {d.promulgatedAt ? formatCivilDate(d.promulgatedAt) : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })
       )}
     </div>
   );

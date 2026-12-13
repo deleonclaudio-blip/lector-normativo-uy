@@ -10,30 +10,55 @@ export const metadata: Metadata = { title: "Sentencias" };
 export default function JudgmentsPage() {
   const list = listJudgments(getDb());
   return (
-    <div className="mx-auto max-w-reading space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl font-semibold">Sentencias</h1>
-        <Link href="/sentencias/nueva" className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-surface">
+    <div className="mx-auto max-w-reading space-y-6">
+      {/* Header HUD */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-accent)" }}>//</span>
+          <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
+            Sentencias
+          </h1>
+          {list.length > 0 && (
+            <span className="font-mono text-xs text-ink-muted">[{list.length}]</span>
+          )}
+        </div>
+        <Link
+          href="/sentencias/nueva"
+          className="rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-all hover:shadow-[0_0_10px_rgba(0,255,65,0.3)]"
+          style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)", background: "var(--color-accent-soft)" }}
+        >
           + Cargar sentencia
         </Link>
       </div>
+
       {list.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-surface p-5 text-ink-muted">
-          <p className="font-medium text-ink">Todavía no cargaste sentencias.</p>
-          <p className="mt-1 text-sm">
-            Pegá el texto de un fallo que uses en clase o en un escrito. Después podés buscarlo, anotarlo y vincularlo con
-            los artículos que aplica.
+        <div className="rounded border border-dashed border-line bg-surface p-6">
+          <p className="font-mono text-xs mb-1" style={{ color: "var(--color-accent)", opacity: 0.7 }}>
+            // estado: vacío
+          </p>
+          <p className="font-mono text-sm font-semibold text-ink">Todavía no cargaste sentencias.</p>
+          <p className="mt-2 font-mono text-xs text-ink-muted leading-relaxed">
+            Pegá el texto de un fallo que uses en clase o en un escrito.{" "}
+            Después podés buscarlo, anotarlo y vincularlo con los artículos que aplica.
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-line rounded border border-line bg-surface">
+        <ul className="space-y-2">
           {list.map((j) => (
             <li key={j.documentId}>
-              <Link href={`/doc/${j.documentId}`} className="block px-4 py-3 hover:bg-accent-soft">
-                <span className="font-medium">
-                  {j.court} · Sentencia N° {j.judgmentNumber}
+              <Link
+                href={`/doc/${j.documentId}`}
+                className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded border border-line bg-surface px-4 py-3 transition-all hover:border-accent hover:bg-accent-soft"
+              >
+                <span className="font-mono text-sm font-semibold text-ink group-hover:text-accent transition-colors">
+                  {j.court}
+                  {j.judgmentNumber ? (
+                    <span className="ml-2 font-normal text-ink-muted">
+                      Sent. {j.judgmentNumber}
+                    </span>
+                  ) : null}
                 </span>
-                <span className="block text-sm text-ink-muted">
+                <span className="font-mono text-xs text-ink-muted">
                   {j.decidedAt ? formatCivilDate(j.decidedAt) : "sin fecha"}
                   {j.iue ? ` · IUE ${j.iue}` : ""}
                   {j.matter ? ` · ${j.matter}` : ""}
