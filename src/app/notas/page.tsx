@@ -16,52 +16,90 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
   const counts = noteCounts(db);
   const total = counts.nota + counts.docencia + counts.revisar;
 
-  const tab = (href: string, label: string, n: number, active: boolean) => (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-full border px-3 py-1 text-sm ${active ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-muted hover:border-accent"}`}
-    >
-      {label} <span className="tabular-nums">({n})</span>
-    </Link>
-  );
-
   return (
-    <div className="mx-auto max-w-reading space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-serif text-2xl font-semibold">Mis notas</h1>
+    <div className="mx-auto max-w-reading space-y-6">
+      {/* Header HUD */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-accent)" }}>//</span>
+          <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
+            Mis notas
+          </h1>
+          {total > 0 && (
+            <span className="font-mono text-xs text-ink-muted">[{total}]</span>
+          )}
+        </div>
         {total > 0 && (
-          <p className="text-sm">
-            Exportar a Markdown:{" "}
-            <a href="/notas/exportar" className="text-accent underline">
+          <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+            <span style={{ color: "var(--color-cyan)", opacity: 0.7 }}>//</span>
+            <span>exportar:</span>
+            <a href="/notas/exportar" className="underline transition-colors hover:text-accent">
               solo notas
             </a>
-            {" · "}
-            <a href="/notas/exportar?texto=1" className="text-accent underline">
-              con el texto de cada artículo
+            <span>·</span>
+            <a href="/notas/exportar?texto=1" className="underline transition-colors hover:text-accent">
+              con texto
             </a>
-          </p>
+          </div>
         )}
       </div>
+
+      {/* Tabs */}
       <nav aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
-        {tab("/notas", "Todas", total, !kind)}
-        {NOTE_KINDS.map((k) => tab(`/notas?tipo=${k}`, NOTE_KIND_LABEL[k], counts[k], kind === k))}
+        <Link
+          href="/notas"
+          aria-current={!kind ? "page" : undefined}
+          className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
+            !kind
+              ? "border-accent bg-accent-soft text-accent"
+              : "border-line text-ink-muted hover:border-accent hover:text-accent"
+          }`}
+        >
+          Todas <span className="tabular-nums">({total})</span>
+        </Link>
+        {NOTE_KINDS.map((k) => (
+          <Link
+            key={k}
+            href={`/notas?tipo=${k}`}
+            aria-current={kind === k ? "page" : undefined}
+            className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
+              kind === k
+                ? "border-accent bg-accent-soft text-accent"
+                : "border-line text-ink-muted hover:border-accent hover:text-accent"
+            }`}
+          >
+            {NOTE_KIND_LABEL[k]} <span className="tabular-nums">({counts[k]})</span>
+          </Link>
+        ))}
       </nav>
+
       {list.length === 0 ? (
-        <div className="rounded border border-dashed border-line bg-surface p-5 text-ink-muted">
-          <p className="font-medium text-ink">{kind ? `No hay notas de tipo “${NOTE_KIND_LABEL[kind]}”.` : "Todavía no escribiste notas."}</p>
-          <p className="mt-1 text-sm">Abrí un artículo y usá “+ Agregar nota”. Las de tipo “Revisar” sirven como lista de pendientes.</p>
+        <div className="rounded border border-dashed border-line bg-surface p-6">
+          <p className="font-mono text-xs mb-1" style={{ color: "var(--color-accent)", opacity: 0.7 }}>
+            // estado: vacío
+          </p>
+          <p className="font-mono text-sm font-semibold text-ink">
+            {kind ? `No hay notas de tipo "${NOTE_KIND_LABEL[kind]}"` : "Todavía no escribiste notas."}
+          </p>
+          <p className="mt-2 font-mono text-xs text-ink-muted leading-relaxed">
+            Abrí un artículo y usá &quot;+ Agregar nota&quot;. Las de tipo &quot;Revisar&quot; sirven como lista de pendientes.
+          </p>
         </div>
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {list.map((n) => (
-            <li key={n.id} className="space-y-1">
+            <li key={n.id} className="rounded border border-line bg-surface p-4 space-y-2 transition-colors hover:border-line">
               <Link
                 href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
-                className="text-sm text-ink-muted hover:text-accent hover:underline"
+                className="group block font-mono text-xs text-ink-muted hover:text-ink transition-colors"
               >
-                <span className="font-medium text-accent">{n.shortTitle ?? n.documentTitle}</span>
-                {n.sectionNumber ? ` · Artículo ${n.sectionNumber}` : " · toda la norma"}
+                <span
+                  className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+                  style={{ color: "var(--color-accent)" }}
+                >
+                  {n.shortTitle ?? n.documentTitle}
+                </span>
+                {n.sectionNumber ? ` · Art. ${n.sectionNumber}` : " · toda la norma"}
                 {n.sectionHeading ? ` · ${n.sectionHeading}` : ""}
               </Link>
               <NoteItem note={{ id: n.id, documentId: n.documentId, sectionId: n.sectionId, kind: n.kind, body: n.body }} />
