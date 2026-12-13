@@ -32,20 +32,43 @@ export default async function NewJudgmentPage({ searchParams }: PageProps<"/sent
       text: text.replace(/\n\n/g, "\n"),
     };
   }
+
+  const isEdit = Boolean(values);
+
   return (
-    <div className="mx-auto max-w-reading space-y-4">
-      <p className="text-sm">
-        <Link href={values ? `/doc/${values.documentId}` : "/sentencias"} className="text-accent underline">
-          ← Volver
+    <div className="mx-auto max-w-reading space-y-6">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 font-mono text-xs">
+        <span style={{ color: "var(--color-accent)", opacity: 0.4 }}>//</span>
+        <Link
+          href={isEdit ? `/doc/${values!.documentId}` : "/sentencias"}
+          className="font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+          style={{ color: "var(--color-accent)" }}
+        >
+          {isEdit ? "Sentencia" : "Sentencias"}
         </Link>
-      </p>
-      <h1 className="font-serif text-2xl font-semibold">{values ? "Editar sentencia" : "Cargar sentencia"}</h1>
-      {!values && (
-        <p className="text-sm text-ink-muted">
-          Traé los datos desde un enlace del Poder Judicial o pegá el texto desde el PDF. Queda solo en tu base local: podés
-          anotarla, citarla y vincularla con artículos.
-        </p>
-      )}
+        <span className="text-ink-muted opacity-50">/</span>
+        <span className="uppercase tracking-widest text-ink-muted">
+          {isEdit ? "editar" : "nueva"}
+        </span>
+      </div>
+
+      {/* Header HUD */}
+      <div className="border-b border-line pb-4">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-accent)" }}>//</span>
+          <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
+            {isEdit ? "Editar sentencia" : "Cargar sentencia"}
+          </h1>
+        </div>
+        {!isEdit && (
+          <p className="mt-2 font-mono text-xs text-ink-muted leading-relaxed">
+            Traé los datos desde un enlace del Poder Judicial o pegá el texto desde el PDF.{" "}
+            Queda solo en tu base local: podés anotarla, citarla y vincularla con artículos.
+          </p>
+        )}
+      </div>
+
       <JudgmentForm values={values} />
     </div>
   );
