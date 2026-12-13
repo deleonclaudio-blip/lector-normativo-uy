@@ -7,7 +7,7 @@ import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Lector normativo", template: "%s · Lector normativo" },
+  title: { default: "CADEF", template: "%s · CADEF" },
   description: "Lector anotado de normativa penal uruguaya, para uso personal.",
 };
 
@@ -71,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 className="font-mono text-sm font-semibold tracking-widest uppercase"
                 style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.4)" }}
               >
-                Lex·UY
+                CADEF
               </span>
             </Link>
 
@@ -105,6 +105,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="contenido" className="relative z-10 mx-auto max-w-5xl px-4 py-8">
           {children}
         </main>
+
+        <footer className="relative z-10 border-t border-line py-4">
+          <p className="text-center font-mono text-xs text-ink-muted">
+            CADEF &mdash; <span className="text-accent">Claudio de León</span>
+          </p>
+        </footer>
 
         {/* Decoración de fondo — formas geométricas */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
