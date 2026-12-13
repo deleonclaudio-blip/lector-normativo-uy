@@ -43,9 +43,9 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-sm text-accent underline-offset-2 hover:underline"
+        className="font-mono text-xs text-accent transition-colors hover:text-cyan"
       >
-        {label ?? (note ? "Editar" : "+ Agregar nota")}
+        {label ?? (note ? "// editar" : "+ agregar nota")}
       </button>
     );
   }
@@ -56,10 +56,16 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
       <input type="hidden" name="sectionId" value={sectionId ?? ""} />
       {note && <input type="hidden" name="id" value={note.id} />}
       <div className="flex items-center gap-2">
-        <label htmlFor={kindId} className="text-sm text-ink-muted">
-          Tipo
+        <label htmlFor={kindId} className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+          tipo
         </label>
-        <select id={kindId} name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded border border-line bg-paper px-2 py-1 text-sm">
+        <select
+          id={kindId}
+          name="kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+          className="rounded border border-line bg-paper px-2 py-1 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+        >
           {KINDS.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -79,25 +85,33 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Tu comentario, criterio jurisprudencial, ejemplo para clase…"
-        className="w-full rounded border border-line bg-paper p-2 font-serif text-[0.95rem] leading-relaxed"
+        className="w-full rounded border border-line bg-paper p-2 font-serif text-[0.95rem] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
         }}
       />
       {state.error && (
-        <p role="alert" className="text-sm text-accent">
+        <p role="alert" className="font-mono text-xs text-accent">
           {state.error}
         </p>
       )}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-surface disabled:opacity-60">
-          {pending ? "Guardando…" : "Guardar"}
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded border border-accent px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
+        >
+          {pending ? "guardando…" : "guardar"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="text-sm text-ink-muted hover:underline">
-          Cancelar
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
+        >
+          cancelar
         </button>
-        <span className="ml-auto hidden text-xs text-ink-muted sm:inline">Ctrl+Enter guarda · Esc cancela</span>
+        <span className="ml-auto hidden font-mono text-xs text-ink-muted sm:inline">Ctrl+Enter · Esc</span>
       </div>
     </form>
   );

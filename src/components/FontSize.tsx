@@ -26,12 +26,21 @@ export function FontSize() {
 
   const s = step ?? FONT_DEFAULT;
   return (
-    <div role="group" aria-label="Tamaño del texto" className="flex items-center gap-1 text-sm">
-      <button type="button" onClick={() => change(-1)} disabled={s === 0} className="rounded border border-line px-2 py-1 disabled:opacity-40">
-        {/* el nombre accesible incluye lo visible ("A−"), así el control por voz lo encuentra */}
+    <div role="group" aria-label="Tamaño del texto" className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => change(-1)}
+        disabled={s === 0}
+        className="rounded border border-line px-2 py-1 font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+      >
         A−<span className="sr-only"> (achicar texto)</span>
       </button>
-      <button type="button" onClick={() => change(1)} disabled={s === FONT_STEPS.length - 1} className="rounded border border-line px-2 py-1 text-base disabled:opacity-40">
+      <button
+        type="button"
+        onClick={() => change(1)}
+        disabled={s === FONT_STEPS.length - 1}
+        className="rounded border border-line px-2 py-1 font-mono text-sm text-ink-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+      >
         A+<span className="sr-only"> (agrandar texto)</span>
       </button>
     </div>
