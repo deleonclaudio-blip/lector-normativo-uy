@@ -20,10 +20,10 @@ type Section = DocumentWithSections["sections"][number];
 interface Node {
   section: Section;
   children: Node[];
-  first?: string; // primer artículo bajo este título
+  first?: string;
   last?: string;
   articles: number;
-  derogated: number; // si son todos, el tramo entero ya no rige
+  derogated: number;
 }
 
 function buildTree(sections: Section[]): Node[] {
@@ -32,7 +32,6 @@ function buildTree(sections: Section[]): Node[] {
   for (const s of sections) {
     if (s.sourceState === "missing_in_source" && s.level !== "articulo") continue;
     if (s.level === "articulo") {
-      // sube por los ancestros registrando el rango de artículos
       const gone = isDerogated(s.text, s.sourceNotes);
       for (let p = s.parentId ? byId.get(s.parentId) : undefined; p; p = p.section.parentId ? byId.get(p.section.parentId) : undefined) {
         p.first ??= s.number ?? undefined;
@@ -54,17 +53,27 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
   return (
     <ul className={depth ? "ml-4 border-l border-line pl-3" : ""}>
       {nodes.map((n) => {
+        const allDerogated = n.articles > 0 && n.derogated === n.articles;
         const label = (
           <>
-            <span className="font-medium">{`${LEVEL_LABEL[n.section.level] ?? ""} ${n.section.number ?? ""}`.trim()}</span>
-            {n.section.heading && <span> · {n.section.heading}</span>}
+            <span className="font-mono text-xs font-bold uppercase tracking-wide" style={{ color: depth === 0 ? "var(--color-cyan)" : "var(--color-accent)" }}>
+              {`${LEVEL_LABEL[n.section.level] ?? ""} ${n.section.number ?? ""}`.trim()}
+            </span>
+            {n.section.heading && (
+              <span className="ml-2 font-serif text-sm text-ink-muted">{n.section.heading}</span>
+            )}
             {n.first && (
-              <span className="ml-2 whitespace-nowrap text-xs text-ink-muted">
+              <span className="ml-2 whitespace-nowrap font-mono text-xs text-ink-muted opacity-60">
                 {n.first === n.last ? `art. ${n.first}` : `arts. ${n.first}–${n.last}`}
               </span>
             )}
-            {n.articles > 0 && n.derogated === n.articles && (
-              <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs font-medium text-accent">derogado</span>
+            {allDerogated && (
+              <span
+                className="ml-2 rounded px-1.5 font-mono text-xs font-bold"
+                style={{ color: "var(--color-accent)", background: "var(--color-accent-soft)", border: "1px solid rgba(0,255,65,0.2)" }}
+              >
+                derogado
+              </span>
             )}
           </>
         );
@@ -76,7 +85,7 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
                 name={`${LEVEL_LABEL[n.section.level] ?? ""} ${n.section.number ?? ""}`.trim()}
                 defaultOpen={depth < 2}
                 link={
-                  <Link href={href} className="hover:text-accent hover:underline">
+                  <Link href={href} className="transition-colors hover:text-accent">
                     {label}
                   </Link>
                 }
@@ -84,7 +93,7 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
                 <Tree nodes={n.children} documentId={documentId} depth={depth + 1} />
               </TreeBranch>
             ) : (
-              <Link href={href} className="ml-6 block hover:text-accent hover:underline">
+              <Link href={href} className="ml-6 block transition-colors hover:text-accent">
                 {label}
               </Link>
             )}
@@ -100,20 +109,39 @@ export default async function IndexPage({ params }: PageProps<"/doc/[id]/indice"
   const data = getDocument(getDb(), id);
   if (!data) notFound();
   const tree = buildTree(data.sections);
+  const { doc } = data;
   return (
-    <div className="mx-auto max-w-reading space-y-4">
-      <p className="text-sm">
-        <Link href={`/doc/${id}`} className="text-accent underline">
-          ← {data.doc.shortTitle ?? data.doc.title}
+    <div className="mx-auto max-w-reading space-y-6">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 font-mono text-xs">
+        <span style={{ color: "var(--color-accent)", opacity: 0.4 }}>//</span>
+        <Link
+          href={`/doc/${id}`}
+          className="font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+          style={{ color: "var(--color-accent)" }}
+        >
+          {doc.shortTitle ?? doc.title}
         </Link>
-      </p>
-      <h1 className="font-serif text-2xl font-semibold">Índice</h1>
+        <span className="text-ink-muted opacity-50">/</span>
+        <span className="uppercase tracking-widest text-ink-muted">índice</span>
+      </div>
+
+      {/* Título */}
+      <div className="border-b border-line pb-4">
+        <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
+          Índice
+        </h1>
+        <p className="mt-1 font-serif text-sm text-ink-muted">{doc.title}</p>
+      </div>
+
       {tree.length ? (
-        <nav aria-label="Índice de la norma" className="font-serif">
+        <nav aria-label="Índice de la norma" className="rounded border border-line bg-surface px-4 py-3">
           <Tree nodes={tree} documentId={id} depth={0} />
         </nav>
       ) : (
-        <p className="text-ink-muted">Esta norma no tiene libros, títulos ni capítulos: es una lista corrida de artículos.</p>
+        <p className="font-mono text-xs text-ink-muted">
+          // Esta norma no tiene libros, títulos ni capítulos: lista corrida de artículos.
+        </p>
       )}
     </div>
   );
