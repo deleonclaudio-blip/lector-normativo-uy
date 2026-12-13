@@ -12,7 +12,7 @@ export function FavoriteButton({ documentId, sectionId, active, what }: { docume
         type="submit"
         aria-pressed={active}
         title={name}
-        className={`rounded px-1.5 text-lg leading-none ${active ? "text-accent" : "text-ink-muted hover:text-accent"}`}
+        className={`rounded px-1.5 font-mono text-base leading-none transition-colors ${active ? "text-accent drop-shadow-[0_0_6px_rgba(0,255,65,0.6)]" : "text-ink-muted hover:text-accent"}`}
       >
         <span aria-hidden="true">{active ? "★" : "☆"}</span>
         <span className="sr-only">{name}</span>

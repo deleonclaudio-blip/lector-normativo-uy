@@ -18,7 +18,7 @@ export function TreeBranch({ name, link, defaultOpen, children }: { name: string
           aria-controls={id}
           aria-label={`${open ? "Plegar" : "Desplegar"} ${name}`}
           onClick={() => setOpen((o) => !o)}
-          className="w-5 shrink-0 text-ink-muted hover:text-accent"
+          className="w-5 shrink-0 font-mono text-xs text-ink-muted transition-colors hover:text-accent"
         >
           <span aria-hidden="true">{open ? "▾" : "▸"}</span>
         </button>

@@ -16,13 +16,16 @@ export function ContinueReading({ known }: { known: string[] }) {
   if (!spots.length) return null;
   return (
     <section aria-labelledby="seguir-leyendo" className="space-y-3">
-      <h2 id="seguir-leyendo" className="font-serif text-xl font-semibold">
-        Seguir leyendo
+      <h2 id="seguir-leyendo" className="font-mono text-xs font-bold uppercase tracking-widest text-cyan">
+        // seguir leyendo
       </h2>
       <ul className="flex flex-wrap gap-2">
         {spots.map((s) => (
           <li key={s.documentId}>
-            <Link href={hrefOf(s)} className="inline-block rounded border border-line bg-surface px-3 py-1.5 text-sm text-accent hover:bg-accent-soft">
+            <Link
+              href={hrefOf(s)}
+              className="inline-block rounded border border-line bg-surface px-3 py-1.5 font-mono text-xs text-accent transition-colors hover:border-accent hover:bg-accent-soft"
+            >
               {s.label}
             </Link>
           </li>

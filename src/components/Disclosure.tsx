@@ -10,7 +10,9 @@ export function Disclosure({ defaultOpen = false, summary, className, children }
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details className={className} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer text-ink-muted">{summary}</summary>
+      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+        {summary}
+      </summary>
       {children}
     </details>
   );

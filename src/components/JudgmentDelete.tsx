@@ -14,11 +14,11 @@ export function JudgmentDelete({ documentId }: { documentId: string }) {
       className="inline-flex flex-wrap items-center gap-2"
     >
       <input type="hidden" name="documentId" value={documentId} />
-      <button type="submit" disabled={pending} className="text-sm text-ink-muted hover:text-accent hover:underline">
-        {pending ? "Borrando…" : "Borrar sentencia"}
+      <button type="submit" disabled={pending} className="font-mono text-xs text-ink-muted transition-colors hover:text-accent">
+        {pending ? "borrando…" : "borrar sentencia"}
       </button>
       {state.error && (
-        <span role="alert" className="text-sm text-accent">
+        <span role="alert" className="font-mono text-xs text-accent">
           {state.error}
         </span>
       )}

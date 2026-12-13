@@ -24,7 +24,7 @@ export function DocFind({ query, total }: { query: string; total: number }) {
   }, [query, total, go]);
 
   return (
-    <form method="get" role="search" aria-label="Buscar en esta norma" className="flex flex-wrap items-center gap-2 text-sm">
+    <form method="get" role="search" aria-label="Buscar en esta norma" className="flex flex-wrap items-center gap-2">
       <label htmlFor="q-doc" className="sr-only">
         Buscar en esta norma
       </label>
@@ -34,7 +34,7 @@ export function DocFind({ query, total }: { query: string; total: number }) {
         type="search"
         defaultValue={query}
         placeholder="Buscar en esta norma…"
-        className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1"
+        className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
         onKeyDown={(e) => {
           if (e.key === "Enter" && query && e.currentTarget.value === query && total) {
             e.preventDefault();
@@ -44,17 +44,29 @@ export function DocFind({ query, total }: { query: string; total: number }) {
       />
       {query && (
         <>
-          <span aria-live="polite" className="text-ink-muted">
-            {total ? `${index + 1} de ${total}` : "Sin coincidencias"}
+          <span aria-live="polite" className="font-mono text-xs text-ink-muted">
+            {total ? `${index + 1}/${total}` : "sin coincidencias"}
           </span>
-          <button type="button" disabled={!total} onClick={() => go(index - 1)} className="rounded border border-line px-2 py-1 disabled:opacity-40" aria-label="Coincidencia anterior">
+          <button
+            type="button"
+            disabled={!total}
+            onClick={() => go(index - 1)}
+            className="rounded border border-line px-2 py-1 font-mono text-xs text-ink-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+            aria-label="Coincidencia anterior"
+          >
             ↑
           </button>
-          <button type="button" disabled={!total} onClick={() => go(index + 1)} className="rounded border border-line px-2 py-1 disabled:opacity-40" aria-label="Coincidencia siguiente">
+          <button
+            type="button"
+            disabled={!total}
+            onClick={() => go(index + 1)}
+            className="rounded border border-line px-2 py-1 font-mono text-xs text-ink-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+            aria-label="Coincidencia siguiente"
+          >
             ↓
           </button>
-          <a href="?" className="text-ink-muted underline">
-            Limpiar
+          <a href="?" className="font-mono text-xs text-ink-muted transition-colors hover:text-accent">
+            limpiar
           </a>
         </>
       )}

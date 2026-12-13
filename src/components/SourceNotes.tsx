@@ -17,11 +17,11 @@ export function NoteLineView({ line, loaded }: { line: NoteLine; loaded: Map<str
     const r = resolveImpoHref(link.href, loaded);
     parts.push(
       r.internal ? (
-        <Link key={parts.length} href={r.href} className="text-accent underline underline-offset-2">
+        <Link key={parts.length} href={r.href} className="text-accent underline underline-offset-2 transition-colors hover:text-cyan">
           {link.text}
         </Link>
       ) : (
-        <a key={parts.length} href={r.href} target="_blank" rel="noreferrer" className="underline underline-offset-2" title="Abre en IMPO">
+        <a key={parts.length} href={r.href} target="_blank" rel="noreferrer" className="text-ink-muted underline underline-offset-2 transition-colors hover:text-ink" title="Abre en IMPO">
           {link.text}
           <span aria-hidden="true">↗</span>
         </a>
@@ -36,7 +36,7 @@ export function NoteLineView({ line, loaded }: { line: NoteLine; loaded: Map<str
 /** Notas de IMPO con sus enlaces. */
 export function SourceNotes({ text, links, loaded }: Props) {
   return (
-    <div className="mt-1 space-y-1 border-l-2 border-line pl-3 text-ink-muted">
+    <div className="mt-1 space-y-1 border-l-2 border-line pl-3 font-mono text-xs text-ink-muted">
       {noteLines(text, links).map((line, li) => (
         <p key={li}>
           <NoteLineView line={line} loaded={loaded} />

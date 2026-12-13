@@ -129,18 +129,18 @@ export function ReadingTracker({ documentId, docLabel }: { documentId: string; d
   if (!back && !resume) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-10 flex justify-center px-3">
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded border border-line bg-surface px-3 py-2 text-sm shadow-md">
+      <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded border border-line bg-surface/95 px-3 py-2 shadow-lg backdrop-blur-sm">
         {back && (
-          <button type="button" onClick={goBack} data-trail="no" className="text-accent hover:underline">
-            ← Volver a {back.label}
+          <button type="button" onClick={goBack} data-trail="no" className="font-mono text-xs text-accent transition-colors hover:text-cyan hover:underline">
+            ← volver a {back.label}
           </button>
         )}
         {resume && (
           <span className="flex flex-wrap items-center gap-2">
-            {back && <span aria-hidden="true" className="text-line">|</span>}
-            <span className="text-ink-muted">Seguías en {resume.label.replace(`${docLabel}, `, "")}.</span>
-            <button type="button" onClick={goResume} className="text-accent hover:underline">
-              Ir ahí
+            {back && <span aria-hidden="true" className="font-mono text-xs text-line">|</span>}
+            <span className="font-mono text-xs text-ink-muted">seguías en {resume.label.replace(`${docLabel}, `, "")}.</span>
+            <button type="button" onClick={goResume} className="font-mono text-xs text-accent transition-colors hover:underline">
+              ir ahí
             </button>
             <button
               type="button"
@@ -149,7 +149,7 @@ export function ReadingTracker({ documentId, docLabel }: { documentId: string; d
                 resumeRef.current = null;
                 setResume(null);
               }}
-              className="px-1 text-ink-muted hover:text-accent"
+              className="px-1 font-mono text-xs text-ink-muted transition-colors hover:text-accent"
             >
               ✕
             </button>

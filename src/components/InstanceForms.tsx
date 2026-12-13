@@ -6,7 +6,7 @@ import { submitWithoutReset } from "@/lib/forms";
 
 function ErrorText({ state }: { state: ActionState }) {
   return state.error ? (
-    <span role="alert" className="text-sm text-accent">
+    <span role="alert" className="font-mono text-xs text-accent">
       {state.error}
     </span>
   ) : null;
@@ -19,7 +19,12 @@ export function InstanceButton({ revisa, revisada, label, aria }: { revisa: stri
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <input type="hidden" name="revisa" value={revisa} />
       <input type="hidden" name="revisada" value={revisada} />
-      <button type="submit" disabled={pending} aria-label={aria} className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-accent hover:text-paper">
+      <button
+        type="submit"
+        disabled={pending}
+        aria-label={aria}
+        className="rounded border border-accent px-2 py-0.5 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper"
+      >
         {label}
       </button>
       <ErrorText state={state} />
@@ -38,15 +43,21 @@ export function PreviousInstanceForm({ documentId, previousId, options }: { docu
   const [value, setValue] = useState(previousId ?? "");
   const id = useId();
   if (!options.length) {
-    return <p className="text-ink-muted">No hay otras sentencias cargadas de fecha igual o anterior para elegir.</p>;
+    return <p className="font-mono text-xs text-ink-muted">No hay otras sentencias cargadas de fecha igual o anterior para elegir.</p>;
   }
   return (
     <form onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="revisa" value={documentId} />
-      <label htmlFor={id} className="text-ink-muted">
-        Esta sentencia revisa a
+      <label htmlFor={id} className="font-mono text-xs text-ink-muted">
+        esta sentencia revisa a
       </label>
-      <select id={id} name="revisada" value={value} onChange={(e) => setValue(e.target.value)} className="min-w-0 max-w-full rounded border border-line bg-paper px-2 py-1">
+      <select
+        id={id}
+        name="revisada"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="min-w-0 max-w-full rounded border border-line bg-paper px-2 py-1 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+      >
         <option value="">Elegí una sentencia…</option>
         {options.map((o) => (
           <option key={o.documentId} value={o.documentId}>
@@ -54,8 +65,12 @@ export function PreviousInstanceForm({ documentId, previousId, options }: { docu
           </option>
         ))}
       </select>
-      <button type="submit" disabled={pending || !value || value === previousId} className="rounded bg-accent px-3 py-1 text-paper disabled:opacity-50">
-        {pending ? "Guardando…" : "Guardar"}
+      <button
+        type="submit"
+        disabled={pending || !value || value === previousId}
+        className="rounded border border-accent px-3 py-1 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-50"
+      >
+        {pending ? "guardando…" : "guardar"}
       </button>
       <ErrorText state={state} />
     </form>
