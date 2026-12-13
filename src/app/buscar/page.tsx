@@ -114,34 +114,46 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   }
   const pages = result && !grouped ? Math.ceil(result.total / PAGE_SIZE) : 0;
 
+  // clases reutilizables para inputs/selects oscuros
+  const inputCls = "w-full rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+
   return (
     <div className="mx-auto max-w-reading space-y-6">
-      <h1 className="font-serif text-2xl font-semibold">Buscar</h1>
+      {/* Título HUD */}
+      <div className="relative pl-4 border-l-2 border-accent">
+        <p className="font-mono text-xs tracking-widest uppercase mb-1" style={{ color: "var(--color-accent)", opacity: 0.6 }}>
+          {q ? `query: "${q}"` : "búsqueda normativa"}
+        </p>
+        <h1 className="font-mono text-2xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+          Buscar
+        </h1>
+      </div>
+
       <SearchForm defaultValue={q} size="lg" />
 
       {q && (
-        <details open={filtered || f.orden !== "relevancia" ? true : undefined} className="rounded border border-line bg-surface p-3 text-sm">
-          <summary className="cursor-pointer font-medium">
-            Filtros y orden
-            {filtered && <span className="ml-2 font-normal text-accent">(activos)</span>}
+        <details open={filtered || f.orden !== "relevancia" ? true : undefined} className="rounded border border-line bg-surface text-sm overflow-hidden">
+          <summary className="cursor-pointer px-4 py-3 font-mono text-xs uppercase tracking-widest hover:bg-accent-soft transition-colors" style={{ color: "var(--color-cyan)" }}>
+            <span>// Filtros y orden</span>
+            {filtered && (
+              <span className="ml-2 font-bold" style={{ color: "var(--color-accent)" }}>[activos]</span>
+            )}
           </summary>
-          <form action="/buscar" method="get" className="mt-3 grid gap-3 sm:grid-cols-2">
+          <form action="/buscar" method="get" className="px-4 pb-4 pt-3 grid gap-3 sm:grid-cols-2 border-t border-line">
             <input type="hidden" name="q" value={q} />
             {f.vista === "normas" && <input type="hidden" name="vista" value="normas" />}
             <div className="space-y-1">
-              <label htmlFor="f-tipo" className="block text-ink-muted">Tipo</label>
-              <select id="f-tipo" name="tipo" defaultValue={f.tipo} className="w-full rounded border border-line bg-paper px-2 py-1.5">
+              <label htmlFor="f-tipo" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">Tipo</label>
+              <select id="f-tipo" name="tipo" defaultValue={f.tipo} className={inputCls}>
                 <option value="">Todos</option>
                 {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {KIND_LABEL[k] ?? k}
-                  </option>
+                  <option key={k} value={k}>{KIND_LABEL[k] ?? k}</option>
                 ))}
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="f-norma" className="block text-ink-muted">Norma</label>
-              <select id="f-norma" name="norma" defaultValue={f.norma} className="w-full rounded border border-line bg-paper px-2 py-1.5">
+              <label htmlFor="f-norma" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">Norma</label>
+              <select id="f-norma" name="norma" defaultValue={f.norma} className={inputCls}>
                 <option value="">Todas</option>
                 {docs.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -151,31 +163,32 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               </select>
             </div>
             <fieldset className="space-y-1">
-              <legend className="text-ink-muted">Fecha de la norma (año)</legend>
+              <legend className="font-mono text-xs uppercase tracking-wide text-ink-muted">Año</legend>
               <div className="flex items-center gap-2">
-                <label htmlFor="f-desde" className="sr-only">Desde el año</label>
-                <input id="f-desde" name="desde" inputMode="numeric" pattern="\d{4}" placeholder="desde" defaultValue={f.desde} className="w-24 rounded border border-line bg-paper px-2 py-1.5" />
-                <span aria-hidden>–</span>
-                <label htmlFor="f-hasta" className="sr-only">Hasta el año</label>
-                <input id="f-hasta" name="hasta" inputMode="numeric" pattern="\d{4}" placeholder="hasta" defaultValue={f.hasta} className="w-24 rounded border border-line bg-paper px-2 py-1.5" />
+                <label htmlFor="f-desde" className="sr-only">Desde</label>
+                <input id="f-desde" name="desde" inputMode="numeric" pattern="\d{4}" placeholder="desde" defaultValue={f.desde} className="w-24 rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent transition-all" />
+                <span aria-hidden className="text-ink-muted">–</span>
+                <label htmlFor="f-hasta" className="sr-only">Hasta</label>
+                <input id="f-hasta" name="hasta" inputMode="numeric" pattern="\d{4}" placeholder="hasta" defaultValue={f.hasta} className="w-24 rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent transition-all" />
               </div>
             </fieldset>
             <div className="space-y-1">
-              <label htmlFor="f-orden" className="block text-ink-muted">Orden</label>
-              <select id="f-orden" name="orden" defaultValue={f.orden} className="w-full rounded border border-line bg-paper px-2 py-1.5">
+              <label htmlFor="f-orden" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">Orden</label>
+              <select id="f-orden" name="orden" defaultValue={f.orden} className={inputCls}>
                 {Object.entries(ORDERS).map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
+                  <option key={v} value={v}>{l}</option>
                 ))}
               </select>
             </div>
             <div className="flex items-center gap-3 sm:col-span-2">
-              <button type="submit" className="rounded bg-accent px-3 py-1.5 font-medium text-surface">
+              <button
+                type="submit"
+                className="rounded border border-accent bg-accent-soft px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-accent hover:bg-accent hover:text-paper transition-all"
+              >
                 Aplicar
               </button>
               {(filtered || f.orden !== "relevancia") && (
-                <Link href={searchHref(q, { ...NO_FILTERS, vista: f.vista })} className="text-ink-muted underline">
+                <Link href={searchHref(q, { ...NO_FILTERS, vista: f.vista })} className="font-mono text-xs text-ink-muted hover:text-accent underline transition-colors">
                   Quitar filtros
                 </Link>
               )}
@@ -185,37 +198,49 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
       )}
 
       {notFoundRef && (
-        <p className="rounded border border-line bg-surface p-3 text-sm">
-          No encontré esa norma o artículo entre las normas cargadas. Abajo van los resultados por texto.
+        <p className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs text-ink-muted">
+          <span style={{ color: "var(--color-accent)" }}>// </span>
+          No encontré esa norma o artículo. Abajo van los resultados por texto.
         </p>
       )}
 
-      {!q && <p className="text-ink-muted">Escribí una o más palabras para buscar en los artículos.</p>}
+      {!q && (
+        <p className="font-mono text-sm text-ink-muted">
+          <span style={{ color: "var(--color-accent)", opacity: 0.5 }}>_ </span>
+          Escribí una o más palabras para buscar en los artículos.
+        </p>
+      )}
 
       {invalid && (
-        <p role="alert" className="rounded border border-accent bg-accent-soft p-3">
-          No pude interpretar la búsqueda. Probá con palabras sueltas o una frase entre comillas.
+        <p role="alert" className="rounded border px-4 py-3 font-mono text-xs" style={{ borderColor: "rgba(0,255,65,0.3)", background: "var(--color-accent-soft)", color: "var(--color-accent)" }}>
+          // No pude interpretar la búsqueda. Probá con palabras sueltas o una frase entre comillas.
         </p>
       )}
 
       {noteHits.length > 0 && (
         <section aria-labelledby="res-notas" className="space-y-2">
-          <h2 id="res-notas" className="text-sm text-ink-muted">
-            En tus notas ({noteHits.length}
-            {noteHits.length === 10 ? "+" : ""})
-          </h2>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
+            <h2 id="res-notas" className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
+              En tus notas
+            </h2>
+            <span className="font-mono text-xs text-ink-muted">
+              ({noteHits.length}{noteHits.length === 10 ? "+" : ""})
+            </span>
+          </div>
           <ul className="space-y-2">
             {noteHits.map((n) => (
               <li key={n.noteId}>
                 <Link
                   href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
-                  className="block rounded border-l-4 border-accent bg-surface px-3 py-2 hover:bg-accent-soft"
+                  className="block rounded border-l-2 border-accent bg-surface px-3 py-2 hover:bg-accent-soft transition-colors"
+                  style={{ borderColor: "var(--color-accent)" }}
                 >
-                  <p className="text-xs text-ink-muted">
-                    <span className="font-medium text-accent">{n.shortTitle ?? n.documentTitle}</span>
-                    {n.sectionNumber ? ` · Artículo ${n.sectionNumber}` : " · toda la norma"}
+                  <p className="font-mono text-xs text-ink-muted">
+                    <span className="font-bold" style={{ color: "var(--color-accent)" }}>{n.shortTitle ?? n.documentTitle}</span>
+                    {n.sectionNumber ? ` · art. ${n.sectionNumber}` : " · toda la norma"}
                   </p>
-                  <p className="font-serif text-sm">
+                  <p className="mt-1 text-sm text-ink leading-relaxed">
                     <Snippet text={n.snippet} />
                   </p>
                 </Link>
@@ -227,25 +252,38 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
 
       {result && (
         <section aria-labelledby="res" className="space-y-4">
-          <h2 id="res" className="text-sm text-ink-muted">
-            {result.total === 0
-              ? "Ningún artículo contiene todas esas palabras."
-              : `${result.total.toLocaleString("es-UY")} ${result.total === 1 ? "artículo" : "artículos"}`}
-            {grouped && grouped.groups.length > 0
-              ? ` en ${grouped.groups.length} ${grouped.groups.length === 1 ? "norma" : "normas"}`
-              : ""}
-            {pages > 1 ? ` · página ${page} de ${pages}` : ""}
-          </h2>
+          {/* Cabecera de resultados */}
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
+            <h2 id="res" className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
+              {result.total === 0
+                ? "Sin resultados"
+                : `${result.total.toLocaleString("es-UY")} ${result.total === 1 ? "artículo" : "artículos"}`}
+              {grouped && grouped.groups.length > 0
+                ? ` · ${grouped.groups.length} ${grouped.groups.length === 1 ? "norma" : "normas"}`
+                : ""}
+            </h2>
+            {pages > 1 && (
+              <span className="font-mono text-xs text-ink-muted ml-auto">
+                p. {page}/{pages}
+              </span>
+            )}
+          </div>
 
           {result.total > 1 && !f.norma && (
-            <nav aria-label="Vista de los resultados" className="flex items-center gap-1 text-sm">
-              <span className="mr-1 text-ink-muted">Ver por</span>
+            <nav aria-label="Vista de los resultados" className="flex items-center gap-2">
+              <span className="font-mono text-xs text-ink-muted">Ver por</span>
               {(["articulos", "normas"] as const).map((v) => (
                 <Link
                   key={v}
                   href={searchHref(q, { ...f, vista: v })}
                   aria-current={f.vista === v ? "page" : undefined}
-                  className={`rounded border px-2.5 py-1 ${f.vista === v ? "border-accent bg-accent-soft font-medium" : "border-line"}`}
+                  className={[
+                    "rounded border px-2.5 py-1 font-mono text-xs uppercase tracking-wide transition-all",
+                    f.vista === v
+                      ? "border-accent bg-accent-soft font-bold text-accent"
+                      : "border-line text-ink-muted hover:border-accent hover:text-accent",
+                  ].join(" ")}
                 >
                   {v === "articulos" ? "artículo" : "norma"}
                 </Link>
@@ -254,7 +292,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
           )}
 
           {result.total > 1 && (
-            <form action="/buscar" method="get" role="search" aria-label="Buscar dentro de los resultados" className="flex gap-2 text-sm">
+            <form action="/buscar" method="get" role="search" aria-label="Buscar dentro de los resultados" className="flex gap-2">
               <input type="hidden" name="q" value={q} />
               {f.tipo && <input type="hidden" name="tipo" value={f.tipo} />}
               {f.norma && <input type="hidden" name="norma" value={f.norma} />}
@@ -262,59 +300,68 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               {f.hasta && <input type="hidden" name="hasta" value={f.hasta} />}
               {f.orden !== "relevancia" && <input type="hidden" name="orden" value={f.orden} />}
               {f.vista === "normas" && <input type="hidden" name="vista" value="normas" />}
-              <label htmlFor="q-mas" className="sr-only">
-                Palabras que también deben aparecer
-              </label>
-              <input id="q-mas" name="mas" type="search" placeholder="Buscar dentro de estos resultados…" className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1.5" />
-              <button type="submit" className="rounded border border-accent px-3 text-accent">
-                Refinar
+              <label htmlFor="q-mas" className="sr-only">Palabras que también deben aparecer</label>
+              <input
+                id="q-mas"
+                name="mas"
+                type="search"
+                placeholder="Refinar resultados…"
+                className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all"
+              />
+              <button
+                type="submit"
+                className="rounded border border-line px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-ink-muted hover:border-accent hover:text-accent transition-all"
+              >
+                + filtrar
               </button>
             </form>
           )}
 
           {result.total === 0 && filtered && (
-            <p className="text-sm text-ink-muted">
+            <p className="font-mono text-xs text-ink-muted">
               Hay filtros activos.{" "}
-              <Link href={searchHref(q, { ...NO_FILTERS, vista: f.vista })} className="text-accent underline">
+              <Link href={searchHref(q, { ...NO_FILTERS, vista: f.vista })} className="text-accent underline hover:no-underline">
                 Buscar sin filtros
               </Link>
             </p>
           )}
 
           {result.total === 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
-              <li>Probá con menos palabras: deben aparecer todas.</li>
-              <li>Usá un prefijo: <code>imput*</code> encuentra imputado, imputación, imputada.</li>
+            <ul className="space-y-1 font-mono text-xs text-ink-muted pl-4 border-l border-line">
+              <li>Probá con menos palabras — deben aparecer todas.</li>
+              <li>Usá prefijo: <code className="text-accent opacity-70">imput*</code> → imputado, imputación, imputada.</li>
             </ul>
           )}
 
           {grouped ? (
-            <ol className="space-y-4">
+            <ol className="space-y-3">
               {grouped.groups.map((g) => {
                 const label = g.documentKind === "sentencia" ? g.documentTitle : docLabel({ kind: g.documentKind, shortTitle: g.shortTitle, number: g.documentNumber, title: g.documentTitle });
                 const headingId = `g-${g.documentId}`;
                 return (
                   <li key={g.documentId}>
-                    <section aria-labelledby={headingId} className="rounded border border-line bg-surface p-4">
-                      <h3 id={headingId} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <Link href={`/doc/${g.documentId}`} className="font-medium text-accent underline-offset-2 hover:underline">
-                          {label}
-                        </Link>
-                        <span className="text-xs font-normal text-ink-muted">
-                          {g.count.toLocaleString("es-UY")} {g.count === 1 ? "artículo" : "artículos"}
+                    <section aria-labelledby={headingId} className="rounded border border-line bg-surface overflow-hidden transition-all hover:border-accent">
+                      <div className="px-4 py-3 border-b border-line flex flex-wrap items-baseline justify-between gap-x-3">
+                        <h3 id={headingId}>
+                          <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
+                            {label}
+                          </Link>
+                        </h3>
+                        <span className="font-mono text-xs text-ink-muted">
+                          {g.count.toLocaleString("es-UY")} art.
                           {g.promulgatedAt ? ` · ${formatCivilDate(g.promulgatedAt)}` : ""}
                         </span>
-                      </h3>
+                      </div>
                       {g.documentKind !== "sentencia" && g.documentTitle !== label && (
-                        <p className="text-xs text-ink-muted">{g.documentTitle}</p>
+                        <p className="px-4 pt-2 font-mono text-xs text-ink-muted">{g.documentTitle}</p>
                       )}
-                      <ul className="mt-2 space-y-2">
+                      <ul className="divide-y divide-line">
                         {g.top.map((h) => (
                           <li key={h.sectionId}>
-                            <Link href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`} className="block rounded px-2 py-1 hover:bg-accent-soft">
-                              <span className="text-sm font-medium">{h.number ? `Artículo ${h.number}` : "Texto"}</span>
-                              {h.heading && <span className="text-sm text-ink-muted"> · {h.heading}</span>}
-                              <span className="mt-0.5 block font-serif text-sm leading-relaxed">
+                            <Link href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`} className="block px-4 py-2.5 hover:bg-accent-soft transition-colors">
+                              <span className="font-mono text-xs font-semibold text-ink">{h.number ? `Art. ${h.number}` : "Texto"}</span>
+                              {h.heading && <span className="font-mono text-xs text-ink-muted"> · {h.heading}</span>}
+                              <span className="mt-1 block text-sm leading-relaxed text-ink">
                                 <Snippet text={h.snippet} />
                               </span>
                             </Link>
@@ -322,11 +369,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                         ))}
                       </ul>
                       {g.count > g.top.length && (
-                        <p className="mt-2 text-sm">
-                          <Link href={searchHref(q, { ...f, norma: g.documentId, vista: "articulos" })} className="text-accent underline">
-                            Ver los {g.count.toLocaleString("es-UY")} artículos de esta norma
+                        <div className="px-4 py-2 border-t border-line">
+                          <Link href={searchHref(q, { ...f, norma: g.documentId, vista: "articulos" })} className="font-mono text-xs text-accent underline hover:no-underline">
+                            Ver los {g.count.toLocaleString("es-UY")} artículos →
                           </Link>
-                        </p>
+                        </div>
                       )}
                     </section>
                   </li>
@@ -334,7 +381,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               })}
             </ol>
           ) : (
-            <ol className="space-y-3">
+            <ol className="space-y-2">
               {result.hits.map((h) => (
                 <li key={h.sectionId}>
                   <HitCard h={h} />
@@ -344,17 +391,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
           )}
 
           {pages > 1 && (
-            <nav aria-label="Páginas de resultados" className="flex justify-between text-sm">
+            <nav aria-label="Páginas de resultados" className="flex justify-between font-mono text-xs">
               {page > 1 ? (
-                <Link href={searchHref(q, f, page - 1)} className="text-accent underline">
-                  ← Anteriores
+                <Link href={searchHref(q, f, page - 1)} className="rounded border border-line px-3 py-1.5 text-ink-muted hover:border-accent hover:text-accent transition-all">
+                  ← anterior
                 </Link>
-              ) : (
-                <span />
-              )}
+              ) : <span />}
               {page < pages && (
-                <Link href={searchHref(q, f, page + 1)} className="text-accent underline">
-                  Siguientes →
+                <Link href={searchHref(q, f, page + 1)} className="rounded border border-line px-3 py-1.5 text-ink-muted hover:border-accent hover:text-accent transition-all">
+                  siguiente →
                 </Link>
               )}
             </nav>
@@ -367,24 +412,41 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
 
 function HitCard({ h }: { h: SearchHit }) {
   return (
-    <Link href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`} className="block rounded border border-line bg-surface p-4 hover:border-accent">
-      <p className="text-sm text-ink-muted">
-        <span className="font-medium text-accent">
-          {h.documentKind === "sentencia" ? h.documentTitle : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}
+    <Link
+      href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`}
+      className="block rounded border border-line bg-surface overflow-hidden transition-all hover:border-accent hover:bg-accent-soft group"
+    >
+      {/* Cabecera de la tarjeta */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-4 py-2.5">
+        <span className="font-mono text-xs font-bold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
+          {h.documentKind === "sentencia"
+            ? h.documentTitle
+            : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}
+          {h.number ? (
+            <span className="ml-1 font-normal text-ink-muted">· art. {h.number}</span>
+          ) : null}
         </span>
-        {h.number ? ` · Artículo ${h.number}` : ""}
-        {h.vigencia !== "vigente" && (
-          <span className="ml-2 rounded bg-accent-soft px-1.5 text-xs font-medium text-accent">{h.vigencia === "derogado" ? "derogado" : "vigencia parcial"}</span>
+        <div className="flex items-center gap-2">
+          {h.vigencia !== "vigente" && (
+            <span className="rounded px-1.5 font-mono text-xs font-bold" style={{ color: "var(--color-accent)", background: "var(--color-accent-soft)", border: "1px solid rgba(0,255,65,0.2)" }}>
+              {h.vigencia === "derogado" ? "derogado" : "parcial"}
+            </span>
+          )}
+          <span className="font-mono text-xs text-ink-muted">
+            {KIND_LABEL[h.documentKind] ?? ""}
+            {h.promulgatedAt ? ` · ${formatCivilDate(h.promulgatedAt)}` : ""}
+          </span>
+        </div>
+      </div>
+      {/* Cuerpo */}
+      <div className="px-4 py-3">
+        {h.heading && (
+          <p className="font-mono text-xs font-semibold text-ink mb-1">{h.heading}</p>
         )}
-        <span className="float-right text-xs">
-          {KIND_LABEL[h.documentKind] ?? ""}
-          {h.promulgatedAt ? ` · ${formatCivilDate(h.promulgatedAt)}` : ""}
-        </span>
-      </p>
-      {h.heading && <p className="mt-1 font-serif font-semibold">{h.heading}</p>}
-      <p className="mt-2 font-serif text-[0.95rem] leading-relaxed">
-        <Snippet text={h.snippet} />
-      </p>
+        <p className="text-sm leading-relaxed text-ink">
+          <Snippet text={h.snippet} />
+        </p>
+      </div>
     </Link>
   );
 }

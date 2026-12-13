@@ -11,13 +11,23 @@ export function SearchForm({ defaultValue = "", size = "sm" }: { defaultValue?: 
         type="search"
         defaultValue={defaultValue}
         placeholder={big ? 'Palabras, "frase exacta", cpp 266 o ley 19.293' : "Buscar…"}
-        className={`min-w-0 flex-1 rounded border border-line bg-surface px-3 text-ink placeholder:text-ink-muted ${big ? "py-3 text-lg" : "py-1.5"}`}
+        className={[
+          "min-w-0 flex-1 rounded border bg-surface text-ink placeholder:text-ink-muted font-mono",
+          "border-line transition-all",
+          "focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.3),0_0_12px_rgba(0,255,65,0.15)]",
+          big ? "px-4 py-3 text-base" : "px-3 py-1.5 text-sm",
+        ].join(" ")}
       />
       <button
         type="submit"
-        className={`rounded bg-accent font-medium text-surface hover:opacity-90 ${big ? "px-5 text-lg" : "px-3"}`}
+        className={[
+          "rounded border border-accent font-mono font-semibold uppercase tracking-wider",
+          "bg-accent-soft text-accent transition-all",
+          "hover:bg-accent hover:text-paper hover:shadow-[0_0_12px_rgba(0,255,65,0.4)]",
+          big ? "px-5 py-3 text-sm" : "px-3 py-1.5 text-xs",
+        ].join(" ")}
       >
-        Buscar
+        {big ? "Buscar" : "›"}
       </button>
     </form>
   );
