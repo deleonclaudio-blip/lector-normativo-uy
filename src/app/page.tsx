@@ -3,6 +3,7 @@ import { SearchForm } from "@/components/SearchForm";
 import { ContinueReading } from "@/components/ContinueReading";
 import { listDocuments } from "@/lib/documents";
 import { HomeTabsView } from "@/components/HomeTabsView";
+import { CountUp } from "@/components/CountUp";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ export default function HomePage() {
                 className="font-mono text-lg font-bold tabular-nums leading-none"
                 style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.45)" }}
               >
-                {s.value.toLocaleString("es-UY")}
+                <CountUp value={s.value} />
               </p>
               <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
                 {s.label}
