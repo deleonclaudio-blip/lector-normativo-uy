@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CountUp } from "./CountUp";
+
+interface Stat {
+  label: string;
+  value: number;
+}
+
+export function StatsBar({ stats }: { stats: Stat[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(12px)",
+        transition: "opacity 0.45s ease-out, transform 0.45s ease-out",
+      }}
+    >
+      {stats.map((s, i) => (
+        <div
+          key={s.label}
+          className="rounded border border-line bg-surface px-3 py-2.5 text-center"
+          style={{
+            boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)",
+            transitionDelay: visible ? `${i * 60}ms` : "0ms",
+          }}
+        >
+          <p
+            className="font-mono text-lg font-bold tabular-nums leading-none"
+            style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.45)" }}
+          >
+            <CountUp value={s.value} run={visible} />
+          </p>
+          <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
+            {s.label}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}

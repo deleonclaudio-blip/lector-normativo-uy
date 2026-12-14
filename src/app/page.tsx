@@ -3,7 +3,7 @@ import { SearchForm } from "@/components/SearchForm";
 import { ContinueReading } from "@/components/ContinueReading";
 import { listDocuments } from "@/lib/documents";
 import { HomeTabsView } from "@/components/HomeTabsView";
-import { CountUp } from "@/components/CountUp";
+import { StatsBar } from "@/components/StatsBar";
 
 export const dynamic = "force-dynamic";
 
@@ -55,27 +55,7 @@ export default function HomePage() {
       </section>
 
       {/* Stats HUD */}
-      {totalNormas > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className="rounded border border-line bg-surface px-3 py-2.5 text-center"
-              style={{ boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)" }}
-            >
-              <p
-                className="font-mono text-lg font-bold tabular-nums leading-none"
-                style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.45)" }}
-              >
-                <CountUp value={s.value} />
-              </p>
-              <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+      {totalNormas > 0 && <StatsBar stats={stats} />}
 
       <ContinueReading known={known} />
 
