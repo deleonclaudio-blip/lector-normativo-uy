@@ -70,7 +70,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </svg>
               <span
                 className="font-mono text-sm font-semibold tracking-widest uppercase"
-                style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.4)" }}
+                style={{
+                  color: "var(--color-accent)",
+                  textShadow: "0 0 10px rgba(0,255,65,0.4)",
+                  animation: "crt-flicker 9s ease-in-out infinite",
+                }}
               >
                 CADEF
               </span>
@@ -91,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)] transition-all sm:inline"
+                  className="nav-link hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent sm:inline"
                 >
                   {l.label}
                 </Link>
@@ -103,7 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
 
-        <main id="contenido" className="relative z-10 mx-auto max-w-5xl px-4 py-8">
+        <main id="contenido" className="relative z-10 mx-auto max-w-5xl px-4 py-8" style={{ animation: "fade-up 0.38s ease-out" }}>
           {children}
         </main>
 
