@@ -127,6 +127,7 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
   { href: "/calcular/milesimas-ph",          label: "Milésimas PH",         sub: "prop. horizontal",        palette: "blue" },
   { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccion.",       sub: "prorrateo superficie",    palette: "gold" },
   { href: "/calcular/honorarios-automotor",  label: "Hon. automotor",       sub: "arancel AEU",             palette: "cyan" },
+  { href: "/calcular/transcriptor",          label: "Transcriptor",          sub: "voz a texto",             palette: "accent" },
 ];
 
 function CalcSVG({ color }: { color: string }) {

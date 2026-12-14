@@ -47,6 +47,8 @@ const CALCS = [
   // Tributario
   { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccionamiento inmueble",   desc: "Prorrateo del valor de adquisición por superficie vendida. Cat. I 12%.", grupo: "Tributario" },
   { href: "/calcular/honorarios-automotor",  label: "Honorarios automotores",          desc: "Arancel orientativo AEU: escala por valor del vehículo, con IVA.", grupo: "Civil" },
+  // Herramientas
+  { href: "/calcular/transcriptor",       label: "Transcriptor de audio",        desc: "Dictado en tiempo real: voz a texto con timestamps, descarga .txt y copia.", grupo: "Herramientas" },
   // Referencia
   { href: "/calcular/valores",            label: "Valores tributarios",          desc: "BPC, salario mínimo, UI, IRAE mínimo y otros valores vigentes.", grupo: "Referencia" },
 ];
