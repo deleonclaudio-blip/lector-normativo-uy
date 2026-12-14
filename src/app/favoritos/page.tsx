@@ -38,7 +38,7 @@ export default function FavoritesPage() {
           {favs.map((f) => {
             const href = `/doc/${f.documentId}${f.sectionKey ? `#${anchorFor(f.sectionKey)}` : ""}`;
             return (
-              <li key={f.id} className="group flex items-start gap-3 rounded border border-line bg-surface p-4 transition-all hover:border-accent hover:bg-accent-soft">
+              <li key={f.id} className="calc-card group flex items-start gap-3 rounded border border-line bg-surface p-4 hover:border-accent hover:bg-accent-soft">
                 <Link href={href} className="min-w-0 flex-1">
                   <p className="font-mono text-xs text-ink-muted">
                     <span
