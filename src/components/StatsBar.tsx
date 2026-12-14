@@ -41,19 +41,19 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
       {stats.map((s, i) => (
         <div
           key={s.label}
-          className="rounded border border-line bg-surface px-3 py-2.5 text-center"
+          className="calc-card group rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft cursor-default"
           style={{
             boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)",
             transitionDelay: visible ? `${i * 60}ms` : "0ms",
           }}
         >
           <p
-            className="font-mono text-lg font-bold tabular-nums leading-none"
+            className="font-mono text-lg font-bold tabular-nums leading-none transition-all group-hover:drop-shadow-[0_0_10px_rgba(0,255,65,0.7)]"
             style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.45)" }}
           >
             <CountUp value={s.value} run={visible} />
           </p>
-          <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
+          <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors group-hover:text-accent">
             {s.label}
           </p>
         </div>
