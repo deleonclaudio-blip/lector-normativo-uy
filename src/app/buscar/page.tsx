@@ -95,6 +95,26 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
     notFoundRef = true;
   }
 
+  const vigRows = db.$client
+    .prepare(
+      `SELECT document_id,
+              COUNT(*) AS total,
+              SUM(CASE WHEN
+                (LOWER(source_notes) LIKE '%derogado por:%' OR LOWER(source_notes) LIKE '%derogada por:%'
+                 OR LOWER(source_notes) LIKE '%suprimido por:%' OR LOWER(source_notes) LIKE '%suprimida por:%')
+                AND LOWER(source_notes) NOT LIKE '%anteriormente derogado%'
+                AND LOWER(source_notes) NOT LIKE '%anteriormente suprimido%'
+              THEN 1 ELSE 0 END) AS derogated
+       FROM sections WHERE level='articulo' GROUP BY document_id`,
+    )
+    .all() as Array<{ document_id: string; total: number; derogated: number }>;
+
+  const vigMap = new Map<string, "vigente" | "derogado" | "parcial">();
+  for (const r of vigRows) {
+    if (r.total === 0) continue;
+    vigMap.set(r.document_id, r.derogated === 0 ? "vigente" : r.derogated >= r.total ? "derogado" : "parcial");
+  }
+
   let result: SearchResult | null = null;
   let grouped: GroupedResult | null = null;
   let noteHits: NoteHit[] = [];
@@ -356,11 +376,23 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               {grouped.groups.map((g) => {
                 const label = g.documentKind === "sentencia" ? g.documentTitle : docLabel({ kind: g.documentKind, shortTitle: g.shortTitle, number: g.documentNumber, title: g.documentTitle });
                 const headingId = `g-${g.documentId}`;
+                const docVig = vigMap.get(g.documentId);
+                const docVigDot = docVig && docVig !== "vigente"
+                  ? { color: docVig === "derogado" ? "rgba(255,60,60,0.85)" : "rgba(255,180,0,0.9)", label: docVig === "derogado" ? "Derogado" : "Parcialmente derogado" }
+                  : null;
                 return (
                   <li key={g.documentId}>
                     <section aria-labelledby={headingId} className="calc-card rounded border border-line bg-surface overflow-hidden hover:border-accent">
                       <div className="px-4 py-3 border-b border-line flex flex-wrap items-baseline justify-between gap-x-3">
-                        <h3 id={headingId}>
+                        <h3 id={headingId} className="flex items-baseline gap-2">
+                          {docVigDot && (
+                            <span
+                              className="relative top-px inline-block shrink-0 rounded-full"
+                              style={{ width: 7, height: 7, backgroundColor: docVigDot.color }}
+                              title={docVigDot.label}
+                              aria-label={docVigDot.label}
+                            />
+                          )}
                           <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
                             {label}
                           </Link>
@@ -374,17 +406,32 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                         <p className="px-4 pt-2 font-mono text-xs text-ink-muted">{g.documentTitle}</p>
                       )}
                       <ul className="divide-y divide-line">
-                        {g.top.map((h) => (
+                        {g.top.map((h) => {
+                          const artDot = h.vigencia !== "vigente"
+                            ? { color: h.vigencia === "derogado" ? "rgba(255,60,60,0.85)" : "rgba(255,180,0,0.9)", label: h.vigencia === "derogado" ? "Derogado" : "Parcialmente derogado" }
+                            : null;
+                          return (
                           <li key={h.sectionId}>
                             <Link href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`} className="block px-4 py-2.5 hover:bg-accent-soft transition-colors">
-                              <span className="font-mono text-xs font-semibold text-ink">{h.number ? `Art. ${h.number}` : "Texto"}</span>
+                              <span className="inline-flex items-baseline gap-1.5 font-mono text-xs font-semibold text-ink">
+                                {artDot && (
+                                  <span
+                                    className="relative top-px inline-block shrink-0 rounded-full"
+                                    style={{ width: 6, height: 6, backgroundColor: artDot.color }}
+                                    title={artDot.label}
+                                    aria-label={artDot.label}
+                                  />
+                                )}
+                                {h.number ? `Art. ${h.number}` : "Texto"}
+                              </span>
                               {h.heading && <span className="font-mono text-xs text-ink-muted"> · {h.heading}</span>}
                               <span className="mt-1 block text-sm leading-relaxed text-ink">
                                 <Snippet text={h.snippet} />
                               </span>
                             </Link>
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                       {g.count > g.top.length && (
                         <div className="px-4 py-2 border-t border-line">
