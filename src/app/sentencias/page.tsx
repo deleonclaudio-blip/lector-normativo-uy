@@ -48,7 +48,7 @@ export default function JudgmentsPage() {
             <li key={j.documentId}>
               <Link
                 href={`/doc/${j.documentId}`}
-                className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded border border-line bg-surface px-4 py-3 transition-all hover:border-accent hover:bg-accent-soft"
+                className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft"
               >
                 <span className="font-mono text-sm font-semibold text-ink group-hover:text-accent transition-colors">
                   {j.court}
