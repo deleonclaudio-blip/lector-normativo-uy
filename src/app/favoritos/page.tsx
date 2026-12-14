@@ -34,7 +34,7 @@ export default function FavoritesPage() {
           </p>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger-list space-y-2">
           {favs.map((f) => {
             const href = `/doc/${f.documentId}${f.sectionKey ? `#${anchorFor(f.sectionKey)}` : ""}`;
             return (

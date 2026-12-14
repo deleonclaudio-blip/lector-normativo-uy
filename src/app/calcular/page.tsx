@@ -76,7 +76,7 @@ export default function CalcIndex() {
             </h2>
             <div className="flex-1 h-px bg-gradient-to-r from-line to-transparent" />
           </div>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="stagger-list grid gap-2 sm:grid-cols-2">
             {CALCS.filter(c => c.grupo === grupo).map((c) => (
               <li key={c.href}>
                 <Link

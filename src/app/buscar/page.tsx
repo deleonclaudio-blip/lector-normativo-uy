@@ -245,7 +245,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               ({noteHits.length}{noteHits.length === 10 ? "+" : ""})
             </span>
           </div>
-          <ul className="space-y-2">
+          <ul className="stagger-list space-y-2">
             {noteHits.map((n) => (
               <li key={n.noteId}>
                 <Link
@@ -352,7 +352,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
           )}
 
           {grouped ? (
-            <ol className="space-y-3">
+            <ol className="stagger-list space-y-3">
               {grouped.groups.map((g) => {
                 const label = g.documentKind === "sentencia" ? g.documentTitle : docLabel({ kind: g.documentKind, shortTitle: g.shortTitle, number: g.documentNumber, title: g.documentTitle });
                 const headingId = `g-${g.documentId}`;
@@ -399,7 +399,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               })}
             </ol>
           ) : (
-            <ol className="space-y-2">
+            <ol className="stagger-list space-y-2">
               {result.hits.map((h) => (
                 <li key={h.sectionId}>
                   <HitCard h={h} />

@@ -106,7 +106,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
               </div>
 
               {/* Items */}
-              <ul className="space-y-1">
+              <ul className="stagger-list space-y-1">
                 {group.map((d) => (
                   <li key={d.id}>
                     <Link

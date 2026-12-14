@@ -43,7 +43,7 @@ export default function JudgmentsPage() {
           </p>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger-list space-y-2">
           {list.map((j) => (
             <li key={j.documentId}>
               <Link
