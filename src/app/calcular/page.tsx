@@ -36,6 +36,17 @@ const CALCS = [
   { href: "/calcular/plazos",             label: "Plazos procesales",            desc: "Vencimiento de términos: CGP, CPP 2017, Laboral y Amparo.", grupo: "Procesal" },
   { href: "/calcular/prescripcion",        label: "Prescripción extintiva",       desc: "Civil, laboral, penal (CP art. 117) y TCA: fecha de prescripción.", grupo: "Procesal" },
   { href: "/calcular/computo-pena",        label: "Cómputo de pena",              desc: "Preventiva imputable, fechas de 1/3, 1/2, 2/3 y fin de condena.", grupo: "Procesal" },
+  // Deuda / actualización
+  { href: "/calcular/actualizacion-dl14500", label: "Actualización D.L. 14.500 (UI)", desc: "Ajuste de obligaciones por variación de la Unidad Indexada.", grupo: "Deuda" },
+  { href: "/calcular/actualizacion-ur",      label: "Actualización por UR",            desc: "Ajuste de obligaciones por variación de la Unidad Reajustable.", grupo: "Deuda" },
+  // Civil / sucesorio
+  { href: "/calcular/usufructo",             label: "Usufructo / nuda propiedad",      desc: "Tabla fiscal DGI/ITP: valor del usufructo vitalicio o temporal y nuda propiedad.", grupo: "Civil" },
+  { href: "/calcular/donacion-inoficiosa",   label: "Donación inoficiosa",             desc: "Ley 20.021 (2022): porción libre de disposición y exceso sobre la legítima.", grupo: "Civil" },
+  { href: "/calcular/subrogacion-real",      label: "Subrogación real (soc. conyugal)", desc: "Crédito del cónyuge por fondos propios aportados a bien ganancial.", grupo: "Civil" },
+  { href: "/calcular/milesimas-ph",          label: "Milésimas propiedad horizontal",  desc: "Leyes 10.751 y 13.728: reparto proporcional por superficie de cada unidad.", grupo: "Inmobiliario" },
+  // Tributario
+  { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccionamiento inmueble",   desc: "Prorrateo del valor de adquisición por superficie vendida. Cat. I 12%.", grupo: "Tributario" },
+  { href: "/calcular/honorarios-automotor",  label: "Honorarios automotores",          desc: "Arancel orientativo AEU: escala por valor del vehículo, con IVA.", grupo: "Civil" },
   // Referencia
   { href: "/calcular/valores",            label: "Valores tributarios",          desc: "BPC, salario mínimo, UI, IRAE mínimo y otros valores vigentes.", grupo: "Referencia" },
 ];

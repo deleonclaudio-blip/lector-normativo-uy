@@ -1,0 +1,86 @@
+"use client";
+import { useState, useMemo } from "react";
+import Link from "next/link";
+import { fmt, fmtN } from "@/lib/calc";
+
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
+
+export default function ActualizacionURPage() {
+  const [capital, setCapital] = useState("");
+  const [urOrigen, setUrOrigen] = useState("");
+  const [urActual, setUrActual] = useState("1951.01"); // UR enero 2026
+
+  const r = useMemo(() => {
+    const c = parseFloat(capital);
+    const uo = parseFloat(urOrigen.replace(",", "."));
+    const ua = parseFloat(urActual.replace(",", "."));
+    if (!c || c <= 0 || !uo || uo <= 0 || !ua || ua <= 0) return null;
+
+    const factor = ua / uo;
+    const actualizado = c * factor;
+    const incremento = actualizado - c;
+    const pctIncremento = (factor - 1) * 100;
+
+    return { factor, actualizado, incremento, pctIncremento };
+  }, [capital, urOrigen, urActual]);
+
+  return (
+    <div className="mx-auto max-w-reading space-y-6">
+      <div className="relative pl-4 border-l-2 border-accent">
+        <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+          Actualización por variación de UR
+        </h1>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Unidad Reajustable — MTSS, ajuste salarial</p>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-4">
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
+        <div>
+          <label className={lbl}>Capital original ($)</label>
+          <input className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={lbl}>UR al momento de la obligación ($)</label>
+            <input className={inp} type="text" placeholder="p.ej. 1000" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>UR actual (enero 2026: $1.951,01)</label>
+            <input className={inp} type="text" value={urActual} onChange={e => setUrActual(e.target.value)} />
+          </div>
+        </div>
+        <p className="font-mono text-xs text-ink-muted">
+          Valores históricos de UR disponibles en mtss.gub.uy y bps.gub.uy. La UR se ajusta anualmente por variación de salarios.
+        </p>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-1">
+        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// resultado</p>
+        {!r ? (
+          <p className="font-mono text-xs text-ink-muted">Completá capital y valores de UR.</p>
+        ) : (
+          <>
+            <div className="flex justify-between items-baseline py-1.5 border-b border-line">
+              <span className="font-mono text-xs text-ink-muted">Factor de ajuste</span>
+              <span className="font-mono text-sm text-ink">{fmtN(r.factor, 4)} × ({fmtN(r.pctIncremento, 2)}% de variación)</span>
+            </div>
+            <div className="flex justify-between items-baseline py-1.5 border-b border-line">
+              <span className="font-mono text-xs text-ink-muted">Incremento</span>
+              <span className="font-mono text-sm text-ink">{fmt(r.incremento)}</span>
+            </div>
+            <div className="mt-3 flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(0,255,65,0.05)", border: "1px solid rgba(0,255,65,0.2)" }}>
+              <span className="font-mono text-xs" style={{ color: "var(--color-accent)" }}>Capital actualizado</span>
+              <span className="font-mono text-lg font-bold" style={{ color: "var(--color-accent)" }}>{fmt(r.actualizado)}</span>
+            </div>
+          </>
+        )}
+      </div>
+
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+        La UR se ajusta una vez por año según la variación del índice medio de salarios (IMS). Se usa para actualizar obligaciones laborales, arrendamientos y cuotas de organismos públicos.
+      </p>
+    </div>
+  );
+}

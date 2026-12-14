@@ -119,6 +119,14 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
   { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/3 · 1/2 · 2/3",       palette: "indigo" },
   { href: "/calcular/pension-alimenticia",label: "Pensión alim.",         sub: "CNA arts. 48-59",        palette: "violet" },
   { href: "/calcular/gananciales",       label: "Gananciales",            sub: "sociedad conyugal",      palette: "gold" },
+  { href: "/calcular/actualizacion-dl14500", label: "Actual. D.L. 14.500", sub: "UI · ajuste obligaciones",palette: "teal" },
+  { href: "/calcular/actualizacion-ur",      label: "Actual. por UR",       sub: "ajuste salarial",         palette: "green" },
+  { href: "/calcular/usufructo",             label: "Usufructo",            sub: "nuda prop. · DGI/ITP",    palette: "violet" },
+  { href: "/calcular/donacion-inoficiosa",   label: "Don. inoficiosa",      sub: "Ley 20.021",              palette: "red" },
+  { href: "/calcular/subrogacion-real",      label: "Subrogación real",     sub: "soc. conyugal",           palette: "orange" },
+  { href: "/calcular/milesimas-ph",          label: "Milésimas PH",         sub: "prop. horizontal",        palette: "blue" },
+  { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccion.",       sub: "prorrateo superficie",    palette: "gold" },
+  { href: "/calcular/honorarios-automotor",  label: "Hon. automotor",       sub: "arancel AEU",             palette: "cyan" },
 ];
 
 function CalcSVG({ color }: { color: string }) {
