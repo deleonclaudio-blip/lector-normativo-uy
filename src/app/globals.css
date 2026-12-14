@@ -144,6 +144,34 @@ mark[data-current] {
   text-shadow: 0 0 8px rgba(0, 212, 255, 0.6), 0 0 20px rgba(0, 212, 255, 0.3);
 }
 
+/* ── Hero search — breathing glow en idle, foco intenso ── */
+@keyframes search-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.12), 0 0 10px rgba(0, 255, 65, 0.06);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.32), 0 0 20px rgba(0, 255, 65, 0.14);
+  }
+}
+
+.search-hero {
+  border-color: rgba(0, 255, 65, 0.25);
+  animation: search-pulse 3s ease-in-out infinite;
+}
+.search-hero:focus {
+  animation: none;
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 1px rgba(0, 255, 65, 0.45),
+    0 0 20px rgba(0, 255, 65, 0.20),
+    0 0 40px rgba(0, 255, 65, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-hero { animation: none; }
+}
+
 /* Bordes con brillo — 3 capas */
 .border-glow {
   box-shadow:
