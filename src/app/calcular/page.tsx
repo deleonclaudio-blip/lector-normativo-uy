@@ -81,7 +81,7 @@ export default function CalcIndex() {
               <li key={c.href}>
                 <Link
                   href={c.href}
-                  className="flex flex-col gap-1 rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft transition-all group"
+                  className="calc-card flex flex-col gap-1 rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft group"
                 >
                   <span className="font-mono text-sm font-semibold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
                     {c.label}
