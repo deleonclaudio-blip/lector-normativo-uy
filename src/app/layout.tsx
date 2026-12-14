@@ -108,9 +108,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
 
         <footer className="relative z-10 border-t border-line py-4">
-          <p className="text-center font-mono text-xs text-ink-muted">
-            CADEF &mdash; <span className="text-accent">Claudio de León Facchin</span>
-          </p>
+          <div className="flex flex-col items-center gap-1">
+            <Link href="/" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors tracking-widest uppercase">↑ Inicio</Link>
+            <p className="text-center font-mono text-xs text-ink-muted">
+              CADEF &mdash; <span className="text-accent">Claudio de León Facchin</span>
+            </p>
+          </div>
         </footer>
 
         {/* Decoración de fondo — HUD sci-fi */}

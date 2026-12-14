@@ -13,6 +13,7 @@ const IPC_REF = [
   { label: "2021 (7,96%)", value: "7.96" },
   { label: "2022 (9,13%)", value: "9.13" },
   { label: "2023 (5,11%)", value: "5.11" },
+  { label: "2024 (5,66%)", value: "5.66" },
   { label: "Ingresar variación manual", value: "" },
 ];
 

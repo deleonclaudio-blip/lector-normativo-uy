@@ -64,7 +64,7 @@ export default function PensionAlimenticiaPage() {
         <div>
           <label className={lbl}>Número de hijos alimentarios</label>
           <select className={inp} value={hijos} onChange={e => setHijos(e.target.value)}>
-            {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} hijo{n > 1 ? "s" : ""}</option>)}
+            {[1, 2, 3].map(n => <option key={n} value={n}>{n} hijo{n > 1 ? "s" : ""}</option>)}
             <option value="4">4 o más hijos</option>
           </select>
         </div>

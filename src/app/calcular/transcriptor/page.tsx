@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback, useEffect } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 // SpeechRecognition types (not fully in lib.dom.d.ts)
@@ -182,8 +183,9 @@ export default function TranscriptorPage() {
     <div className="mx-auto max-w-reading space-y-6">
       {/* Header */}
       <div className="relative pl-4 border-l-2 border-accent">
+        <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
         <p
-          className="font-mono text-xs tracking-widest uppercase mb-1"
+          className="font-mono text-xs tracking-widest uppercase mt-1 mb-1"
           style={{ color: "var(--color-accent)", opacity: 0.6 }}
         >
           herramientas
