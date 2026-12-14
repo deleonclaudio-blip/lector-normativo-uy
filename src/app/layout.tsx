@@ -95,7 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="nav-link hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent sm:inline"
+                  className="nav-link hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent sm:inline-block"
                 >
                   {l.label}
                 </Link>

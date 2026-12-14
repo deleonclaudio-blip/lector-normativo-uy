@@ -144,11 +144,27 @@ mark[data-current] {
     0 0 40px rgba(0, 255, 65, 0.18);
 }
 
-/* Nav links con text-shadow en hover */
+/* Nav links — underline deslizante + glow en hover */
 .nav-link {
-  transition: color 0.2s, text-shadow 0.2s;
+  position: relative;
+  transition: color 0.2s, text-shadow 0.2s, letter-spacing 0.2s;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--color-accent);
+  box-shadow: 0 0 6px rgba(0, 255, 65, 0.9), 0 0 12px rgba(0, 255, 65, 0.4);
+  transition: width 0.25s ease;
+}
+.nav-link:hover::after {
+  width: 100%;
 }
 .nav-link:hover {
+  letter-spacing: 0.22em;
   text-shadow: 0 0 8px rgba(0, 255, 65, 0.55), 0 0 18px rgba(0, 255, 65, 0.25);
 }
 
