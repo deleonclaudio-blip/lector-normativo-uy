@@ -109,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         <footer className="relative z-10 border-t border-line py-4">
           <p className="text-center font-mono text-xs text-ink-muted">
-            CADEF &mdash; <span className="text-accent">Claudio de León</span>
+            CADEF &mdash; <span className="text-accent">Claudio de León Facchin</span>
           </p>
         </footer>
 

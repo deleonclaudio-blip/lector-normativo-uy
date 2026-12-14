@@ -17,7 +17,15 @@ export function listDocuments(db: DB, { withJudgments = false } = {}) {
       source: documents.source,
     })
     .from(documents);
-  return (withJudgments ? q : q.where(ne(documents.kind, "sentencia"))).orderBy(desc(documents.fetchedAt)).all();
+  const kindOrder = sql<number>`CASE ${documents.kind}
+    WHEN 'constitucion' THEN 0
+    WHEN 'codigo'       THEN 1
+    WHEN 'decreto_ley'  THEN 2
+    ELSE                     3
+  END`;
+  return (withJudgments ? q : q.where(ne(documents.kind, "sentencia")))
+    .orderBy(kindOrder, asc(documents.year), asc(documents.title))
+    .all();
 }
 
 export function getDocument(db: DB, id: string) {
