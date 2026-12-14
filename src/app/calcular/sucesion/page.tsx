@@ -82,7 +82,7 @@ export default function SucesionPage() {
               r.tieneConyuge && r.cuotaConyuge > 0 && ["Cuota del cónyuge (en legítima)", fmt(r.cuotaConyuge)],
               r.hijos > 0 && r.cuotaHijoPorCabeza > 0 && [`Cuota por hijo (${r.hijos} hijos)`, fmt(r.cuotaHijoPorCabeza)],
               ["Porción disponible (1/2)", fmt(r.disponible)],
-            ].filter(Boolean).map(([l, v]) => (
+            ].filter((x): x is string[] => !!x).map(([l, v]) => (
               <div key={l as string} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l as string}</span>
                 <span className="font-mono text-sm text-ink">{v as string}</span>

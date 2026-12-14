@@ -156,7 +156,7 @@ export default function LiquidacionPage() {
               [`Aguinaldo proporcional (${r.mesesSem} meses del semestre)`, fmt(r.aguinaldo)],
               [`Licencia proporcional (${r.diasLicPagar} días)`, fmt(r.licencia)],
               [`Salario vacacional (100% de licencia)`, fmt(r.salVacacional)],
-            ].filter(Boolean).map(([l, v]) => (
+            ].filter((x): x is string[] => !!x).map(([l, v]) => (
               <div key={l as string} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l as string}</span>
                 <span className="font-mono text-sm text-ink">{v as string}</span>
