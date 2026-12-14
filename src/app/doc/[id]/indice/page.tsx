@@ -6,7 +6,7 @@ import { getDocument, type DocumentWithSections } from "@/lib/documents";
 import { anchorFor } from "@/lib/search";
 import { LEVEL_LABEL } from "@/lib/labels";
 import { TreeBranch } from "@/components/TreeBranch";
-import { isDerogated } from "@/lib/vigencia";
+import { isDerogated, vigencia } from "@/lib/vigencia";
 
 export const dynamic = "force-dynamic";
 
@@ -67,14 +67,21 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
                 {n.first === n.last ? `art. ${n.first}` : `arts. ${n.first}–${n.last}`}
               </span>
             )}
-            {allDerogated && (
+            {allDerogated ? (
               <span
                 className="ml-2 rounded px-1.5 font-mono text-xs font-bold"
-                style={{ color: "var(--color-accent)", background: "var(--color-accent-soft)", border: "1px solid rgba(0,255,65,0.2)" }}
+                style={{ color: "rgba(255,80,80,1)", background: "rgba(255,60,60,0.08)", border: "1px solid rgba(255,60,60,0.3)" }}
               >
                 derogado
               </span>
-            )}
+            ) : n.articles > 0 && n.derogated > 0 ? (
+              <span
+                className="ml-2 rounded px-1.5 font-mono text-xs font-bold"
+                style={{ color: "rgba(255,190,0,1)", background: "rgba(255,180,0,0.08)", border: "1px solid rgba(255,180,0,0.3)" }}
+              >
+                parcial
+              </span>
+            ) : null}
           </>
         );
         const href = `/doc/${documentId}#${anchorFor(n.section.key)}`;
@@ -110,6 +117,8 @@ export default async function IndexPage({ params }: PageProps<"/doc/[id]/indice"
   if (!data) notFound();
   const tree = buildTree(data.sections);
   const { doc } = data;
+  const articles = data.sections.filter((s) => s.level === "articulo" || s.level === "disposicion");
+
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Breadcrumb */}
@@ -138,9 +147,44 @@ export default async function IndexPage({ params }: PageProps<"/doc/[id]/indice"
         <nav aria-label="Índice de la norma" className="rounded border border-line bg-surface px-4 py-3">
           <Tree nodes={tree} documentId={id} depth={0} />
         </nav>
+      ) : articles.length ? (
+        <nav aria-label="Índice de la norma" className="rounded border border-line bg-surface px-4 py-3">
+          <ul className="space-y-0.5">
+            {articles.map((s) => {
+              const vig = vigencia(s.text, s.sourceNotes, s.sourceNoteLinks);
+              const dotColor =
+                vig.status === "derogado" ? "rgba(255,60,60,0.85)" :
+                vig.status === "parcial"  ? "rgba(255,180,0,0.9)" : null;
+              return (
+                <li key={s.id}>
+                  <Link
+                    href={`/doc/${id}#${anchorFor(s.key)}`}
+                    className="flex items-baseline gap-2 rounded px-2 py-1 font-mono text-xs transition-colors hover:bg-accent-soft hover:text-accent"
+                  >
+                    {dotColor ? (
+                      <span
+                        className="relative top-px inline-block shrink-0 rounded-full"
+                        style={{ width: 6, height: 6, backgroundColor: dotColor }}
+                        title={vig.status === "derogado" ? "Derogado" : "Parcialmente derogado"}
+                      />
+                    ) : (
+                      <span className="inline-block shrink-0" style={{ width: 6 }} />
+                    )}
+                    <span className="font-bold" style={{ color: "var(--color-accent)" }}>
+                      {s.level === "articulo" ? `Art. ${s.number ?? "—"}` : `Disp. ${s.number ?? "—"}`}
+                    </span>
+                    {s.heading && (
+                      <span className="font-serif font-normal italic text-ink-muted">{s.heading}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       ) : (
         <p className="font-mono text-xs text-ink-muted">
-          // Esta norma no tiene libros, títulos ni capítulos: lista corrida de artículos.
+          // Esta norma no tiene artículos indexables.
         </p>
       )}
     </div>
