@@ -8,6 +8,7 @@ import { formatCivilDate } from "@/lib/format";
 import { KIND_LABEL, docLabel } from "@/lib/labels";
 
 import { Snippet } from "@/components/Snippet";
+import { listCourts } from "@/lib/judgments";
 import {
   anchorFor,
   parseDirectRef,
@@ -37,9 +38,10 @@ interface Filters {
   hasta: string;
   orden: Order;
   vista: "articulos" | "normas";
+  tribunal: string;
 }
 
-const NO_FILTERS = { tipo: "", norma: "", desde: "", hasta: "", orden: "relevancia" } as const;
+const NO_FILTERS = { tipo: "", norma: "", desde: "", hasta: "", orden: "relevancia", tribunal: "" } as const;
 
 /** URL de búsqueda conservando los filtros activos; omite los vacíos. */
 function searchHref(q: string, f: Filters, page = 1) {
@@ -50,6 +52,7 @@ function searchHref(q: string, f: Filters, page = 1) {
   if (f.hasta) u.set("hasta", f.hasta);
   if (f.orden !== "relevancia") u.set("orden", f.orden);
   if (f.vista === "normas") u.set("vista", "normas");
+  if (f.tribunal) u.set("tribunal", f.tribunal);
   if (page > 1) u.set("p", String(page));
   return `/buscar?${u}`;
 }
@@ -72,6 +75,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
     orden: orden in ORDERS ? (orden as Order) : "relevancia",
     // con una sola norma elegida, agrupar no tiene sentido
     vista: one(params.vista) === "normas" && !one(params.norma) ? "normas" : "articulos",
+    tribunal: one(params.tribunal),
   };
   // "Buscar dentro de los resultados": las palabras nuevas se suman a la consulta (todas deben aparecer).
   const extra = one(params.mas);
@@ -80,7 +84,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   const db = getDb();
   const docs = listDocuments(db, { withJudgments: true });
   const kinds = [...new Set(docs.map((d) => d.kind))];
-  const filtered = Boolean(f.tipo || f.norma || f.desde || f.hasta);
+  const courts = listCourts(db);
+  const filtered = Boolean(f.tipo || f.norma || f.desde || f.hasta || f.tribunal);
 
   let notFoundRef = false;
   const ref = q && !filtered ? parseDirectRef(q) : null;
@@ -102,6 +107,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
         fromYear: year(f.desde),
         toYear: year(f.hasta),
         order: f.orden,
+        court: f.tribunal || undefined,
       };
       if (f.vista === "normas") {
         grouped = searchByDocument(db, q, opts);
@@ -162,6 +168,17 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                 ))}
               </select>
             </div>
+            {courts.length > 0 && (
+              <div className="space-y-1">
+                <label htmlFor="f-tribunal" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">Tribunal</label>
+                <select id="f-tribunal" name="tribunal" defaultValue={f.tribunal} className={inputCls}>
+                  <option value="">Todos</option>
+                  {courts.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <fieldset className="space-y-1">
               <legend className="font-mono text-xs uppercase tracking-wide text-ink-muted">Año</legend>
               <div className="flex items-center gap-2">
@@ -300,6 +317,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               {f.hasta && <input type="hidden" name="hasta" value={f.hasta} />}
               {f.orden !== "relevancia" && <input type="hidden" name="orden" value={f.orden} />}
               {f.vista === "normas" && <input type="hidden" name="vista" value="normas" />}
+              {f.tribunal && <input type="hidden" name="tribunal" value={f.tribunal} />}
               <label htmlFor="q-mas" className="sr-only">Palabras que también deben aparecer</label>
               <input
                 id="q-mas"

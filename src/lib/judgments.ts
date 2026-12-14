@@ -111,6 +111,10 @@ export function getJudgment(db: DB, documentId: string) {
   return db.select().from(judgments).where(eq(judgments.documentId, documentId)).get() ?? null;
 }
 
+export function listCourts(db: DB): string[] {
+  return (db.$client.prepare("SELECT DISTINCT court FROM judgments ORDER BY court").all() as { court: string }[]).map((r) => r.court);
+}
+
 export function listJudgments(db: DB) {
   return db
     .select({

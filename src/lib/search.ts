@@ -102,6 +102,7 @@ export interface SearchOptions {
   fromYear?: number;
   toYear?: number;
   order?: "relevancia" | "reciente" | "antigua";
+  court?: string; // filtro por tribunal (sentencias)
 }
 
 function filterClause(fts: string, opts: SearchOptions) {
@@ -123,9 +124,14 @@ function filterClause(fts: string, opts: SearchOptions) {
     where.push("cast(substr(coalesce(d.promulgated_at, d.published_at), 1, 4) as integer) <= ?");
     params.push(opts.toYear);
   }
+  if (opts.court) {
+    where.push("j.court = ?");
+    params.push(opts.court);
+  }
+  const judgmentJoin = opts.court ? "\n       join judgments j on j.document_id = d.id" : "";
   const from = `from sections_fts
        join sections s on s.rowid = sections_fts.rowid
-       join documents d on d.id = s.document_id
+       join documents d on d.id = s.document_id${judgmentJoin}
        where ${where.join(" and ")}`;
   return { from, params };
 }
