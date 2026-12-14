@@ -24,8 +24,18 @@ const CALCS = [
   // Financiero / deuda
   { href: "/calcular/intereses",          label: "Intereses moratorios",         desc: "Interés simple o compuesto sobre capital adeudado. Tasas DGI, BCU, BPS.", grupo: "Deuda" },
   { href: "/calcular/reajuste",           label: "Reajuste histórico IPC / UI",  desc: "Actualización de montos históricos por variación del IPC o de la UI.", grupo: "Deuda" },
+  { href: "/calcular/horas-extra",         label: "Horas extra",                  desc: "Recargos Ley 5.350: extra diurna 50%, nocturna 75%, feriado 100%.", grupo: "Laboral" },
+  { href: "/calcular/desempleo",           label: "Subsidio por desempleo",       desc: "BPS Ley 15.180: 50% promedio 6 meses, tope 6 BPC, duración 6 meses.", grupo: "Laboral" },
+  { href: "/calcular/bps-autonomo",        label: "BPS autónomo",                 desc: "Aportes trabajador no dependiente: jubilación, FONASA y FRL por ficto.", grupo: "Laboral" },
+  // Tributario
+  { href: "/calcular/irae",                label: "IRAE",                         desc: "25% sobre renta neta vs mínimo patrimonial 0.1%. El mayor de los dos.", grupo: "Tributario" },
+  // Civil / Familia
+  { href: "/calcular/pension-alimenticia", label: "Pensión alimenticia",          desc: "Rango orientativo según número de hijos e ingresos del obligado.", grupo: "Civil" },
+  { href: "/calcular/gananciales",         label: "Liquidación de gananciales",   desc: "Sociedad conyugal: (activos − deudas) / 2 más bienes propios.", grupo: "Civil" },
   // Procesal
   { href: "/calcular/plazos",             label: "Plazos procesales",            desc: "Vencimiento de términos: CGP, CPP 2017, Laboral y Amparo.", grupo: "Procesal" },
+  { href: "/calcular/prescripcion",        label: "Prescripción extintiva",       desc: "Civil, laboral, penal (CP art. 117) y TCA: fecha de prescripción.", grupo: "Procesal" },
+  { href: "/calcular/computo-pena",        label: "Cómputo de pena",              desc: "Preventiva imputable, fechas de 1/3, 1/2, 2/3 y fin de condena.", grupo: "Procesal" },
   // Referencia
   { href: "/calcular/valores",            label: "Valores tributarios",          desc: "BPC, salario mínimo, UI, IRAE mínimo y otros valores vigentes.", grupo: "Referencia" },
 ];

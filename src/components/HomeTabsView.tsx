@@ -111,6 +111,14 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
   { href: "/calcular/plazos",            label: "Plazos procesales",      sub: "CGP · CPP · Laboral",    palette: "indigo" },
   { href: "/calcular/irpf-cat1",         label: "IRPF Cat. I",            sub: "dividendos · intereses",  palette: "gold" },
   { href: "/calcular/aportes-patronales",label: "Aportes patronales",     sub: "costo empleador total",  palette: "orange" },
+  { href: "/calcular/horas-extra",       label: "Horas extra",            sub: "Ley 5.350",              palette: "orange" },
+  { href: "/calcular/desempleo",         label: "Desempleo",              sub: "BPS subsidio",           palette: "blue" },
+  { href: "/calcular/bps-autonomo",      label: "BPS autónomo",           sub: "fictos · FONASA",        palette: "teal" },
+  { href: "/calcular/irae",              label: "IRAE",                   sub: "25% / mínimo patrimonio",palette: "cyan" },
+  { href: "/calcular/prescripcion",      label: "Prescripción",           sub: "civil · laboral · penal",palette: "red" },
+  { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/3 · 1/2 · 2/3",       palette: "indigo" },
+  { href: "/calcular/pension-alimenticia",label: "Pensión alim.",         sub: "CNA arts. 48-59",        palette: "violet" },
+  { href: "/calcular/gananciales",       label: "Gananciales",            sub: "sociedad conyugal",      palette: "gold" },
 ];
 
 function CalcSVG({ color }: { color: string }) {
