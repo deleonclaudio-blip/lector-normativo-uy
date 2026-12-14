@@ -10,13 +10,13 @@ export default function IraePage() {
   const [ingresos, setIngresos] = useState("");
   const [gastos, setGastos] = useState("");
   const [patrimonio, setPatrimonio] = useState("");
-  const [bpc, setBpc] = useState("6476");
+  const [bpc, setBpc] = useState("6864");
 
   const r = useMemo(() => {
     const I = parseFloat(ingresos) || 0;
     const G = parseFloat(gastos) || 0;
     const P = parseFloat(patrimonio) || 0;
-    const bpcN = parseFloat(bpc) || 6476;
+    const bpcN = parseFloat(bpc) || 6864;
 
     if (!I && !P) return null;
 

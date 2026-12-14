@@ -13,16 +13,16 @@ export default function DesempleoPage() {
   const [s4, setS4] = useState("");
   const [s5, setS5] = useState("");
   const [s6, setS6] = useState("");
-  const [bpc, setBpc] = useState("6476");
-  const [smn, setSmn] = useState("22268");
+  const [bpc, setBpc] = useState("6864");
+  const [smn, setSmn] = useState("25383");
 
   const r = useMemo(() => {
     const vals = [s1, s2, s3, s4, s5, s6].map(v => parseFloat(v) || 0);
     const ingresados = vals.filter(v => v > 0);
     if (ingresados.length === 0) return null;
 
-    const bpcN = parseFloat(bpc) || 6476;
-    const smnN = parseFloat(smn) || 22268;
+    const bpcN = parseFloat(bpc) || 6864;
+    const smnN = parseFloat(smn) || 25383;
     const tope = 6 * bpcN;
 
     const promedio = vals.reduce((a, b) => a + b, 0) / 6;

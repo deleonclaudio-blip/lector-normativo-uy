@@ -25,7 +25,7 @@ interface Inputs { materia: string; etapa: string; quantum: string; bpc: string;
 
 function calc(i: Inputs) {
   const q = parseFloat(i.quantum) || 0;
-  const bpc = parseFloat(i.bpc) || 6476;
+  const bpc = parseFloat(i.bpc) || 6864;
   const mat = MATERIAS.find(m => m.id === i.materia) ?? MATERIAS[0];
   const etapa = ETAPAS.find(e => e.id === i.etapa) ?? ETAPAS[0];
   if (!q) return null;
@@ -45,7 +45,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function HonorariosPage() {
-  const [s, setS] = useState<Inputs>({ materia: "civil_patrimonial", etapa: "primera", quantum: "", bpc: "6476" });
+  const [s, setS] = useState<Inputs>({ materia: "civil_patrimonial", etapa: "primera", quantum: "", bpc: "6864" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -79,7 +79,7 @@ export default function HonorariosPage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

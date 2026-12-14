@@ -12,7 +12,7 @@ interface Inputs {
 function calc(i: Inputs) {
   const sal = parseFloat(i.salario) || 0;
   const mes = Math.max(0, parseInt(i.meses) || 0);
-  const bpc = parseFloat(i.bpc) || 6476;
+  const bpc = parseFloat(i.bpc) || 6864;
   if (!sal || !mes) return null;
 
   // Ley 18.099 art. 5: multa = 5 BPC por mes de trabajo no registrado
@@ -28,7 +28,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function MultasPage() {
-  const [s, setS] = useState<Inputs>({ salario: "", meses: "", bpc: "6476" });
+  const [s, setS] = useState<Inputs>({ salario: "", meses: "", bpc: "6864" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -54,7 +54,7 @@ export default function MultasPage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

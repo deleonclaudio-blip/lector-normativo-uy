@@ -7,7 +7,7 @@ interface Inputs { jubilacion: string; bpc: string; }
 
 function calc(i: Inputs) {
   const jub = parseFloat(i.jubilacion) || 0;
-  const bpc = parseFloat(i.bpc) || 6476;
+  const bpc = parseFloat(i.bpc) || 6864;
   if (!jub) return null;
 
   const iass = iassTramos(jub, bpc);
@@ -30,7 +30,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IassPage() {
-  const [s, setS] = useState<Inputs>({ jubilacion: "", bpc: "6476" });
+  const [s, setS] = useState<Inputs>({ jubilacion: "", bpc: "6864" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -52,7 +52,7 @@ export default function IassPage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

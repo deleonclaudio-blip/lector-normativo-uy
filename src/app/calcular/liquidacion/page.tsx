@@ -22,12 +22,12 @@ const IN0: Inputs = {
   egreso: "",
   diasLicGozados: "0",
   pagoPreaviso: true,
-  bpc: "6476",
+  bpc: "6864",
 };
 
 function calc(i: Inputs) {
   const sal = parseFloat(i.salario) || 0;
-  const bpc = parseFloat(i.bpc) || 6476;
+  const bpc = parseFloat(i.bpc) || 6864;
   if (!sal || !i.ingreso || !i.egreso) return null;
   const ing = new Date(i.ingreso);
   const egr = new Date(i.egreso);
@@ -129,7 +129,7 @@ export default function LiquidacionPage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={s.bpc} onChange={e => set("bpc", e.target.value)} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => set("bpc", e.target.value)} />
           </div>
         </div>
 

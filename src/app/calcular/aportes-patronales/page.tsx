@@ -26,14 +26,14 @@ const FONASA_CATS = [
 
 export default function AportesPatronalesPage() {
   const [salario, setSalario] = useState("");
-  const [bpc, setBpc] = useState("6476");
+  const [bpc, setBpc] = useState("6864");
   const [sectorIdx, setSectorIdx] = useState(0);
   const [fonasaIdx, setFonasaIdx] = useState(0);
   const [verDetalle, setVerDetalle] = useState(false);
 
   const r = useMemo(() => {
     const S = parseFloat(salario) || 0;
-    const bpcN = parseFloat(bpc) || 6476;
+    const bpcN = parseFloat(bpc) || 6864;
     if (!S) return null;
 
     const sector = SECTORES[sectorIdx];
@@ -87,7 +87,7 @@ export default function AportesPatronalesPage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
         </div>
         <div>

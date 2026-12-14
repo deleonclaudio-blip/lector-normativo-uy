@@ -30,11 +30,11 @@ const FONASA_CATS = [
 export default function BpsAutonomoPage() {
   const [catIdx, setCatIdx] = useState(0);
   const [ingresoReal, setIngresoReal] = useState("");
-  const [bpc, setBpc] = useState("6476");
+  const [bpc, setBpc] = useState("6864");
   const [fonasaIdx, setFonasaIdx] = useState(0);
 
   const r = useMemo(() => {
-    const bpcN = parseFloat(bpc) || 6476;
+    const bpcN = parseFloat(bpc) || 6864;
     const cat = CATEGORIAS[catIdx];
     const fonasa = FONASA_CATS[fonasaIdx];
 

@@ -14,7 +14,7 @@ function calc(i: Inputs) {
   const ing = parseFloat(i.ingresosBimestre) || 0;
   const ret = parseFloat(i.retencionesAcumuladas) || 0;
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
-  const bpc = parseFloat(i.bpc) || 6476;
+  const bpc = parseFloat(i.bpc) || 6864;
   if (!ing) return null;
 
   // IRPF trabajo independiente - anticipo bimestral (DGI Formulario 1102)
@@ -50,7 +50,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfIndependientePage() {
-  const [s, setS] = useState<Inputs>({ ingresosBimestre: "", retencionesAcumuladas: "0", hijos: "0", bpc: "6476" });
+  const [s, setS] = useState<Inputs>({ ingresosBimestre: "", retencionesAcumuladas: "0", hijos: "0", bpc: "6864" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -80,7 +80,7 @@ export default function IrpfIndependientePage() {
           </div>
           <div>
             <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6476" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>
