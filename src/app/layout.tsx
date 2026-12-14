@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 viewBox="0 0 22 22"
                 fill="none"
                 aria-hidden="true"
-                className="text-accent opacity-80 group-hover:opacity-100 transition-opacity"
+                className="icon-cadef text-accent"
               >
                 <polygon
                   points="11,1 21,11 11,21 1,11"
