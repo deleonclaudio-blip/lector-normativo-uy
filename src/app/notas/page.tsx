@@ -88,7 +88,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
       ) : (
         <ul className="space-y-3">
           {list.map((n) => (
-            <li key={n.id} className="rounded border border-line bg-surface p-4 space-y-2 transition-colors hover:border-line">
+            <li key={n.id} className="calc-card rounded border border-line bg-surface p-4 space-y-2 hover:border-accent">
               <Link
                 href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
                 className="group block font-mono text-xs text-ink-muted hover:text-ink transition-colors"
