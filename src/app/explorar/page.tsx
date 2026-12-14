@@ -24,9 +24,19 @@ const PLURAL: Record<string, string> = {
 
 type DocVig = "vigente" | "derogado" | "parcial";
 
+const VIG_FILTER_VALUES = ["", "vigente", "parcial", "derogado"] as const;
+type VigFilter = (typeof VIG_FILTER_VALUES)[number];
+const VIG_FILTER_LABEL: Record<VigFilter, string> = {
+  "": "Todos",
+  vigente: "Vigentes",
+  parcial: "Con cambios",
+  derogado: "Derogados",
+};
+
 export default async function ExplorePage({ searchParams }: PageProps<"/explorar">) {
-  const { orden } = await searchParams;
+  const { orden, vig: vigParam } = await searchParams;
   const byYear = orden === "anio";
+  const vigFilter: VigFilter = VIG_FILTER_VALUES.includes(vigParam as VigFilter) ? (vigParam as VigFilter) : "";
   const db = getDb();
   const docs = listDocuments(db, { withJudgments: true });
 
@@ -55,8 +65,26 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
     parcial:  { color: "rgba(255,180,0,0.9)",  label: "Parcialmente derogado" },
   };
 
+  function explorarHref(o: { orden?: string; vig?: VigFilter }) {
+    const p = new URLSearchParams();
+    const ord = o.orden ?? (byYear ? "anio" : "");
+    if (ord) p.set("orden", ord);
+    const v = o.vig ?? vigFilter;
+    if (v) p.set("vig", v);
+    const s = p.toString();
+    return s ? `/explorar?${s}` : "/explorar";
+  }
+
+  const visibleDocs = vigFilter
+    ? docs.filter((d) => {
+        const v = vigMap.get(d.id);
+        if (vigFilter === "vigente") return v === "vigente" || v === undefined;
+        return v === vigFilter;
+      })
+    : docs;
+
   const groups = new Map<string, typeof docs>();
-  for (const d of docs) {
+  for (const d of visibleDocs) {
     const k = byYear ? String(d.promulgatedAt?.slice(0, 4) ?? d.year ?? "Sin fecha") : d.kind;
     groups.set(k, [...(groups.get(k) ?? []), d]);
   }
@@ -67,7 +95,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
     list.sort((a, b) => (b.promulgatedAt ?? "").localeCompare(a.promulgatedAt ?? "") || a.title.localeCompare(b.title, "es"));
   }
 
-  const totalDocs = docs.length;
+  const totalDocs = visibleDocs.length;
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -78,16 +106,18 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
           <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
             Explorar
           </h1>
-          {totalDocs > 0 && (
-            <span className="font-mono text-xs text-ink-muted">[{totalDocs} normas]</span>
+          {docs.length > 0 && (
+            <span className="font-mono text-xs text-ink-muted">
+              [{totalDocs}{vigFilter ? `/${docs.length}` : ""} normas]
+            </span>
           )}
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Agrupar */}
       <nav aria-label="Agrupar" className="flex gap-2">
         <Link
-          href="/explorar"
+          href={explorarHref({ orden: "" })}
           aria-current={!byYear ? "page" : undefined}
           className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
             !byYear
@@ -98,7 +128,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
           Por tipo
         </Link>
         <Link
-          href="/explorar?orden=anio"
+          href={explorarHref({ orden: "anio" })}
           aria-current={byYear ? "page" : undefined}
           className={`rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
             byYear
@@ -110,9 +140,41 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
         </Link>
       </nav>
 
+      {/* Filtro vigencia */}
+      <nav aria-label="Filtrar por vigencia" className="flex flex-wrap gap-2">
+        {VIG_FILTER_VALUES.map((v) => {
+          const active = vigFilter === v;
+          const dotColor = v === "derogado" ? "rgba(255,60,60,0.85)" : v === "parcial" ? "rgba(255,180,0,0.9)" : null;
+          return (
+            <Link
+              key={v}
+              href={explorarHref({ vig: v })}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wide transition-all ${
+                active
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line text-ink-muted hover:border-accent hover:text-accent"
+              }`}
+            >
+              {dotColor && (
+                <span
+                  className="inline-block rounded-full"
+                  style={{ width: 6, height: 6, backgroundColor: dotColor, flexShrink: 0 }}
+                />
+              )}
+              {VIG_FILTER_LABEL[v]}
+            </Link>
+          );
+        })}
+      </nav>
+
       {docs.length === 0 ? (
         <p className="rounded border border-dashed border-line bg-surface p-5 font-mono text-xs text-ink-muted">
           // Todavía no hay nada cargado.
+        </p>
+      ) : visibleDocs.length === 0 ? (
+        <p className="rounded border border-dashed border-line bg-surface p-5 font-mono text-xs text-ink-muted">
+          // No hay normas con ese estado de vigencia.
         </p>
       ) : (
         keys.map((k) => {
