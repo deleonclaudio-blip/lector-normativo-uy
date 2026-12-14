@@ -22,10 +22,38 @@ const PLURAL: Record<string, string> = {
   otro: "Otros",
 };
 
+type DocVig = "vigente" | "derogado" | "parcial";
+
 export default async function ExplorePage({ searchParams }: PageProps<"/explorar">) {
   const { orden } = await searchParams;
   const byYear = orden === "anio";
-  const docs = listDocuments(getDb(), { withJudgments: true });
+  const db = getDb();
+  const docs = listDocuments(db, { withJudgments: true });
+
+  const vigRows = db.$client
+    .prepare(
+      `SELECT document_id,
+              COUNT(*) AS total,
+              SUM(CASE WHEN
+                (LOWER(source_notes) LIKE '%derogado por:%' OR LOWER(source_notes) LIKE '%derogada por:%'
+                 OR LOWER(source_notes) LIKE '%suprimido por:%' OR LOWER(source_notes) LIKE '%suprimida por:%')
+                AND LOWER(source_notes) NOT LIKE '%anteriormente derogado%'
+                AND LOWER(source_notes) NOT LIKE '%anteriormente suprimido%'
+              THEN 1 ELSE 0 END) AS derogated
+       FROM sections WHERE level='articulo' GROUP BY document_id`,
+    )
+    .all() as Array<{ document_id: string; total: number; derogated: number }>;
+
+  const vigMap = new Map<string, DocVig>();
+  for (const r of vigRows) {
+    if (r.total === 0) continue;
+    vigMap.set(r.document_id, r.derogated === 0 ? "vigente" : r.derogated >= r.total ? "derogado" : "parcial");
+  }
+
+  const VIG_DOT: Record<Exclude<DocVig, "vigente">, { color: string; label: string }> = {
+    derogado: { color: "rgba(255,60,60,0.85)", label: "Derogado" },
+    parcial:  { color: "rgba(255,180,0,0.9)",  label: "Parcialmente derogado" },
+  };
 
   const groups = new Map<string, typeof docs>();
   for (const d of docs) {
@@ -113,9 +141,21 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                       href={`/doc/${d.id}`}
                       className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded border border-transparent px-3 py-2 hover:border-accent hover:bg-surface"
                     >
-                      <span className="font-mono text-sm text-ink">
+                      <span className="flex items-baseline gap-2 font-mono text-sm text-ink">
+                        {(() => {
+                          const v = vigMap.get(d.id);
+                          const dot = v && v !== "vigente" ? VIG_DOT[v] : null;
+                          return dot ? (
+                            <span
+                              className="relative top-px inline-block shrink-0 rounded-full"
+                              style={{ width: 7, height: 7, backgroundColor: dot.color }}
+                              title={dot.label}
+                              aria-label={dot.label}
+                            />
+                          ) : null;
+                        })()}
                         {d.shortTitle && d.kind !== "sentencia" ? (
-                          <span className="mr-2 font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
+                          <span className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
                             {d.shortTitle}
                           </span>
                         ) : null}
