@@ -11,6 +11,18 @@ export default function HomePage() {
   const docs = listDocuments(db);
   const known = db.$client.prepare("select id from documents").pluck().all() as string[];
 
+  const totalNormas  = (db.$client.prepare("select count(*) from documents").pluck().get() as number) ?? 0;
+  const totalArts    = (db.$client.prepare("select count(*) from sections where level='articulo'").pluck().get() as number) ?? 0;
+  const totalNotas   = (db.$client.prepare("select count(*) from notes").pluck().get() as number) ?? 0;
+  const totalFavs    = (db.$client.prepare("select count(*) from favorites").pluck().get() as number) ?? 0;
+
+  const stats = [
+    { label: "normas",    value: totalNormas },
+    { label: "artículos", value: totalArts   },
+    { label: "notas",     value: totalNotas  },
+    { label: "favoritos", value: totalFavs   },
+  ];
+
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Búsqueda */}
@@ -40,6 +52,29 @@ export default function HomePage() {
           <code className="text-accent opacity-70">sentencia 420/2020</code>
         </p>
       </section>
+
+      {/* Stats HUD */}
+      {totalNormas > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="rounded border border-line bg-surface px-3 py-2.5 text-center"
+              style={{ boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)" }}
+            >
+              <p
+                className="font-mono text-lg font-bold tabular-nums leading-none"
+                style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.45)" }}
+              >
+                {s.value.toLocaleString("es-UY")}
+              </p>
+              <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted">
+                {s.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <ContinueReading known={known} />
 
