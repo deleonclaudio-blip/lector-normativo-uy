@@ -67,7 +67,7 @@ export function toFtsQuery(input: string): string | null {
       continue;
     }
     const prefix = m[2].endsWith("*");
-    const word = m[2].replace(/[^\p{L}\p{N}]/gu, "");
+    const word = m[2].replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     if (word) parts.push(`"${word}"${prefix ? "*" : ""}`);
   }
   return parts.length ? parts.join(" ") : null;
