@@ -250,7 +250,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               <li key={n.noteId}>
                 <Link
                   href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
-                  className="block rounded border-l-2 border-accent bg-surface px-3 py-2 hover:bg-accent-soft transition-colors"
+                  className="calc-card block rounded border-l-2 border-accent bg-surface px-3 py-2 hover:bg-accent-soft"
                   style={{ borderColor: "var(--color-accent)" }}
                 >
                   <p className="font-mono text-xs text-ink-muted">
@@ -358,7 +358,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                 const headingId = `g-${g.documentId}`;
                 return (
                   <li key={g.documentId}>
-                    <section aria-labelledby={headingId} className="rounded border border-line bg-surface overflow-hidden transition-all hover:border-accent">
+                    <section aria-labelledby={headingId} className="calc-card rounded border border-line bg-surface overflow-hidden hover:border-accent">
                       <div className="px-4 py-3 border-b border-line flex flex-wrap items-baseline justify-between gap-x-3">
                         <h3 id={headingId}>
                           <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
@@ -432,7 +432,7 @@ function HitCard({ h }: { h: SearchHit }) {
   return (
     <Link
       href={`/doc/${h.documentId}#${anchorFor(h.sectionKey)}`}
-      className="block rounded border border-line bg-surface overflow-hidden transition-all hover:border-accent hover:bg-accent-soft group"
+      className="calc-card block rounded border border-line bg-surface overflow-hidden hover:border-accent hover:bg-accent-soft group"
     >
       {/* Cabecera de la tarjeta */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-4 py-2.5">
