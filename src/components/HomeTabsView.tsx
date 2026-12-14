@@ -106,6 +106,11 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
   { href: "/calcular/patrimonio",        label: "Patrimonio",             sub: "IP persona física",    palette: "cyan" },
   { href: "/calcular/alquiler",          label: "Reajuste alquiler",      sub: "Ley 14.219",           palette: "green" },
   { href: "/calcular/valores",           label: "Valores tributarios",    sub: "BPC · UI · SMN",       palette: "accent" },
+  { href: "/calcular/intereses",         label: "Intereses moratorios",   sub: "mora simple/compuesto",  palette: "red" },
+  { href: "/calcular/reajuste",          label: "Reajuste IPC / UI",      sub: "actualización histórica", palette: "cyan" },
+  { href: "/calcular/plazos",            label: "Plazos procesales",      sub: "CGP · CPP · Laboral",    palette: "indigo" },
+  { href: "/calcular/irpf-cat1",         label: "IRPF Cat. I",            sub: "dividendos · intereses",  palette: "gold" },
+  { href: "/calcular/aportes-patronales",label: "Aportes patronales",     sub: "costo empleador total",  palette: "orange" },
 ];
 
 function CalcSVG({ color }: { color: string }) {

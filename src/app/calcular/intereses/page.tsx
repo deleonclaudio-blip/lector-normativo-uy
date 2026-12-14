@@ -1,0 +1,131 @@
+"use client";
+import { useState, useMemo } from "react";
+import Link from "next/link";
+import { fmt, fmtN } from "@/lib/calc";
+import type { Metadata } from "next";
+
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
+
+const TASAS = [
+  { label: "Manual", value: "" },
+  { label: "Tasa legal BCU (verificar en bcu.gub.uy)", value: "48" },
+  { label: "Mora DGI (verificar en dgi.gub.uy)", value: "120" },
+  { label: "Mora BPS (verificar en bps.gub.uy)", value: "36" },
+];
+
+export default function InteresesPage() {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const haceUn = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+
+  const [capital, setCapital] = useState("");
+  const [desde, setDesde] = useState(haceUn);
+  const [hasta, setHasta] = useState(hoy);
+  const [tasaAnual, setTasaAnual] = useState("");
+  const [preset, setPreset] = useState("");
+  const [modalidad, setModalidad] = useState<"simple" | "compuesto">("simple");
+
+  function handlePreset(v: string) {
+    setPreset(v);
+    if (v) setTasaAnual(v);
+  }
+
+  const r = useMemo(() => {
+    const C = parseFloat(capital) || 0;
+    if (!C || !desde || !hasta || !tasaAnual) return null;
+    const d1 = new Date(desde);
+    const d2 = new Date(hasta);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 <= d1) return null;
+    const days = (d2.getTime() - d1.getTime()) / 86400000;
+    const years = days / 365;
+    const rate = parseFloat(tasaAnual) / 100;
+    const intereses = modalidad === "simple"
+      ? C * rate * years
+      : C * (Math.pow(1 + rate, years) - 1);
+    return { dias: Math.round(days), intereses, total: C + intereses };
+  }, [capital, desde, hasta, tasaAnual, modalidad]);
+
+  return (
+    <div className="mx-auto max-w-reading space-y-6">
+      <div className="relative pl-4 border-l-2 border-accent">
+        <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+          Intereses moratorios
+        </h1>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Interés simple o compuesto sobre capital adeudado</p>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-4">
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
+
+        <div>
+          <label className={lbl}>Capital ($)</label>
+          <input className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={lbl}>Desde</label>
+            <input className={inp} type="date" value={desde} onChange={e => setDesde(e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>Hasta</label>
+            <input className={inp} type="date" value={hasta} onChange={e => setHasta(e.target.value)} />
+          </div>
+        </div>
+
+        <div>
+          <label className={lbl}>Referencia de tasa</label>
+          <select
+            className={inp}
+            value={preset}
+            onChange={e => handlePreset(e.target.value)}
+          >
+            {TASAS.map(t => <option key={t.label} value={t.value}>{t.label}</option>)}
+          </select>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={lbl}>Tasa anual nominal (%)</label>
+            <input className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={tasaAnual} onChange={e => setTasaAnual(e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>Modalidad</label>
+            <select className={inp} value={modalidad} onChange={e => setModalidad(e.target.value as "simple" | "compuesto")}>
+              <option value="simple">Interés simple</option>
+              <option value="compuesto">Interés compuesto</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-1">
+        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// resultado</p>
+        {!r ? (
+          <p className="font-mono text-xs text-ink-muted">Completá capital, fechas y tasa.</p>
+        ) : (
+          <>
+            {[
+              [`Días transcurridos`, `${fmtN(r.dias, 0)} días`],
+              [`Tasa anual`, `${tasaAnual}%`],
+              [`Intereses (${modalidad})`, fmt(r.intereses)],
+            ].map(([l, v]) => (
+              <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
+                <span className="font-mono text-xs text-ink-muted">{l}</span>
+                <span className="font-mono text-sm text-ink">{v}</span>
+              </div>
+            ))}
+            <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
+              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Total a cobrar</span>
+              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.3)" }}>{fmt(r.total)}</span>
+            </div>
+          </>
+        )}
+      </div>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+        Las tasas son orientativas. Verificar vigentes en BCU (bcu.gub.uy), DGI (dgi.gub.uy) y BPS (bps.gub.uy).
+      </p>
+    </div>
+  );
+}

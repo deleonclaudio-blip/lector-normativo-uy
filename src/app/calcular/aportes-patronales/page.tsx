@@ -1,0 +1,176 @@
+"use client";
+import { useState, useMemo } from "react";
+import Link from "next/link";
+import { fmt, fmtN, irpfCat2 } from "@/lib/calc";
+
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
+
+// Tasas BSE accidentes de trabajo por sector (aproximadas)
+const SECTORES = [
+  { label: "Comercio / servicios", bse: 0.3 },
+  { label: "Industria manufacturera", bse: 1.5 },
+  { label: "Construcción", bse: 5.0 },
+  { label: "Agro / forestal", bse: 2.0 },
+  { label: "Transporte / logística", bse: 2.5 },
+  { label: "Salud", bse: 1.0 },
+];
+
+// Categorías FONASA trabajador
+const FONASA_CATS = [
+  { label: "Sin hijos a cargo", tasa: 3.0 },
+  { label: "Con hijos a cargo", tasa: 4.5 },
+  { label: "Con hijos y cónyuge a cargo", tasa: 6.0 },
+  { label: "Con cónyuge sin cobertura", tasa: 4.5 },
+];
+
+export default function AportesPatronalesPage() {
+  const [salario, setSalario] = useState("");
+  const [bpc, setBpc] = useState("6476");
+  const [sectorIdx, setSectorIdx] = useState(0);
+  const [fonasaIdx, setFonasaIdx] = useState(0);
+  const [verDetalle, setVerDetalle] = useState(false);
+
+  const r = useMemo(() => {
+    const S = parseFloat(salario) || 0;
+    const bpcN = parseFloat(bpc) || 6476;
+    if (!S) return null;
+
+    const sector = SECTORES[sectorIdx];
+    const fonasa = FONASA_CATS[fonasaIdx];
+
+    // Aportes patronales (% sobre salario nominal)
+    const jubilacionP = S * 0.075;       // 7.5%
+    const fonasaP = S * 0.05;            // 5%
+    const frlP = S * 0.00125;            // 0.125% FRL patronal
+    const fonGarantia = S * 0.00025;     // 0.025% Fondo garantía créditos laborales
+    const bseP = S * (sector.bse / 100); // BSE accidentes (variable por sector)
+    const totalPatronal = jubilacionP + fonasaP + frlP + fonGarantia + bseP;
+
+    // Aportes del trabajador (a título informativo)
+    const jubilacionT = S * 0.15;        // 15%
+    const fonasaT = S * (fonasa.tasa / 100);
+    const frlT = S * 0.001;              // 0.1% FRL
+    const irpf = irpfCat2(S, bpcN);
+    const totalDescuentos = jubilacionT + fonasaT + frlT + irpf;
+    const liquido = S - totalDescuentos;
+
+    // Costo total empleador
+    const costoTotal = S + totalPatronal;
+
+    return {
+      S, bpcN,
+      patronal: { jubilacionP, fonasaP, frlP, fonGarantia, bseP, total: totalPatronal },
+      trabajador: { jubilacionT, fonasaT, frlT, irpf, total: totalDescuentos, liquido },
+      costoTotal,
+      sector,
+      fonasa,
+    };
+  }, [salario, bpc, sectorIdx, fonasaIdx]);
+
+  return (
+    <div className="mx-auto max-w-reading space-y-6">
+      <div className="relative pl-4 border-l-2 border-accent">
+        <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+          Aportes patronales
+        </h1>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Costo total empleador — BPS, FONASA, BSE, FRL</p>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-4">
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={lbl}>Salario nominal mensual ($)</label>
+            <input className={inp} type="number" min="0" placeholder="0" value={salario} onChange={e => setSalario(e.target.value)} />
+          </div>
+          <div>
+            <label className={lbl}>BPC vigente ($)</label>
+            <input className={inp} type="number" min="0" placeholder="6476" value={bpc} onChange={e => setBpc(e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label className={lbl}>Sector de actividad (tasa BSE)</label>
+          <select className={inp} value={sectorIdx} onChange={e => setSectorIdx(Number(e.target.value))}>
+            {SECTORES.map((s, i) => <option key={i} value={i}>{s.label} ({s.bse}%)</option>)}
+          </select>
+        </div>
+        <div>
+          <label className={lbl}>Categoría FONASA del trabajador</label>
+          <select className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
+            {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label} ({f.tasa}%)</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="rounded border border-line bg-surface p-4 space-y-1">
+        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// resumen</p>
+        {!r ? (
+          <p className="font-mono text-xs text-ink-muted">Ingresá el salario para calcular.</p>
+        ) : (
+          <>
+            {[
+              ["Salario nominal", fmt(r.S)],
+              ["Aportes patronales (total)", fmt(r.patronal.total)],
+              ["Salario líquido del trabajador", fmt(r.trabajador.liquido)],
+            ].map(([l, v]) => (
+              <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
+                <span className="font-mono text-xs text-ink-muted">{l}</span>
+                <span className="font-mono text-sm text-ink">{v}</span>
+              </div>
+            ))}
+            <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
+              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Costo total empleador</span>
+              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.3)" }}>{fmt(r.costoTotal)}</span>
+            </div>
+
+            <button
+              onClick={() => setVerDetalle(!verDetalle)}
+              className="mt-3 font-mono text-xs text-ink-muted hover:text-accent transition-colors"
+            >
+              {verDetalle ? "▲ ocultar detalle" : "▼ ver detalle completo"}
+            </button>
+
+            {verDetalle && r && (
+              <div className="mt-3 space-y-4">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// aportes patronales</p>
+                  {[
+                    [`Jubilación (7.5%)`, r.patronal.jubilacionP],
+                    [`FONASA patronal (5%)`, r.patronal.fonasaP],
+                    [`BSE accidentes (${r.sector.bse}%)`, r.patronal.bseP],
+                    [`FRL patronal (0.125%)`, r.patronal.frlP],
+                    [`Fondo garantía (0.025%)`, r.patronal.fonGarantia],
+                  ].map(([l, v]) => (
+                    <div key={l as string} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
+                      <span className="font-mono text-xs text-ink-muted">{l as string}</span>
+                      <span className="font-mono text-xs text-ink">{fmt(v as number)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// descuentos del trabajador</p>
+                  {[
+                    [`Jubilación (15%)`, r.trabajador.jubilacionT],
+                    [`FONASA trabajador (${r.fonasa.tasa}%)`, r.trabajador.fonasaT],
+                    [`FRL trabajador (0.1%)`, r.trabajador.frlT],
+                    [`IRPF Cat. II`, r.trabajador.irpf],
+                  ].map(([l, v]) => (
+                    <div key={l as string} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
+                      <span className="font-mono text-xs text-ink-muted">{l as string}</span>
+                      <span className="font-mono text-xs text-ink">{fmt(v as number)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+        Tasas BSE aproximadas según sector; verificar con BSE (bse.com.uy). FONASA patronal sin tope de BPC.
+      </p>
+    </div>
+  );
+}
