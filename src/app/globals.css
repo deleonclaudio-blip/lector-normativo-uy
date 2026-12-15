@@ -88,8 +88,14 @@ body::before {
     0 0 20px  rgba(0, 255, 65, 0.10);
 }
 
+@keyframes target-glow {
+  0%   { background-color: rgba(0,255,65,0.11); box-shadow: inset 3px 0 0 rgba(0,255,65,0.55); }
+  45%  { background-color: rgba(0,255,65,0.05); }
+  100% { background-color: var(--color-mark);   box-shadow: inset 1px 0 0 rgba(0,255,65,0.18); }
+}
+
 article:target {
-  background: var(--color-mark);
+  animation: target-glow 2.8s ease-out forwards;
 }
 
 mark[data-current] {
@@ -125,7 +131,11 @@ mark[data-current] {
 .stagger-list > *:nth-child(5) { animation-delay: 0.28s; }
 .stagger-list > *:nth-child(6) { animation-delay: 0.34s; }
 .stagger-list > *:nth-child(7) { animation-delay: 0.38s; }
-.stagger-list > *:nth-child(8) { animation-delay: 0.42s; }
+.stagger-list > *:nth-child(8)  { animation-delay: 0.42s; }
+.stagger-list > *:nth-child(9)  { animation-delay: 0.46s; }
+.stagger-list > *:nth-child(10) { animation-delay: 0.50s; }
+.stagger-list > *:nth-child(11) { animation-delay: 0.54s; }
+.stagger-list > *:nth-child(12) { animation-delay: 0.58s; }
 
 @media (prefers-reduced-motion: reduce) {
   .stagger-list > * { animation: none; }
@@ -202,10 +212,18 @@ mark[data-current] {
   navigation: auto;
 }
 
-::view-transition-old(root),
+@keyframes vt-out {
+  to { opacity: 0; transform: scale(0.985) translateY(-8px); filter: blur(1px); }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: scale(0.99) translateY(10px); filter: blur(1px); }
+}
+
+::view-transition-old(root) {
+  animation: vt-out 0.20s cubic-bezier(0.4, 0, 1, 1) both;
+}
 ::view-transition-new(root) {
-  animation-duration: 0.18s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation: vt-in 0.32s cubic-bezier(0, 0, 0.2, 1) both;
 }
 
 main {
@@ -313,4 +331,145 @@ main {
   bottom: -1px;
   right: -1px;
   border-width: 0 1px 1px 0;
+}
+
+/* ══════════════════════════════════════════════════
+   MEJORAS VISUALES — profundidad, movimiento, flujo
+   ══════════════════════════════════════════════════ */
+
+/* ── Scroll-driven reveal ── */
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(22px) scale(0.97); filter: blur(2px); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    filter: blur(0);   }
+}
+
+.reveal {
+  animation: reveal-up 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 38%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; opacity: 1; transform: none; filter: none; }
+}
+
+/* ── Float suave (decoración, logo) ── */
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-7px); }
+}
+.anim-float { animation: gentle-float 5s ease-in-out infinite; }
+
+/* ── Shimmer sweep sobre CTAs ── */
+@keyframes shimmer-pass {
+  0%   { transform: translateX(-120%) skewX(-14deg); }
+  100% { transform: translateX(260%)  skewX(-14deg); }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent   0%,
+    rgba(0,255,65,0.16) 50%,
+    transparent   100%
+  );
+  animation: shimmer-pass 3s ease-in-out infinite;
+  animation-delay: 0.6s;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Gradient sweep en línea de acento del header ── */
+@keyframes accent-flow {
+  0%   { background-position: -100% 0; }
+  100% { background-position: 200%  0; }
+}
+.accent-flow {
+  background: linear-gradient(90deg,
+    transparent          0%,
+    rgba(0,255,65,0.65)  22%,
+    rgba(0,212,255,0.55) 50%,
+    rgba(0,255,65,0.65)  78%,
+    transparent          100%
+  );
+  background-size: 200% auto;
+  animation: accent-flow 5s linear infinite;
+}
+
+/* ── Profundidad multicapa para tarjetas ── */
+.depth-card {
+  box-shadow:
+    0 1px 2px   rgba(0,0,0,0.30),
+    0 4px 8px   rgba(0,0,0,0.22),
+    0 12px 24px rgba(0,0,0,0.14),
+    0 0 0 1px   rgba(255,255,255,0.04);
+  transition: box-shadow 0.32s ease, transform 0.32s ease;
+}
+.depth-card:hover {
+  box-shadow:
+    0 2px 4px   rgba(0,0,0,0.35),
+    0 8px 16px  rgba(0,0,0,0.28),
+    0 20px 40px rgba(0,0,0,0.18),
+    0 0 0 1px   rgba(0,255,65,0.16),
+    0 0 24px    rgba(0,255,65,0.07);
+  transform: translateY(-3px);
+}
+
+/* ── Borde pulsante (variante animada de border-glow) ── */
+@keyframes border-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(0,255,65,0.22),
+      0 0 8px   rgba(0,255,65,0.10),
+      inset 0 0 0 1px rgba(0,255,65,0.06);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(0,255,65,0.40),
+      0 0 18px  rgba(0,255,65,0.20),
+      inset 0 0 0 1px rgba(0,255,65,0.12);
+  }
+}
+.border-glow-pulse { animation: border-pulse 3.5s ease-in-out infinite; }
+
+/* ── Flicker sobre texto de acento secundario ── */
+@keyframes text-flicker-slow {
+  0%, 88%, 92%, 95%, 100% { opacity: 1; }
+  89%                     { opacity: 0.86; }
+  93%                     { opacity: 0.95; }
+  96%                     { opacity: 0.88; }
+}
+.text-flicker { animation: text-flicker-slow 11s ease-in-out infinite; animation-delay: 4s; }
+
+/* ── Hover mejorado en calc-card (más profundidad + timing suave) ── */
+.calc-card {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, border-color 0.22s, background-color 0.22s;
+}
+.calc-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  box-shadow:
+    0 0 0 1px rgba(0, 255, 65, 0.32),
+    0 0 20px  rgba(0, 255, 65, 0.12),
+    0 8px 32px rgba(0, 0, 0, 0.5),
+    0 16px 48px rgba(0, 0, 0, 0.25);
+}
+
+/* ── Gradiente tenue en fondo del hero ── */
+@keyframes hero-glow-shift {
+  0%, 100% { opacity: 0.07; transform: scale(1)    translateY(0); }
+  50%       { opacity: 0.11; transform: scale(1.06) translateY(-12px); }
+}
+.hero-glow {
+  animation: hero-glow-shift 8s ease-in-out infinite;
 }

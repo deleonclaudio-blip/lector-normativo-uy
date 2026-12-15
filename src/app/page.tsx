@@ -50,7 +50,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Logo */}
-      <div className="pt-2 pb-1">
+      <div className="pt-2 pb-1 anim-float">
         <CadefLogo variant="full" className="w-full max-w-sm h-auto" />
       </div>
 

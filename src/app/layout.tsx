@@ -44,8 +44,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Header */}
         <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-[14px]">
-          {/* Línea de acento superior */}
-          <div className="h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-60" />
+          {/* Línea de acento superior animada */}
+          <div className="h-px accent-flow" />
           <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
             {/* Logo / título */}
             <Link href="/" className="shrink-0 group flex items-center gap-2" aria-label="CADEF — inicio">
