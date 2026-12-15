@@ -22,6 +22,8 @@ import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
 import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
+import { DocToc, type TocHeading } from "@/components/DocToc";
+import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
 import { getDocument, type DocumentWithSections } from "@/lib/documents";
@@ -111,6 +113,12 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     linksBySection.set(k, [...(linksBySection.get(k) ?? []), l]);
   }
   const judgmentsList = listJudgments(db).filter((j) => j.documentId !== id);
+
+  const tocHeadings: TocHeading[] = judgment
+    ? []
+    : sections
+        .filter((s) => !["articulo", "disposicion"].includes(s.level) && s.sourceState !== "missing_in_source")
+        .map((s) => ({ anchor: anchorFor(s.key), level: s.level, number: s.number, heading: s.heading }));
   // en una sentencia, las citas a normas se detectan al vuelo sobre su único bloque de texto
   const judgmentText = judgment ? (sections.find((s) => s.level === "disposicion")?.text ?? "") : "";
   const cited = judgment ? citationProposals(db, id, judgmentText) : null;
@@ -127,6 +135,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="mx-auto max-w-reading">
+      <DocToc headings={tocHeadings} />
+      <ArticleKeyNav />
       <header className="space-y-4 pb-6 border-b border-line">
         {/* Breadcrumb tipo HUD */}
         <div className="flex items-center gap-2">
@@ -286,6 +296,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             <DocFind query={query} total={hits} />
           </div>
           <FontSize />
+          <span className="hidden sm:flex items-center gap-1 font-mono text-[0.6rem] opacity-30 select-none" aria-hidden="true">
+            <kbd className="rounded border border-line px-1">j</kbd>
+            <kbd className="rounded border border-line px-1">k</kbd>
+          </span>
         </div>
       </div>
 
