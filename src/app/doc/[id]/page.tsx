@@ -22,6 +22,7 @@ import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
 import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
+import { ArticleFilter } from "@/components/ArticleFilter";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
@@ -295,6 +296,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           <div className="min-w-0 flex-1">
             <DocFind query={query} total={hits} />
           </div>
+          <ArticleFilter />
           <FontSize />
           <span className="hidden sm:flex items-center gap-1 font-mono text-[0.6rem] opacity-30 select-none" aria-hidden="true">
             <kbd className="rounded border border-line px-1">j</kbd>
