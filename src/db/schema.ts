@@ -243,6 +243,26 @@ export const textCitations = sqliteTable(
   ],
 );
 
+// Versiones anteriores de artículos: se guarda el texto previo antes de cada reimportación que lo cambia.
+// Permite ver qué cambió con "ver versión anterior" sin perder el texto actual.
+export const sectionHistory = sqliteTable(
+  "section_history",
+  {
+    id: id(),
+    sectionId: text("section_id")
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    text: text("text"),
+    sourceNotes: text("source_notes"),
+    sourceNoteLinks: text("source_note_links", { mode: "json" }).$type<Array<{ text: string; href: string }>>(),
+    savedAt: integer("saved_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index("section_history_section_saved").on(t.sectionId, t.savedAt)],
+);
+
 export const citationIndexState = sqliteTable("citation_index_state", {
   documentId: text("document_id")
     .primaryKey()

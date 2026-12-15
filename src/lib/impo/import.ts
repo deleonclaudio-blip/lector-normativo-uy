@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
-import { documents, importRuns, notes, sections } from "@/db/schema";
+import { documents, importRuns, notes, sectionHistory, sections } from "@/db/schema";
 import type { ParsedNorm } from "./parse";
 
 export interface ImportReport {
@@ -94,6 +94,16 @@ export function importNorm(db: DB, parsed: ParsedNorm, sourceUrl: string, now = 
           old.level !== item.level ||
           old.number !== item.number ||
           old.sourceState !== "present";
+        if (contentChanged) {
+          tx.insert(sectionHistory).values({
+            sectionId: old.id,
+            documentId,
+            text: old.text,
+            sourceNotes: old.sourceNotes,
+            sourceNoteLinks: old.sourceNoteLinks,
+            savedAt: now,
+          }).run();
+        }
         if (contentChanged || structureChanged) {
           tx.update(sections).set(values).where(eq(sections.id, old.id)).run();
         }

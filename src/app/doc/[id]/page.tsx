@@ -23,8 +23,11 @@ import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
 import { ArticleFilter } from "@/components/ArticleFilter";
+import { CollapseDerogated } from "@/components/CollapseDerogated";
 import { CopyLink } from "@/components/CopyLink";
+import { SectionHistory } from "@/components/SectionHistory";
 import { UpdateButton } from "@/components/UpdateButton";
+import { listSectionHistory, type SectionSnapshot } from "@/lib/sectionHistory";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
@@ -99,7 +102,16 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   }
   const favs = new Set(favoritesForDocument(db, id).map((f) => f.sectionId ?? ""));
   const loaded = loadedDocumentPaths(db);
-  const articleCount = sections.filter((s) => s.level === "articulo").length;
+  const articles = sections.filter((s) => s.level === "articulo");
+  const articleCount = articles.length;
+  const vigStats = { vigente: 0, parcial: 0, derogado: 0 };
+  for (const s of articles) {
+    const v = vigencia(s.text, s.sourceNotes, s.sourceNoteLinks);
+    vigStats[v.status]++;
+  }
+  const historyBySectionId = new Map(
+    articles.map((s) => [s.id, listSectionHistory(db, s.id)]),
+  );
   const hits = terms.length
     ? sections.reduce((n, s) => n + countHits(s.heading, terms) + countHits(s.text, terms), 0)
     : 0;
@@ -247,19 +259,32 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           {!judgment && (
             <>
               <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Artículos</dt>
-              <dd className="font-mono text-xs text-ink">
-                {articleCount} ·{" "}
-                <Link href={`/doc/${doc.id}/indice`} className="text-accent underline hover:no-underline">
-                  ver índice
-                </Link>
-                {" · "}
-                <Link href={`/doc/${doc.id}/imprimir`} className="text-accent underline hover:no-underline">
-                  imprimir
-                </Link>
-                {" · "}
-                <Link href={`/doc/${doc.id}/exportar`} className="text-accent underline hover:no-underline">
-                  exportar .txt
-                </Link>
+              <dd className="font-mono text-xs text-ink space-y-0.5">
+                <span>
+                  {articleCount} ·{" "}
+                  <Link href={`/doc/${doc.id}/indice`} className="text-accent underline hover:no-underline">
+                    ver índice
+                  </Link>
+                  {" · "}
+                  <Link href={`/doc/${doc.id}/imprimir`} className="text-accent underline hover:no-underline">
+                    imprimir
+                  </Link>
+                  {" · "}
+                  <Link href={`/doc/${doc.id}/exportar`} className="text-accent underline hover:no-underline">
+                    exportar .txt
+                  </Link>
+                </span>
+                {(vigStats.derogado > 0 || vigStats.parcial > 0) && (
+                  <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-ink-muted">
+                    <span style={{ color: "var(--color-accent)" }}>{vigStats.vigente} vigentes</span>
+                    {vigStats.parcial > 0 && (
+                      <span style={{ color: "var(--color-vig-parcial-text)" }}>{vigStats.parcial} con cambios</span>
+                    )}
+                    {vigStats.derogado > 0 && (
+                      <span style={{ color: "var(--color-vig-derogado-text)" }}>{vigStats.derogado} derogados</span>
+                    )}
+                  </span>
+                )}
               </dd>
             </>
           )}
@@ -307,6 +332,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             <DocFind query={query} total={hits} />
           </div>
           <ArticleFilter />
+          {!judgment && vigStats.derogado > 0 && <CollapseDerogated count={vigStats.derogado} />}
           <FontSize />
           <span className="hidden sm:flex items-center gap-1 font-mono text-[0.6rem] opacity-30 select-none" aria-hidden="true">
             <kbd className="rounded border border-line px-1">j</kbd>
@@ -332,6 +358,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               favorite={favs.has(s.id)}
               loaded={loaded}
               citationSpans={judgment ? (s.level === "disposicion" ? cited?.spans : undefined) : normSpans?.get(s.id)}
+              history={historyBySectionId.get(s.id) ?? []}
             />
           ) : (
             <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
@@ -427,6 +454,7 @@ function Article({
   favorite,
   loaded,
   citationSpans,
+  history,
 }: {
   doc: Doc;
   judgment: CiteJudgment | null;
@@ -439,6 +467,7 @@ function Article({
   favorite: boolean;
   loaded: Map<string, string>;
   citationSpans?: CitationSpan[];
+  history: SectionSnapshot[];
 }) {
   const documentId = doc.id;
   const anchor = anchorFor(section.key);
@@ -452,6 +481,7 @@ function Article({
     <article
       id={anchor}
       data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""}
+      data-vig={vig?.status ?? "vigente"}
       className="-mx-2 mt-6 rounded border border-transparent px-3 py-2 transition-colors target:border-line target:bg-surface"
     >
       <h3 className="flex items-start gap-1">
@@ -543,6 +573,9 @@ function Article({
         {notes.map((n) => <NoteItem key={n.id} note={n} />)}
         <NoteEditor documentId={documentId} sectionId={section.id} />
       </div>
+      {isArticle && history.length > 0 && (
+        <SectionHistory snapshots={history} currentText={section.text} />
+      )}
       {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
     </article>
   );
