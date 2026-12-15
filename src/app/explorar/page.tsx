@@ -204,7 +204,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
           return (
             <section key={k} aria-labelledby={`g-${k}`} className="space-y-2">
               {/* Section header */}
-              <div className="flex items-center gap-2">
+              <div className="reveal flex items-center gap-2">
                 <span className="font-mono text-xs opacity-40" style={{ color: "var(--color-cyan)" }}>//</span>
                 <h2
                   id={`g-${k}`}

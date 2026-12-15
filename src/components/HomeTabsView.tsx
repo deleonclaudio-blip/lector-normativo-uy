@@ -252,7 +252,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
             </code>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="stagger-list grid grid-cols-2 gap-3">
             {docs.map((doc) => {
               const pk = docPalette(doc);
               return (
@@ -277,7 +277,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
 
       {/* Calcular */}
       {tab === "calcular" && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="stagger-list grid grid-cols-2 gap-3">
           {CALCS.map((c) => (
             <Tile
               key={c.href}

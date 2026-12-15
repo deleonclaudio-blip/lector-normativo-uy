@@ -41,7 +41,7 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
       {stats.map((s, i) => (
         <div
           key={s.label}
-          className="calc-card group rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft cursor-default"
+          className="calc-card border-glow-pulse group rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft cursor-default"
           style={{
             boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)",
             transitionDelay: visible ? `${i * 60}ms` : "0ms",

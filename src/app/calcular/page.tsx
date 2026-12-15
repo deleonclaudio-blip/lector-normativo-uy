@@ -68,7 +68,7 @@ export default function CalcIndex() {
       </div>
 
       {GRUPOS.map(grupo => (
-        <section key={grupo} className="space-y-2">
+        <section key={grupo} className="reveal space-y-2">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
             <h2 className="font-mono text-xs font-semibold tracking-widest uppercase" style={{ color: "var(--color-cyan)" }}>
