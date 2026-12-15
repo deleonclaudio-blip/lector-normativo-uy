@@ -17,7 +17,7 @@
 
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-reading: 1.0625rem;
   --container-reading: 42rem;
 
@@ -283,6 +283,11 @@ main {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
+  /* Superficie por opacidad (Linear-inspired) */
+  .bg-s1 { background-color: var(--color-surface-1); }
+  .bg-s2 { background-color: var(--color-surface-2); }
+  .bg-s3 { background-color: var(--color-surface-3); }
+  .bg-s4 { background-color: var(--color-surface-4); }
 }
 
 /* Esquinas decorativas tipo HUD */

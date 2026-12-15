@@ -202,7 +202,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                   <li key={d.id}>
                     <Link
                       href={`/doc/${d.id}`}
-                      className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded border border-transparent px-3 py-2 hover:border-accent hover:bg-surface"
+                      className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded border border-transparent px-3 py-2 hover:border-accent hover:bg-s1"
                     >
                       <span className="flex items-baseline gap-2 font-mono text-sm text-ink">
                         {(() => {

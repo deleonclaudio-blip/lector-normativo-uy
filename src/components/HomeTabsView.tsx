@@ -7,6 +7,7 @@ type Doc = {
   title: string;
   shortTitle: string | null;
   kind: string;
+  vigencia?: string;
 };
 
 type TabId = "normas" | "calcular";
@@ -140,6 +141,28 @@ function CalcSVG({ color }: { color: string }) {
   );
 }
 
+function VigDot({ vigencia }: { vigencia?: string }) {
+  if (!vigencia || vigencia === "vigente") return null;
+  const color = vigencia === "derogado" ? "var(--color-vig-derogado)" : "var(--color-vig-parcial)";
+  const title = vigencia === "derogado" ? "Derogado" : "Parcialmente derogado";
+  return (
+    <span
+      title={title}
+      style={{
+        position: "absolute",
+        top: 8,
+        right: 8,
+        width: 7,
+        height: 7,
+        borderRadius: "50%",
+        background: color,
+        boxShadow: `0 0 4px ${color}`,
+        display: "block",
+      }}
+    />
+  );
+}
+
 function Tile({
   href,
   palette,
@@ -147,6 +170,7 @@ function Tile({
   label,
   sub,
   icon,
+  vigencia,
 }: {
   href: string;
   palette: PaletteKey;
@@ -154,13 +178,14 @@ function Tile({
   label: string;
   sub?: string;
   icon: React.ReactNode;
+  vigencia?: string;
 }) {
   const p = PALETTES[palette];
   const [hovered, setHovered] = useState(false);
   return (
     <Link
       href={href}
-      className="flex flex-col items-center justify-center gap-2.5 rounded-xl p-4 min-h-[150px] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+      className="relative flex flex-col items-center justify-center gap-2.5 rounded-xl p-4 min-h-[150px] transition-transform hover:scale-[1.02] active:scale-[0.98]"
       style={{
         background: p.bg,
         border: `1px solid ${hovered ? p.border + "cc" : p.border + "40"}`,
@@ -172,6 +197,7 @@ function Tile({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
+      <VigDot vigencia={vigencia} />
       {icon}
       <div className="text-center space-y-0.5">
         {abbrev && (
@@ -241,6 +267,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
                       : doc.title
                   }
                   icon={<DocSVG id={doc.id} color={PALETTES[pk].border} />}
+                  vigencia={doc.vigencia}
                 />
               );
             })}

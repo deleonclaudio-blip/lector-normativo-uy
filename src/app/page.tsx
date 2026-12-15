@@ -10,6 +10,28 @@ export const dynamic = "force-dynamic";
 export default function HomePage() {
   const db = getDb();
   const docs = listDocuments(db);
+
+  const vigRows = db.$client
+    .prepare(
+      `SELECT document_id,
+              COUNT(*) AS total,
+              SUM(CASE WHEN
+                (LOWER(source_notes) LIKE '%derogado por:%' OR LOWER(source_notes) LIKE '%derogada por:%'
+                 OR LOWER(source_notes) LIKE '%suprimido por:%' OR LOWER(source_notes) LIKE '%suprimida por:%')
+                AND LOWER(source_notes) NOT LIKE '%anteriormente derogado%'
+                AND LOWER(source_notes) NOT LIKE '%anteriormente suprimido%'
+              THEN 1 ELSE 0 END) AS derogated
+       FROM sections WHERE level='articulo' GROUP BY document_id`,
+    )
+    .all() as Array<{ document_id: string; total: number; derogated: number }>;
+
+  const vigMap = new Map<string, "vigente" | "derogado" | "parcial">();
+  for (const r of vigRows) {
+    if (r.total === 0) continue;
+    vigMap.set(r.document_id, r.derogated === 0 ? "vigente" : r.derogated >= r.total ? "derogado" : "parcial");
+  }
+
+  const docsWithVig = docs.map((d) => ({ ...d, vigencia: vigMap.get(d.id) ?? ("vigente" as const) }));
   const known = db.$client.prepare("select id from documents").pluck().all() as string[];
 
   const totalNormas  = (db.$client.prepare("select count(*) from documents").pluck().get() as number) ?? 0;
@@ -60,7 +82,7 @@ export default function HomePage() {
       <ContinueReading known={known} />
 
       {/* Grid de normas y calculadoras */}
-      <HomeTabsView docs={docs} />
+      <HomeTabsView docs={docsWithVig} />
     </div>
   );
 }

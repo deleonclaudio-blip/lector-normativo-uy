@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Inter } from "next/font/google";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
 import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
 import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: { default: "CADEF", template: "%s · CADEF" },
@@ -21,7 +24,7 @@ const NAV = [
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-UY" suppressHydrationWarning>
+    <html lang="es-UY" className={inter.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
 
         {/* Header */}
-        <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-sm">
+        <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-[14px]">
           {/* Línea de acento superior */}
           <div className="h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-60" />
           <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
