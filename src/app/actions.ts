@@ -226,6 +226,52 @@ export async function importJudgmentPdfAction(form: FormData): Promise<ImportRes
   return { ...r, pdfUrl: undefined };
 }
 
+// ---------- importar norma desde IMPO ----------
+
+export interface ImportNormResult {
+  ok: boolean;
+  error?: string;
+  documentId?: string;
+  title?: string;
+  created?: boolean;
+  sectionsAdded?: number;
+  sectionsChanged?: number;
+  sectionsMissing?: number;
+  changedWithNotes?: string[];
+}
+
+export async function importNormAction(url: string): Promise<ImportNormResult> {
+  const { normalizeImpoUrl, parseImpoNorm, decodeImpoJson } = await import("@/lib/impo/parse");
+  const { importNorm } = await import("@/lib/impo/import");
+  let sourceUrl: string;
+  try {
+    sourceUrl = normalizeImpoUrl(url);
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "URL inválida." };
+  }
+  let bytes: Uint8Array;
+  try {
+    const res = await fetch(`${sourceUrl}?json=true`, {
+      headers: { "User-Agent": "lector-normativo-uy (uso personal)" },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) return { ok: false, error: `IMPO respondió ${res.status}.` };
+    bytes = new Uint8Array(await res.arrayBuffer());
+  } catch (err) {
+    return { ok: false, error: `No se pudo conectar con IMPO: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  try {
+    const parsed = parseImpoNorm(decodeImpoJson(bytes));
+    const r = importNorm(getDb(), parsed, sourceUrl);
+    revalidatePath("/");
+    revalidatePath("/explorar");
+    revalidatePath(`/doc/${r.documentId}`);
+    return { ok: true, ...r };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Error al procesar la norma." };
+  }
+}
+
 export async function deleteJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     deleteJudgment(getDb(), str(form, "documentId"));

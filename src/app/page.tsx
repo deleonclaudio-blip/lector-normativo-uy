@@ -1,9 +1,9 @@
 import { getDb } from "@/db/client";
-import { SearchForm } from "@/components/SearchForm";
 import { ContinueReading } from "@/components/ContinueReading";
 import { listDocuments } from "@/lib/documents";
 import { HomeTabsView } from "@/components/HomeTabsView";
 import { StatsBar } from "@/components/StatsBar";
+import { SearchAutocomplete } from "@/components/SearchAutocomplete";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +67,7 @@ export default function HomePage() {
             ¿Qué norma buscás?
           </h1>
         </div>
-        <SearchForm size="lg" />
+        <SearchAutocomplete docs={docsWithVig.map((d) => ({ id: d.id, title: d.title, shortTitle: d.shortTitle, number: d.number, year: d.year }))} />
         <p className="font-mono text-xs text-ink-muted leading-relaxed">
           <code className="text-accent opacity-70">"frase exacta"</code> ·{" "}
           <code className="text-accent opacity-70">pena*</code> prefijo ·{" "}

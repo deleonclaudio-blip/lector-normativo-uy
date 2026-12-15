@@ -20,6 +20,7 @@ const NAV = [
   { href: "/calcular", label: "Calcular" },
   { href: "/favoritos", label: "Favoritos" },
   { href: "/notas", label: "Notas" },
+  { href: "/importar", label: "Importar" },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

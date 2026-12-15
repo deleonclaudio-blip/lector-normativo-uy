@@ -23,6 +23,7 @@ import { noteLines, vigencia } from "@/lib/vigencia";
 import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
 import { ArticleFilter } from "@/components/ArticleFilter";
+import { CopyLink } from "@/components/CopyLink";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
@@ -250,6 +251,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                 <Link href={`/doc/${doc.id}/indice`} className="text-accent underline hover:no-underline">
                   ver índice
                 </Link>
+                {" · "}
+                <Link href={`/doc/${doc.id}/imprimir`} className="text-accent underline hover:no-underline">
+                  imprimir
+                </Link>
               </dd>
             </>
           )}
@@ -466,6 +471,7 @@ function Article({
             </span>
           )}
         </span>
+        {isArticle && <CopyLink href={`/doc/${documentId}#${anchor}`} label={label} />}
         {isArticle && <CiteButton options={citeOptions(doc, section, judgment)} />}
         {isArticle && <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />}
       </h3>
