@@ -9,3 +9,4 @@ data/
 npm-debug.log*
 README.md
 replica/
+.claude/
