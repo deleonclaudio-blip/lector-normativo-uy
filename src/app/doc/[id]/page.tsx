@@ -31,6 +31,7 @@ import { UpdateButton } from "@/components/UpdateButton";
 import { listSectionHistory, type SectionSnapshot } from "@/lib/sectionHistory";
 import { articleAnchor } from "@/lib/crossRefs";
 import { DocToc, type TocHeading } from "@/components/DocToc";
+import { NotesSidebar, type NoteSummary } from "@/components/NotesSidebar";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
 import { favoritesForDocument, notesForDocument } from "@/lib/annotations";
@@ -138,6 +139,23 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   }
   const judgmentsList = listJudgments(db).filter((j) => j.documentId !== id);
 
+  const sectionById = new Map(sections.map((s) => [s.id, s]));
+  const notesSummary: NoteSummary[] = [];
+  for (const [sId, sNotes] of notesBySection.entries()) {
+    const sec = sId ? sectionById.get(sId) : null;
+    const sectionLabel = !sId
+      ? "Norma en general"
+      : sec
+        ? sec.level === "articulo"
+          ? `Art. ${sec.number ?? ""}`.trim()
+          : sec.heading ?? "Sección"
+        : "?";
+    const anchor = sId && sec ? anchorFor(sec.key) : null;
+    for (const n of sNotes) {
+      notesSummary.push({ id: n.id, kind: n.kind, body: n.body, sectionId: sId || null, sectionLabel, anchor });
+    }
+  }
+
   const tocHeadings: TocHeading[] = judgment
     ? []
     : sections
@@ -160,6 +178,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto max-w-reading">
       <DocToc headings={tocHeadings} />
+      <NotesSidebar notes={notesSummary} />
       <ArticleKeyNav />
       <header className="space-y-4 pb-6 border-b border-line">
         {/* Breadcrumb tipo HUD */}
