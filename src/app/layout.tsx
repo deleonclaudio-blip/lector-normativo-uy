@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Inter } from "next/font/google";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
+import { CadefLogo } from "@/components/CadefLogo";
 import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
 import "./globals.css";
 
@@ -47,31 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-60" />
           <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
             {/* Logo / título */}
-            <Link href="/" className="shrink-0 group flex items-center gap-2">
-              {/* Icono geométrico — rombo de justicia futurista */}
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 22 22"
-                fill="none"
-                aria-hidden="true"
-                className="icon-cadef text-accent"
-              >
-                <polygon
-                  points="11,1 21,11 11,21 1,11"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  fill="none"
-                />
-                <polygon
-                  points="11,5 17,11 11,17 5,11"
-                  stroke="currentColor"
-                  strokeWidth="0.6"
-                  fill="none"
-                  opacity="0.5"
-                />
-                <circle cx="11" cy="11" r="1.5" fill="currentColor" opacity="0.7" />
-              </svg>
+            <Link href="/" className="shrink-0 group flex items-center gap-2" aria-label="CADEF — inicio">
+              <CadefLogo variant="compact" className="w-10 h-10" />
               <span
                 className="font-mono text-sm font-semibold tracking-widest uppercase"
                 style={{

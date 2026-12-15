@@ -4,6 +4,7 @@ import { listDocuments } from "@/lib/documents";
 import { HomeTabsView } from "@/components/HomeTabsView";
 import { StatsBar } from "@/components/StatsBar";
 import { SearchAutocomplete } from "@/components/SearchAutocomplete";
+import { CadefLogo } from "@/components/CadefLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,11 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
+      {/* Logo */}
+      <div className="pt-2 pb-1">
+        <CadefLogo variant="full" className="w-full max-w-sm h-auto" />
+      </div>
+
       {/* Búsqueda */}
       <section className="space-y-3">
         <div className="relative pl-4 border-l-2 border-accent">
