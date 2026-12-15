@@ -24,6 +24,7 @@ import { guessCpp } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
 import { ArticleFilter } from "@/components/ArticleFilter";
 import { CopyLink } from "@/components/CopyLink";
+import { UpdateButton } from "@/components/UpdateButton";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
@@ -255,6 +256,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                 <Link href={`/doc/${doc.id}/imprimir`} className="text-accent underline hover:no-underline">
                   imprimir
                 </Link>
+                {" · "}
+                <Link href={`/doc/${doc.id}/exportar`} className="text-accent underline hover:no-underline">
+                  exportar .txt
+                </Link>
               </dd>
             </>
           )}
@@ -399,6 +404,11 @@ function SourceBox({ doc }: { doc: Doc }) {
       {doc.source === "impo" && (
         <p className="text-ink-muted opacity-60">
           Fuente: IMPO – Centro de Información Oficial (Decreto 54/017).
+        </p>
+      )}
+      {doc.source === "impo" && doc.sourceUrl && (
+        <p>
+          <UpdateButton sourceUrl={doc.sourceUrl} documentId={doc.id} />
         </p>
       )}
     </aside>
