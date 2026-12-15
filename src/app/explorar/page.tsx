@@ -4,7 +4,9 @@ import { getDb } from "@/db/client";
 import { listDocuments } from "@/lib/documents";
 import { formatCivilDate } from "@/lib/format";
 import { KIND_LABEL } from "@/lib/labels";
+import { staleDays } from "@/lib/stale";
 import { ExplorarItem, type ArticlePreview } from "@/components/ExplorarItem";
+import { ExplorarUpdateButton } from "@/components/ExplorarUpdateButton";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explorar" };
@@ -244,9 +246,25 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                         ) : null}
                         <span className="font-serif text-sm">{d.title}</span>
                       </span>
-                      <span className="font-mono text-xs text-ink-muted">
-                        {byYear ? `${KIND_LABEL[d.kind] ?? d.kind} · ` : ""}
-                        {d.promulgatedAt ? formatCivilDate(d.promulgatedAt) : ""}
+                      <span className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-ink-muted">
+                        <span>
+                          {byYear ? `${KIND_LABEL[d.kind] ?? d.kind} · ` : ""}
+                          {d.promulgatedAt ? formatCivilDate(d.promulgatedAt) : ""}
+                        </span>
+                        {d.source === "impo" && staleDays(d.fetchedAt) !== null && (
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className="rounded px-1 font-mono text-[0.6rem] font-bold"
+                              style={{ color: "var(--color-accent)", background: "rgba(0,255,65,0.08)", border: "1px solid rgba(0,255,65,0.2)" }}
+                              title={`Sin verificar hace ${staleDays(d.fetchedAt)} días`}
+                            >
+                              {staleDays(d.fetchedAt)}d
+                            </span>
+                            {d.sourceUrl && (
+                              <ExplorarUpdateButton sourceUrl={d.sourceUrl} />
+                            )}
+                          </span>
+                        )}
                       </span>
                     </Link>
                     </ExplorarItem>

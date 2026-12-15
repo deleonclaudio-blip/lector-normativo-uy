@@ -25,9 +25,11 @@ import { staleDays } from "@/lib/stale";
 import { ArticleFilter } from "@/components/ArticleFilter";
 import { CollapseDerogated } from "@/components/CollapseDerogated";
 import { CopyLink } from "@/components/CopyLink";
+import { CrossRefText } from "@/components/CrossRefText";
 import { SectionHistory } from "@/components/SectionHistory";
 import { UpdateButton } from "@/components/UpdateButton";
 import { listSectionHistory, type SectionSnapshot } from "@/lib/sectionHistory";
+import { articleAnchor } from "@/lib/crossRefs";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { ArticleKeyNav } from "@/components/ArticleKeyNav";
 
@@ -111,6 +113,13 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   }
   const historyBySectionId = new Map(
     articles.map((s) => [s.id, listSectionHistory(db, s.id)]),
+  );
+  // number (lowercase) → anchor id, for cross-reference links
+  const articleAnchors = new Map<string, string>(
+    articles.map((s) => [
+      (s.number ?? "").toLowerCase(),
+      anchorFor(s.key),
+    ]),
   );
   const hits = terms.length
     ? sections.reduce((n, s) => n + countHits(s.heading, terms) + countHits(s.text, terms), 0)
@@ -273,6 +282,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                   <Link href={`/doc/${doc.id}/exportar`} className="text-accent underline hover:no-underline">
                     exportar .txt
                   </Link>
+                  {" · "}
+                  <Link href={`/doc/${doc.id}/exportar-notas`} className="text-accent underline hover:no-underline">
+                    exportar notas
+                  </Link>
+                  {" · "}
+                  <Link href={`/doc/${doc.id}/cambios`} className="text-accent underline hover:no-underline">
+                    ver cambios
+                  </Link>
                 </span>
                 {(vigStats.derogado > 0 || vigStats.parcial > 0) && (
                   <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-ink-muted">
@@ -359,6 +376,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               loaded={loaded}
               citationSpans={judgment ? (s.level === "disposicion" ? cited?.spans : undefined) : normSpans?.get(s.id)}
               history={historyBySectionId.get(s.id) ?? []}
+              articleAnchors={articleAnchors}
             />
           ) : (
             <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
@@ -455,6 +473,7 @@ function Article({
   loaded,
   citationSpans,
   history,
+  articleAnchors,
 }: {
   doc: Doc;
   judgment: CiteJudgment | null;
@@ -468,6 +487,7 @@ function Article({
   loaded: Map<string, string>;
   citationSpans?: CitationSpan[];
   history: SectionSnapshot[];
+  articleAnchors: Map<string, string>;
 }) {
   const documentId = doc.id;
   const anchor = anchorFor(section.key);
@@ -546,7 +566,7 @@ function Article({
             <p key={i}>
               {citationSpans?.length
                 ? <CitedText text={p} offset={offset} spans={citationSpans} terms={terms} />
-                : <Highlighted text={p} terms={terms} />}
+                : <CrossRefText text={p} terms={terms} articleAnchors={articleAnchors} docId={documentId} />}
             </p>
           ))}
         </div>

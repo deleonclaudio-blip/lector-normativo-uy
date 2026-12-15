@@ -15,6 +15,7 @@ export function listDocuments(db: DB, { withJudgments = false } = {}) {
       promulgatedAt: documents.promulgatedAt,
       fetchedAt: documents.fetchedAt,
       source: documents.source,
+      sourceUrl: documents.sourceUrl,
     })
     .from(documents);
   const kindOrder = sql<number>`CASE ${documents.kind}
