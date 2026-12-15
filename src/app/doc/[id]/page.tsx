@@ -479,7 +479,7 @@ function Article({
       )}
 
       {section.text ? (
-        <div className="mt-3 space-y-3 font-serif text-reading leading-relaxed text-ink">
+        <div className="mt-3 space-y-3 font-serif text-reading leading-relaxed text-ink max-w-[65ch]">
           {paragraphs(section.text).map(({ text: p, offset }, i) => (
             <p key={i}>
               {citationSpans?.length

@@ -17,19 +17,38 @@
 
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-reading: 1.0625rem;
   --container-reading: 42rem;
+
+  /* ── Tokens de jerarquía de superficie (Linear-inspired) ── */
+  --color-surface-0: #000000;
+  --color-surface-1: rgba(255 255 255 / 3%);
+  --color-surface-2: rgba(255 255 255 / 6%);
+  --color-surface-3: rgba(255 255 255 / 10%);
+  --color-surface-4: rgba(255 255 255 / 15%);
+  --color-text-primary:   rgba(255 255 255 / 90%);
+  --color-text-secondary: rgba(255 255 255 / 60%);
+  --color-text-muted:     rgba(255 255 255 / 35%);
+  --color-border-subtle:  rgba(255 255 255 / 8%);
+  --color-border-default: rgba(255 255 255 / 12%);
+  --color-accent-text:    rgba(0 204 65 / 85%);
+  --color-vig-derogado:   rgba(255 60 60 / 85%);
+  --color-vig-parcial:    rgba(255 180 0 / 90%);
+  --ease-ui: cubic-bezier(0.4, 0, 0.2, 1);
+  --max-prose: 65ch;
 }
 
 html {
   scroll-padding-top: 7.5rem;
+  font-size: 15px;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  line-height: 1.65;
   /* scanlines sutiles */
   background-image:
     repeating-linear-gradient(
