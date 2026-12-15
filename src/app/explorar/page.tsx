@@ -61,8 +61,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
   }
 
   const VIG_DOT: Record<Exclude<DocVig, "vigente">, { color: string; label: string }> = {
-    derogado: { color: "rgba(255,60,60,0.85)", label: "Derogado" },
-    parcial:  { color: "rgba(255,180,0,0.9)",  label: "Parcialmente derogado" },
+    derogado: { color: "var(--color-vig-derogado)", label: "Derogado" },
+    parcial:  { color: "var(--color-vig-parcial)",  label: "Parcialmente derogado" },
   };
 
   function explorarHref(o: { orden?: string; vig?: VigFilter }) {
@@ -144,7 +144,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
       <nav aria-label="Filtrar por vigencia" className="flex flex-wrap gap-2">
         {VIG_FILTER_VALUES.map((v) => {
           const active = vigFilter === v;
-          const dotColor = v === "derogado" ? "rgba(255,60,60,0.85)" : v === "parcial" ? "rgba(255,180,0,0.9)" : null;
+          const dotColor = v === "derogado" ? "var(--color-vig-derogado)" : v === "parcial" ? "var(--color-vig-parcial)" : null;
           return (
             <Link
               key={v}
@@ -177,7 +177,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
           // No hay normas con ese estado de vigencia.
         </p>
       ) : (
-        keys.map((k) => {
+        <div className="stagger-list space-y-6">
+        {keys.map((k) => {
           const group = groups.get(k)!;
           return (
             <section key={k} aria-labelledby={`g-${k}`} className="space-y-2">
@@ -233,7 +234,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
               </ul>
             </section>
           );
-        })
+        })}
+        </div>
       )}
     </div>
   );

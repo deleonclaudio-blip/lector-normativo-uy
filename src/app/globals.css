@@ -33,8 +33,14 @@
   --color-border-subtle:  rgba(255 255 255 / 8%);
   --color-border-default: rgba(255 255 255 / 12%);
   --color-accent-text:    rgba(0 204 65 / 85%);
-  --color-vig-derogado:   rgba(255 60 60 / 85%);
-  --color-vig-parcial:    rgba(255 180 0 / 90%);
+  --color-vig-derogado:        rgba(255 60 60 / 85%);
+  --color-vig-derogado-text:   rgb(255 80 80);
+  --color-vig-derogado-bg:     rgba(255 60 60 / 8%);
+  --color-vig-derogado-border: rgba(255 60 60 / 30%);
+  --color-vig-parcial:         rgba(255 180 0 / 90%);
+  --color-vig-parcial-text:    rgb(255 190 0);
+  --color-vig-parcial-bg:      rgba(255 180 0 / 8%);
+  --color-vig-parcial-border:  rgba(255 180 0 / 30%);
   --ease-ui: cubic-bezier(0.4, 0, 0.2, 1);
   --max-prose: 65ch;
 }
@@ -189,6 +195,21 @@ mark[data-current] {
 
 @media (prefers-reduced-motion: reduce) {
   .search-hero { animation: none; }
+}
+
+/* ── View Transitions ── */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+main {
+  view-transition-name: main;
 }
 
 /* Bordes con brillo — 3 capas */

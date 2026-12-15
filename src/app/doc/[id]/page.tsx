@@ -442,8 +442,8 @@ function Article({
               className="inline-block rounded px-1.5 font-mono text-xs font-bold"
               style={
                 vig?.status === "derogado"
-                  ? { color: "rgba(255,80,80,1)", background: "rgba(255,60,60,0.08)", border: "1px solid rgba(255,60,60,0.3)" }
-                  : { color: "rgba(255,190,0,1)", background: "rgba(255,180,0,0.08)", border: "1px solid rgba(255,180,0,0.3)" }
+                  ? { color: "var(--color-vig-derogado-text)", background: "var(--color-vig-derogado-bg)", border: "1px solid var(--color-vig-derogado-border)" }
+                  : { color: "var(--color-vig-parcial-text)", background: "var(--color-vig-parcial-bg)", border: "1px solid var(--color-vig-parcial-border)" }
               }
             >
               {badge}
@@ -465,11 +465,11 @@ function Article({
           className="mt-2 rounded border px-3 py-2 font-mono text-xs"
           style={
             vig.status === "derogado"
-              ? { borderColor: "rgba(255,60,60,0.25)", background: "rgba(255,60,60,0.06)" }
-              : { borderColor: "rgba(255,180,0,0.25)", background: "rgba(255,180,0,0.06)" }
+              ? { borderColor: "var(--color-vig-derogado-border)", background: "var(--color-vig-derogado-bg)" }
+              : { borderColor: "var(--color-vig-parcial-border)", background: "var(--color-vig-parcial-bg)" }
           }
         >
-          <p className="font-bold mb-1" style={{ color: vig.status === "derogado" ? "rgba(255,80,80,1)" : "rgba(255,190,0,1)" }}>
+          <p className="font-bold mb-1" style={{ color: vig.status === "derogado" ? "var(--color-vig-derogado-text)" : "var(--color-vig-parcial-text)" }}>
             {vig.status === "derogado" ? "// Sin texto vigente" : "// Vigencia parcial"}
           </p>
           {vig.lines.map((line, i) => (

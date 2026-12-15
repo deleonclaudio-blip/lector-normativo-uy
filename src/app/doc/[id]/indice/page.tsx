@@ -70,14 +70,14 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
             {allDerogated ? (
               <span
                 className="ml-2 rounded px-1.5 font-mono text-xs font-bold"
-                style={{ color: "rgba(255,80,80,1)", background: "rgba(255,60,60,0.08)", border: "1px solid rgba(255,60,60,0.3)" }}
+                style={{ color: "var(--color-vig-derogado-text)", background: "var(--color-vig-derogado-bg)", border: "1px solid var(--color-vig-derogado-border)" }}
               >
                 derogado
               </span>
             ) : n.articles > 0 && n.derogated > 0 ? (
               <span
                 className="ml-2 rounded px-1.5 font-mono text-xs font-bold"
-                style={{ color: "rgba(255,190,0,1)", background: "rgba(255,180,0,0.08)", border: "1px solid rgba(255,180,0,0.3)" }}
+                style={{ color: "var(--color-vig-parcial-text)", background: "var(--color-vig-parcial-bg)", border: "1px solid var(--color-vig-parcial-border)" }}
               >
                 parcial
               </span>
@@ -153,8 +153,8 @@ export default async function IndexPage({ params }: PageProps<"/doc/[id]/indice"
             {articles.map((s) => {
               const vig = vigencia(s.text, s.sourceNotes, s.sourceNoteLinks);
               const dotColor =
-                vig.status === "derogado" ? "rgba(255,60,60,0.85)" :
-                vig.status === "parcial"  ? "rgba(255,180,0,0.9)" : null;
+                vig.status === "derogado" ? "var(--color-vig-derogado)" :
+                vig.status === "parcial"  ? "var(--color-vig-parcial)" : null;
               return (
                 <li key={s.id}>
                   <Link

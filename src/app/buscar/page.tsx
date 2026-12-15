@@ -378,7 +378,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                 const headingId = `g-${g.documentId}`;
                 const docVig = vigMap.get(g.documentId);
                 const docVigDot = docVig && docVig !== "vigente"
-                  ? { color: docVig === "derogado" ? "rgba(255,60,60,0.85)" : "rgba(255,180,0,0.9)", label: docVig === "derogado" ? "Derogado" : "Parcialmente derogado" }
+                  ? { color: docVig === "derogado" ? "var(--color-vig-derogado)" : "var(--color-vig-parcial)", label: docVig === "derogado" ? "Derogado" : "Parcialmente derogado" }
                   : null;
                 return (
                   <li key={g.documentId}>
@@ -408,7 +408,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                       <ul className="divide-y divide-line">
                         {g.top.map((h) => {
                           const artDot = h.vigencia !== "vigente"
-                            ? { color: h.vigencia === "derogado" ? "rgba(255,60,60,0.85)" : "rgba(255,180,0,0.9)", label: h.vigencia === "derogado" ? "Derogado" : "Parcialmente derogado" }
+                            ? { color: h.vigencia === "derogado" ? "var(--color-vig-derogado)" : "var(--color-vig-parcial)", label: h.vigencia === "derogado" ? "Derogado" : "Parcialmente derogado" }
                             : null;
                           return (
                           <li key={h.sectionId}>
@@ -493,7 +493,13 @@ function HitCard({ h }: { h: SearchHit }) {
         </span>
         <div className="flex items-center gap-2">
           {h.vigencia !== "vigente" && (
-            <span className="rounded px-1.5 font-mono text-xs font-bold" style={{ color: "var(--color-accent)", background: "var(--color-accent-soft)", border: "1px solid rgba(0,255,65,0.2)" }}>
+            <span
+              className="rounded px-1.5 font-mono text-xs font-bold"
+              style={h.vigencia === "derogado"
+                ? { color: "var(--color-vig-derogado-text)", background: "var(--color-vig-derogado-bg)", border: "1px solid var(--color-vig-derogado-border)" }
+                : { color: "var(--color-vig-parcial-text)", background: "var(--color-vig-parcial-bg)", border: "1px solid var(--color-vig-parcial-border)" }
+              }
+            >
               {h.vigencia === "derogado" ? "derogado" : "parcial"}
             </span>
           )}
