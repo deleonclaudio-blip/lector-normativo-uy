@@ -8,7 +8,7 @@ export function Snippet({ text }: { text: string }) {
   let i = 0;
   const flush = () => {
     if (!buf) return;
-    out.push(marked ? <mark key={i++} className="rounded-sm bg-mark px-0.5 text-ink">{buf}</mark> : buf);
+    out.push(marked ? <mark key={i++} className="rounded-sm bg-mark px-0.5 font-semibold" style={{ color: "var(--color-accent)" }}>{buf}</mark> : buf);
     buf = "";
   };
   for (const ch of text ?? "") {

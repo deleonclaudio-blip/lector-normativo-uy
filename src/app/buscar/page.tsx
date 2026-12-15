@@ -371,6 +371,41 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
             </ul>
           )}
 
+          {result.total === 0 && !filtered && docs.length > 0 && (
+            <section aria-labelledby="explorar-docs" className="space-y-2 mt-4">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
+                <h3 id="explorar-docs" className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
+                  Podés explorar
+                </h3>
+              </div>
+              <ul className="space-y-1">
+                {docs.filter(d => d.kind !== "sentencia").slice(0, 10).map((d) => (
+                  <li key={d.id}>
+                    <Link
+                      href={`/doc/${d.id}`}
+                      className="flex items-baseline gap-2 rounded border border-line bg-surface px-3 py-2 hover:border-accent hover:bg-s1 transition-all"
+                    >
+                      <span className="font-mono text-xs font-semibold truncate" style={{ color: "var(--color-accent)" }}>
+                        {d.shortTitle ?? d.title}
+                      </span>
+                      {d.shortTitle && (
+                        <span className="font-mono text-xs text-ink-muted truncate shrink">{d.title}</span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+                {docs.filter(d => d.kind !== "sentencia").length > 10 && (
+                  <li>
+                    <Link href="/explorar" className="font-mono text-xs text-accent underline hover:no-underline">
+                      Ver todas las normas →
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+
           {grouped ? (
             <ol className="stagger-list space-y-3">
               {grouped.groups.map((g) => {

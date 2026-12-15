@@ -71,6 +71,7 @@ export function listNotes(db: DB, kind?: NoteKind) {
       sectionKey: sections.key,
       sectionNumber: sections.number,
       sectionHeading: sections.heading,
+      sectionTextPreview: sql<string | null>`SUBSTR(${sections.text}, 1, 200)`,
     })
     .from(notes)
     .innerJoin(documents, eq(notes.documentId, documents.id))

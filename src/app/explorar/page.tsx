@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { listDocuments } from "@/lib/documents";
 import { formatCivilDate } from "@/lib/format";
 import { KIND_LABEL } from "@/lib/labels";
+import { ExplorarItem, type ArticlePreview } from "@/components/ExplorarItem";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explorar" };
@@ -93,6 +94,24 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
   );
   for (const list of groups.values()) {
     list.sort((a, b) => (b.promulgatedAt ?? "").localeCompare(a.promulgatedAt ?? "") || a.title.localeCompare(b.title, "es"));
+  }
+
+  const previewRows = db.$client
+    .prepare(
+      `SELECT document_id, number, heading, SUBSTR(text, 1, 160) AS preview
+       FROM (
+         SELECT document_id, number, heading, text,
+                ROW_NUMBER() OVER (PARTITION BY document_id ORDER BY CAST(number AS REAL)) AS rn
+         FROM sections WHERE level='articulo' AND text IS NOT NULL AND text != ''
+       ) WHERE rn <= 3`,
+    )
+    .all() as Array<{ document_id: string; number: string | null; heading: string | null; preview: string }>;
+
+  const previewMap = new Map<string, ArticlePreview[]>();
+  for (const r of previewRows) {
+    const list = previewMap.get(r.document_id) ?? [];
+    list.push({ number: r.number, heading: r.heading, preview: r.preview });
+    previewMap.set(r.document_id, list);
   }
 
   const totalDocs = visibleDocs.length;
@@ -200,6 +219,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
               <ul className="stagger-list space-y-1">
                 {group.map((d) => (
                   <li key={d.id}>
+                    <ExplorarItem previews={previewMap.get(d.id) ?? []}>
                     <Link
                       href={`/doc/${d.id}`}
                       className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded border border-transparent px-3 py-2 hover:border-accent hover:bg-s1"
@@ -229,6 +249,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                         {d.promulgatedAt ? formatCivilDate(d.promulgatedAt) : ""}
                       </span>
                     </Link>
+                    </ExplorarItem>
                   </li>
                 ))}
               </ul>

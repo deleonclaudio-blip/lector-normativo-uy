@@ -88,10 +88,10 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
       ) : (
         <ul className="stagger-list space-y-3">
           {list.map((n) => (
-            <li key={n.id} className="calc-card rounded border border-line bg-surface p-4 space-y-2 hover:border-accent">
+            <li key={n.id} className="calc-card rounded border border-line bg-surface overflow-hidden hover:border-accent">
               <Link
                 href={`/doc/${n.documentId}${n.sectionKey ? `#${anchorFor(n.sectionKey)}` : ""}`}
-                className="group block font-mono text-xs text-ink-muted hover:text-ink transition-colors"
+                className="group block px-4 pt-3 pb-2 font-mono text-xs text-ink-muted hover:text-ink transition-colors"
               >
                 <span
                   className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
@@ -102,7 +102,14 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
                 {n.sectionNumber ? ` · Art. ${n.sectionNumber}` : " · toda la norma"}
                 {n.sectionHeading ? ` · ${n.sectionHeading}` : ""}
               </Link>
-              <NoteItem note={{ id: n.id, documentId: n.documentId, sectionId: n.sectionId, kind: n.kind, body: n.body }} />
+              {n.sectionTextPreview && (
+                <p className="px-4 pb-2 font-serif text-xs text-ink-muted leading-snug line-clamp-2 border-b border-line" style={{ opacity: 0.7 }}>
+                  {n.sectionTextPreview}
+                </p>
+              )}
+              <div className="px-4 pb-3 pt-2">
+                <NoteItem note={{ id: n.id, documentId: n.documentId, sectionId: n.sectionId, kind: n.kind, body: n.body }} />
+              </div>
             </li>
           ))}
         </ul>
