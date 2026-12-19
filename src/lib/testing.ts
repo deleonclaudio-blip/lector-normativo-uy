@@ -4,6 +4,7 @@ import path from "node:path";
 import type { DB } from "@/db/client";
 import { importNorm } from "@/lib/impo/import";
 import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
+import { clearSpanCache } from "@/lib/normCitations";
 import { resetImportLimits } from "@/lib/rateLimit";
 
 /**
@@ -23,6 +24,7 @@ const FIXTURES: Array<[file: string, url: string]> = [
 /** Base vacía + CPP y CP de muestra (unos pocos artículos de cada uno). */
 export function resetForTests(db: DB, root = process.cwd()) {
   resetImportLimits();
+  clearSpanCache();
   const sqlite = db.$client;
   sqlite.transaction(() => {
     for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {

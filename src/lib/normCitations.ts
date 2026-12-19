@@ -145,6 +145,35 @@ function derogatingClause(text: string, at: number): boolean {
   return /der[oó]g/i.test(sentence);
 }
 
+// Las citas de una norma solo cambian cuando se carga, actualiza o borra alguna norma: se guardan
+// las últimas calculadas y se rehacen cuando cambia esa «versión» (más reciente y cantidad).
+const spanCache = new Map<string, { version: string; spans: Map<string, CitationSpan[]> }>();
+const SPAN_CACHE_SIZE = 20;
+
+function normsVersion(db: DB): string {
+  const r = db.$client
+    .prepare("SELECT count(*) AS n, max(updated_at) AS u FROM documents WHERE kind != 'sentencia'")
+    .get() as { n: number; u: number | null };
+  return `${DETECTOR_VERSION}:${r.n}:${r.u ?? 0}`;
+}
+
+export const clearSpanCache = () => spanCache.clear();
+
+/** normCitationSpans con memoria: abrir otra vez la misma norma no repite la detección. */
+export function cachedNormCitationSpans(db: DB, documentId: string, rows: SectionLite[]): Map<string, CitationSpan[]> {
+  const version = normsVersion(db);
+  const hit = spanCache.get(documentId);
+  if (hit && hit.version === version) {
+    spanCache.delete(documentId); // al final: la más usada se queda
+    spanCache.set(documentId, hit);
+    return hit.spans;
+  }
+  const spans = normCitationSpans(db, documentId, rows);
+  spanCache.set(documentId, { version, spans });
+  if (spanCache.size > SPAN_CACHE_SIZE) spanCache.delete(spanCache.keys().next().value!);
+  return spans;
+}
+
 /** Citas de cada artículo de una norma, como enlaces (offsets relativos al texto del artículo). */
 export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[]): Map<string, CitationSpan[]> {
   const own = new ArticleIndex(rows);

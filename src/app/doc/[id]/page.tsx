@@ -13,7 +13,7 @@ import { CaseHistory } from "@/components/CaseHistory";
 import { ReadingTracker } from "@/components/ReadingTracker";
 import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history";
 import { citationProposals, type CitationSpan } from "@/lib/citations";
-import { ensureCitationIndex, incomingTextRefs, normCitationSpans } from "@/lib/normCitations";
+import { cachedNormCitationSpans, ensureCitationIndex, incomingTextRefs } from "@/lib/normCitations";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -28,7 +28,7 @@ import { CopyLink } from "@/components/CopyLink";
 import { CrossRefText } from "@/components/CrossRefText";
 import { SectionHistory } from "@/components/SectionHistory";
 import { UpdateButton } from "@/components/UpdateButton";
-import { listSectionHistory, type SectionSnapshot } from "@/lib/sectionHistory";
+import { listDocumentHistory, type SectionSnapshot } from "@/lib/sectionHistory";
 import { articleAnchor } from "@/lib/crossRefs";
 import { DocToc, type TocHeading } from "@/components/DocToc";
 import { NotesSidebar, type NoteSummary } from "@/components/NotesSidebar";
@@ -42,7 +42,7 @@ import { loadedDocumentPaths } from "@/lib/impoLinks";
 import { LEVEL_LABEL, docLabel } from "@/lib/labels";
 import { Suspense } from "react";
 import { anchorFor } from "@/lib/search";
-import { citations, type CiteJudgment } from "@/lib/cite";
+import type { CiteJudgment } from "@/lib/cite";
 import { getJudgment, judgmentLabel } from "@/lib/judgments";
 import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type LinkEnd, type ManualLinkView } from "@/lib/links";
 
@@ -75,17 +75,6 @@ type Note = ReturnType<typeof notesForDocument>[number];
 type Doc = DocumentWithSections["doc"];
 
 
-function citeOptions(doc: Doc, section: Section | null, judgment: CiteJudgment | null) {
-  const c = citations(doc, section, judgment);
-  const options = [
-    { label: "Corta", text: c.corta },
-    { label: "Completa", text: c.completa },
-    { label: "Con fuente y fecha", text: c.conFuente },
-    ...(c.conTexto && section?.level === "articulo" ? [{ label: "Con el texto", text: c.conTexto }] : []),
-  ];
-  // sin fecha de IMPO (sentencias) "con fuente" coincide con "completa": no repetir
-  return options.filter((o, i) => options.findIndex((x) => x.text === o.text) === i);
-}
 
 export default async function DocumentPage({ params, searchParams }: PageProps<"/doc/[id]">) {
   const { id } = await params;
@@ -111,9 +100,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     const v = vigencia(s.text, s.sourceNotes, s.sourceNoteLinks);
     vigStats[v.status]++;
   }
-  const historyBySectionId = new Map(
-    articles.map((s) => [s.id, listSectionHistory(db, s.id)]),
-  );
+  const historyBySectionId = listDocumentHistory(db, id);
   // number (lowercase) → anchor id, for cross-reference links
   const articleAnchors = new Map<string, string>(
     articles.map((s) => [
@@ -129,7 +116,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   const impoRefs = incomingImpoRefs(db, id);
   // en una norma, las citas del texto se muestran como enlaces y alimentan «Citado en el texto de»
   if (!judgment) ensureCitationIndex(db);
-  const normSpans = judgment ? null : normCitationSpans(db, id, sections);
+  const normSpans = judgment ? null : cachedNormCitationSpans(db, id, sections);
   const textRefs = judgment ? null : incomingTextRefs(db, id);
   const linksBySection = new Map<string, ManualLinkView[]>();
   for (const l of manualLinksForDocument(db, id)) {
@@ -194,7 +181,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         </h1>
 
         <div className="flex flex-wrap items-center gap-3">
-          <CiteButton options={citeOptions(doc, null, judgment)} />
+          <CiteButton documentId={doc.id} sectionId={null} />
           {judgment && (
             <>
               <Link href={`/sentencias/nueva?id=${doc.id}`} className="font-mono text-xs text-accent underline hover:no-underline">
@@ -546,7 +533,7 @@ function Article({
           )}
         </span>
         {isArticle && <CopyLink href={`/doc/${documentId}#${anchor}`} label={label} />}
-        {isArticle && <CiteButton options={citeOptions(doc, section, judgment)} />}
+        {isArticle && <CiteButton documentId={documentId} sectionId={section.id} />}
         {isArticle && <FavoriteButton documentId={documentId} sectionId={section.id} active={favorite} what={`el artículo ${section.number}`} />}
       </h3>
 

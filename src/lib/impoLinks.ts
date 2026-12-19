@@ -1,4 +1,5 @@
 import type { DB } from "@/db/client";
+import { and, like, ne } from "drizzle-orm";
 import { documents } from "@/db/schema";
 
 const IMPO = "https://www.impo.com.uy";
@@ -6,7 +7,13 @@ const IMPO = "https://www.impo.com.uy";
 /** Ruta de IMPO de cada documento cargado → su id local. */
 export function loadedDocumentPaths(db: DB): Map<string, string> {
   const map = new Map<string, string>();
-  for (const d of db.select({ id: documents.id, url: documents.sourceUrl }).from(documents).all()) {
+  // solo las normas de IMPO: no recorrer las miles de sentencias
+  const rows = db
+    .select({ id: documents.id, url: documents.sourceUrl })
+    .from(documents)
+    .where(and(ne(documents.kind, "sentencia"), like(documents.sourceUrl, `${IMPO}/%`)))
+    .all();
+  for (const d of rows) {
     if (d.url?.startsWith(IMPO)) map.set(new URL(d.url).pathname, d.id);
   }
   return map;

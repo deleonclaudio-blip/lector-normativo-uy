@@ -8,10 +8,11 @@ import { documents, sections } from "@/db/schema";
 import { createLink, deleteLink, isManualRelation } from "@/lib/links";
 import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
 import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
-import { deleteJudgment, saveJudgment, suggestJudgments, type JudgmentSuggestion } from "@/lib/judgments";
+import { deleteJudgment, getJudgment, saveJudgment, suggestJudgments, type JudgmentSuggestion } from "@/lib/judgments";
 import { importJudgmentFromUrl, judgmentFromPdf, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
+import { citeOptions, type CiteOption } from "@/lib/cite";
 import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 
@@ -59,6 +60,19 @@ export async function toggleFavoriteAction(form: FormData): Promise<void> {
   toggleFavorite(getDb(), documentId, str(form, "sectionId") || null);
   revalidatePath(`/doc/${documentId}`);
   revalidatePath("/favoritos");
+}
+
+/** Variantes de cita de una norma, una sentencia o un artículo: se piden al abrir «citar». Solo lectura. */
+export async function citeOptionsAction(documentId: string, sectionId: string | null): Promise<CiteOption[]> {
+  if (typeof documentId !== "string") return [];
+  const db = getDb();
+  const doc = db.select().from(documents).where(eq(documents.id, documentId)).get();
+  if (!doc) return [];
+  const section =
+    typeof sectionId === "string" && sectionId
+      ? (db.select().from(sections).where(and(eq(sections.id, sectionId), eq(sections.documentId, documentId))).get() ?? null)
+      : null;
+  return citeOptions(doc, section, doc.kind === "sentencia" ? getJudgment(db, documentId) : null);
 }
 
 // ---------- vínculos ----------

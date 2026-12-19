@@ -90,3 +90,21 @@ export function citations(doc: CiteDoc, section: CiteSection | null, judgment?: 
     conFuente: `${art ? `${full}, art. ${art}` : full}${source}`,
   };
 }
+
+export interface CiteOption {
+  label: string;
+  text: string;
+}
+
+/** Las variantes que ofrece el botón «citar», sin repetidas. */
+export function citeOptions(doc: CiteDoc, section: CiteSection | null, judgment: CiteJudgment | null): CiteOption[] {
+  const c = citations(doc, section, judgment);
+  const options = [
+    { label: "Corta", text: c.corta },
+    { label: "Completa", text: c.completa },
+    { label: "Con fuente y fecha", text: c.conFuente },
+    ...(c.conTexto && section?.level === "articulo" ? [{ label: "Con el texto", text: c.conTexto }] : []),
+  ];
+  // sin fecha de IMPO (sentencias) "con fuente" coincide con "completa": no repetir
+  return options.filter((o, i) => options.findIndex((x) => x.text === o.text) === i);
+}

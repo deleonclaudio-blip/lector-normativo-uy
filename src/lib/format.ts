@@ -8,7 +8,10 @@ export function formatCivilDate(iso: string | null): string | null {
 }
 
 /** Instante (fecha de corte) → fecha en hora de Montevideo. */
+// crear un Intl.DateTimeFormat es caro: uno solo para toda la app
+const instantFmt = new Intl.DateTimeFormat("es-UY", { dateStyle: "long", timeZone: "America/Montevideo" });
+
 export function formatInstant(date: Date | null): string | null {
   if (!date) return null;
-  return new Intl.DateTimeFormat("es-UY", { dateStyle: "long", timeZone: "America/Montevideo" }).format(date);
+  return instantFmt.format(date);
 }
