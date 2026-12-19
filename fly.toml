@@ -10,6 +10,8 @@ primary_region = "iad"
 [mounts]
   source = "lector_data"
   destination = "/data"
+  # copias diarias de Fly: 30 días en vez de 5 (solo aplica a discos nuevos; el actual se cambia con fly volumes update)
+  snapshot_retention = 30
 
 [http_service]
   internal_port = 3000
