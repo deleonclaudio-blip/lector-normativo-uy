@@ -1,13 +1,13 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, iassTramos, IASS_TRAMOS_MENSUALES } from "@/lib/calc";
+import { fmt, iassTramos, IASS_TRAMOS_MENSUALES, pos } from "@/lib/calc";
 
 interface Inputs { jubilacion: string; bpc: string; }
 
 function calc(i: Inputs) {
-  const jub = parseFloat(i.jubilacion) || 0;
-  const bpc = parseFloat(i.bpc) || 6864;
+  const jub = pos(i.jubilacion) || 0;
+  const bpc = pos(i.bpc) || 6864;
   if (!jub) return null;
 
   const iass = iassTramos(jub, bpc);

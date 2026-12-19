@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 interface Inputs { patrimonio: string; hijos: string; conyuge: boolean; ascendientes: boolean; }
 
@@ -13,7 +13,7 @@ function fraccionLegitimaria(n: number): [number, string] {
 }
 
 function calc(i: Inputs) {
-  const pat = parseFloat(i.patrimonio) || 0;
+  const pat = pos(i.patrimonio) || 0;
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
   if (!pat) return null;
 
@@ -80,7 +80,7 @@ export default function SucesionPage() {
         ) : (
           <>
             {[
-              ["Acervo líquido", fmt(parseFloat(s.patrimonio) || 0)],
+              ["Acervo líquido", fmt(pos(s.patrimonio) || 0)],
               r.modo === "desc" && [`Porción legitimaria (${r.fTxt})`, fmt(r.porcion)],
               r.modo === "desc" && [`Legítima rigorosa por hijo (${r.hijos})`, fmt(r.cuotaHijo)],
               r.modo === "sin" && r.legAsc > 0 && ["Legítima de los ascendientes (1/2)", fmt(r.legAsc)],

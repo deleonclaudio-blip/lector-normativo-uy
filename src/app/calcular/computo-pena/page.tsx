@@ -1,6 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -34,8 +35,8 @@ export default function ComputoPenaPage() {
   const [penaMeses, setPenaMeses] = useState("");
 
   const r = useMemo(() => {
-    const pA = parseFloat(penaAnios) || 0;
-    const pM = parseFloat(penaMeses) || 0;
+    const pA = pos(penaAnios) || 0;
+    const pM = pos(penaMeses) || 0;
     if (!pA && !pM) return null;
     if (!fechaSentencia) return null;
 

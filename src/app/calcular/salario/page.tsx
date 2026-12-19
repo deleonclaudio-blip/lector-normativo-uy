@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, irpfDependienteMensual, tasaFonasaPersonal } from "@/lib/calc";
+import { fmt, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
 interface Inputs {
   salario: string;
@@ -11,8 +11,8 @@ interface Inputs {
 }
 
 function calc(i: Inputs) {
-  const sal = parseFloat(i.salario) || 0;
-  const bpc = parseFloat(i.bpc) || 6864;
+  const sal = pos(i.salario) || 0;
+  const bpc = pos(i.bpc) || 6864;
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
   if (!sal) return null;
 
@@ -80,12 +80,12 @@ export default function SalarioPage() {
         ) : (
           <>
             {[
-              ["Salario nominal", fmt(parseFloat(s.salario) || 0)],
+              ["Salario nominal", fmt(pos(s.salario) || 0)],
               ["BPS jubilación (15%)", `−${fmt(r.bpsJub)}`],
               [`BPS FONASA (${(r.tasaFonasa * 100).toLocaleString("es-UY")}%)`, `−${fmt(r.bpsFonasa)}`],
               ["BPS FRL (0,1%)", `−${fmt(r.bpsFrl)}`],
               ["Total BPS trabajador", `−${fmt(r.bpsTotal)}`],
-              [r.ir.base > (parseFloat(s.salario) || 0) ? "Renta para la escala (nominal + 6%)" : "Renta para la escala", fmt(r.ir.base)],
+              [r.ir.base > (pos(s.salario) || 0) ? "Renta para la escala (nominal + 6%)" : "Renta para la escala", fmt(r.ir.base)],
               ["IRPF según escala", fmt(r.ir.impuestoEscala)],
               [`Deducciones (${fmt(r.ir.deducciones)}) × ${Math.round(r.ir.tasaDeduccion * 100)}%`, `−${fmt(Math.min(r.ir.impuestoEscala, r.ir.deducciones * r.ir.tasaDeduccion))}`],
               ["IRPF a retener", `−${fmt(r.irpf)}`],
@@ -102,7 +102,7 @@ export default function SalarioPage() {
             <div className="mt-4 pt-3 border-t border-line space-y-1">
               <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// costo empleador</p>
               {[
-                ["Salario nominal", fmt(parseFloat(s.salario) || 0)],
+                ["Salario nominal", fmt(pos(s.salario) || 0)],
                 ["Aportes patronales (aprox. 12,65%, sin BSE)", fmt(r.bpsPatronal)],
               ].map(([l, v]) => (
                 <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">

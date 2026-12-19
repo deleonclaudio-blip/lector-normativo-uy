@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 import type { Metadata } from "next";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -31,14 +31,14 @@ export default function InteresesPage() {
   }
 
   const r = useMemo(() => {
-    const C = parseFloat(capital) || 0;
+    const C = pos(capital) || 0;
     if (!C || !desde || !hasta || !tasaAnual) return null;
     const d1 = new Date(desde);
     const d2 = new Date(hasta);
     if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 <= d1) return null;
     const days = (d2.getTime() - d1.getTime()) / 86400000;
     const years = days / 365;
-    const rate = parseFloat(tasaAnual) / 100;
+    const rate = pos(tasaAnual) / 100;
     const intereses = modalidad === "simple"
       ? C * rate * years
       : C * (Math.pow(1 + rate, years) - 1);

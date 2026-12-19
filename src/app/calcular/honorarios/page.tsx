@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 // Escala Básica del Arancel del Colegio de Abogados del Uruguay, art. 8 (montos en UR)
 function escalaBasicaUR(montoUR: number): number {
@@ -29,8 +29,8 @@ const PROCESOS = [
 interface Inputs { proceso: string; monto: string; ur: string; segunda: boolean; casacion: boolean; }
 
 function calc(i: Inputs) {
-  const monto = parseFloat(i.monto) || 0;
-  const ur = parseFloat(i.ur) || 0;
+  const monto = pos(i.monto) || 0;
+  const ur = pos(i.ur) || 0;
   if (!monto || !ur) return null;
   const p = PROCESOS.find(x => x.id === i.proceso) ?? PROCESOS[0];
   const montoUR = monto / ur;

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -118,7 +119,7 @@ export default function PrescripcionPage() {
   // ── Resultado modo delito ──────────────────────────────────────────────
   const rDelito = useMemo(() => {
     if (!fechaDelito) return null;
-    const maxN = parseFloat(penaMax);
+    const maxN = pos(penaMax);
     const tramo = tramoArt117(esContravension, esContravension ? 0 : maxN);
     if (!tramo) return null;
     const base     = new Date(fechaDelito + "T12:00:00");
@@ -256,8 +257,8 @@ export default function PrescripcionPage() {
             )}
 
             {/* Tramo aplicable */}
-            {(esContravension || parseFloat(penaMax) > 0) && (() => {
-              const t = tramoArt117(esContravension, parseFloat(penaMax) || 0);
+            {(esContravension || pos(penaMax) > 0) && (() => {
+              const t = tramoArt117(esContravension, pos(penaMax) || 0);
               if (!t) return null;
               return (
                 <div className="rounded p-3 space-y-1" style={{ background: "rgba(var(--accent-c),0.04)", border: "1px solid rgba(var(--accent-c),0.2)" }}>
@@ -298,7 +299,7 @@ export default function PrescripcionPage() {
           </div>
 
           <ResultBlock
-            r={rDelito && (esContravension || parseFloat(penaMax) > 0) ? rDelito : null}
+            r={rDelito && (esContravension || pos(penaMax) > 0) ? rDelito : null}
             plazoLabel={rDelito?.tramo ? `${plazoTexto(rDelito.tramo)} (CP ${rDelito.tramo.cita})` : ""}
           />
 

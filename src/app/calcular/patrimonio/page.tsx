@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 interface Inputs {
   inmuebles: string;
@@ -12,10 +12,10 @@ interface Inputs {
 }
 
 function calc(i: Inputs) {
-  const inm = parseFloat(i.inmuebles) || 0;
-  const veh = parseFloat(i.vehiculos) || 0;
-  const otr = parseFloat(i.otros) || 0;
-  const pas = parseFloat(i.pasivos) || 0;
+  const inm = pos(i.inmuebles) || 0;
+  const veh = pos(i.vehiculos) || 0;
+  const otr = pos(i.otros) || 0;
+  const pas = pos(i.pasivos) || 0;
 
   const activo = inm + veh + otr;
   if (!activo) return null;
@@ -23,7 +23,7 @@ function calc(i: Inputs) {
   const patrimonioNeto = Math.max(0, activo - pas);
 
   // MNI: lo fija el Poder Ejecutivo para cada ejercicio; se ingresa a mano
-  const mni = Math.max(0, parseFloat(i.mni) || 0);
+  const mni = Math.max(0, pos(i.mni) || 0);
   const baseImponible = Math.max(0, patrimonioNeto - mni);
 
   // T.O. 2023, Título 14, art. 53 lit. A: las franjas bajan 0,10% por año desde 2016 hasta un piso de 0,10%;
@@ -84,7 +84,7 @@ export default function PatrimonioPage() {
           <>
             {[
               ["Activo total", fmt(r.activo)],
-              ["Pasivos deducibles", `−${fmt(parseFloat(s.pasivos) || 0)}`],
+              ["Pasivos deducibles", `−${fmt(pos(s.pasivos) || 0)}`],
               ["Patrimonio neto", fmt(r.patrimonioNeto)],
               ["Mínimo no imponible", `−${fmt(r.mni)}`],
               ["Base imponible", fmt(r.baseImponible)],

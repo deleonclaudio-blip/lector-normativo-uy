@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -13,10 +13,10 @@ export default function GanancialePage() {
   const [bienPropioB, setBienPropioB] = useState("");
 
   const r = useMemo(() => {
-    const A = parseFloat(activosComunes) || 0;
-    const D = parseFloat(deudas) || 0;
-    const bpA = parseFloat(bienPropioA) || 0;
-    const bpB = parseFloat(bienPropioB) || 0;
+    const A = pos(activosComunes) || 0;
+    const D = pos(deudas) || 0;
+    const bpA = pos(bienPropioA) || 0;
+    const bpB = pos(bienPropioB) || 0;
 
     if (!A) return null;
 

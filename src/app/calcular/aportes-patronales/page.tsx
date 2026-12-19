@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN, irpfDependienteMensual, tasaFonasaPersonal } from "@/lib/calc";
+import { fmt, fmtN, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -32,8 +32,8 @@ export default function AportesPatronalesPage() {
   const [verDetalle, setVerDetalle] = useState(false);
 
   const r = useMemo(() => {
-    const S = parseFloat(salario) || 0;
-    const bpcN = parseFloat(bpc) || 6864;
+    const S = pos(salario) || 0;
+    const bpcN = pos(bpc) || 6864;
     if (!S) return null;
 
     const sector = SECTORES[sectorIdx];

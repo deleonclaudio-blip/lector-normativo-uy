@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 type Acto = "compraventa" | "herencia-recta" | "herencia-otra" | "gratuito";
 
@@ -15,8 +15,8 @@ const ACTOS: Record<Acto, string> = {
 interface Inputs { acto: Acto; valorReal: string; precio: string; honorario: string; }
 
 function calc(i: Inputs) {
-  const vr = parseFloat(i.valorReal) || 0;
-  const precio = parseFloat(i.precio) || 0;
+  const vr = pos(i.valorReal) || 0;
+  const precio = pos(i.precio) || 0;
   if (!vr) return null;
   const oneroso = i.acto === "compraventa";
   // Monto imponible: valor real actualizado; si supera el precio, el precio (T19 art. 5 A)
@@ -26,7 +26,7 @@ function calc(i: Inputs) {
     ? [["ITP enajenante (2%)", base * 0.02], ["ITP adquirente (2%)", base * 0.02]]
     : [[i.acto === "herencia-recta" ? "ITP herederos en línea recta (3%)" : i.acto === "gratuito" ? "ITP beneficiario (4%)" : "ITP herederos (4%)", base * (i.acto === "herencia-recta" ? 0.03 : 0.04)]];
   const itp = filas.reduce((a, [, v]) => a + v, 0);
-  const hPct = Math.max(0, parseFloat(i.honorario) || 0) / 100;
+  const hPct = Math.max(0, pos(i.honorario) || 0) / 100;
   const honorario = hPct && precio ? precio * hPct : 0;
   const ivaHon = honorario * 0.22;
   return { base, usaPrecio, filas, itp, honorario, ivaHon };

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -12,9 +12,9 @@ export default function ActualizacionURPage() {
   const [urActual, setUrActual] = useState("1948.97"); // UR noviembre 2026 (IMPO, decreto 299/026)
 
   const r = useMemo(() => {
-    const c = parseFloat(capital);
-    const uo = parseFloat(urOrigen.replace(",", "."));
-    const ua = parseFloat(urActual.replace(",", "."));
+    const c = pos(capital);
+    const uo = pos(urOrigen.replace(",", "."));
+    const ua = pos(urActual.replace(",", "."));
     if (!c || c <= 0 || !uo || uo <= 0 || !ua || ua <= 0) return null;
 
     const factor = ua / uo;

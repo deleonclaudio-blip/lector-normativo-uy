@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -13,11 +13,12 @@ export default function SubrogacionRealPage() {
   const [aportePropioB, setAportePropioB] = useState("");
 
   const r = useMemo(() => {
-    const va = parseFloat(valorActual);
-    const pc = parseFloat(precioCompra);
-    const apA = parseFloat(aportePropioA) || 0;
-    const apB = parseFloat(aportePropioB) || 0;
+    const va = pos(valorActual);
+    const pc = pos(precioCompra);
+    const apA = pos(aportePropioA) || 0;
+    const apB = pos(aportePropioB) || 0;
     if (!va || va <= 0 || !pc || pc <= 0) return null;
+    if (apA + apB > pc) return { excede: true as const };
 
     const aporteGanancial = pc - apA - apB;
     const fracA = apA / pc;
@@ -29,7 +30,7 @@ export default function SubrogacionRealPage() {
     const valorGanancial = fracGanancial * va;
     const mitadGanancialCadaUno = valorGanancial / 2;
 
-    return { creditoSubrogA, creditoSubrogB, valorGanancial, mitadGanancialCadaUno, fracA, fracB, fracGanancial, aporteGanancial };
+    return { excede: false as const, creditoSubrogA, creditoSubrogB, valorGanancial, mitadGanancialCadaUno, fracA, fracB, fracGanancial, aporteGanancial };
   }, [valorActual, precioCompra, aportePropioA, aportePropioB]);
 
   return (
@@ -71,6 +72,8 @@ export default function SubrogacionRealPage() {
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// liquidación de subrogación</p>
         {!r ? (
           <p className="font-mono text-xs text-ink-muted">Completá el precio de compra y el valor actual.</p>
+        ) : r.excede ? (
+          <p className="font-mono text-xs" style={{ color: "var(--color-accent)" }}>Los aportes propios suman más que el precio de compra: revisá los montos.</p>
         ) : (
           <>
             {[

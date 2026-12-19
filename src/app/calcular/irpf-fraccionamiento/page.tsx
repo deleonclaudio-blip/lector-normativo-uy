@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -15,12 +15,12 @@ export default function IrpfFraccionamientoPage() {
   const [uiVenta, setUiVenta] = useState("6.7337");
 
   const r = useMemo(() => {
-    const ca = parseFloat(costoAdquisicion);
-    const st = parseFloat(superficieTotal);
-    const sv = parseFloat(superficieVendida);
-    const pv = parseFloat(precioVenta);
-    const uia = parseFloat(uiAdquisicion.replace(",", "."));
-    const uiv = parseFloat(uiVenta.replace(",", "."));
+    const ca = pos(costoAdquisicion);
+    const st = pos(superficieTotal);
+    const sv = pos(superficieVendida);
+    const pv = pos(precioVenta);
+    const uia = pos(uiAdquisicion.replace(",", "."));
+    const uiv = pos(uiVenta.replace(",", "."));
     if (!ca || !st || !sv || st <= 0 || sv <= 0 || sv > st) return null;
 
     const fraccion = sv / st;

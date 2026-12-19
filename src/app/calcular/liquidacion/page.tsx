@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 type Egreso = "despido" | "otro" | "malaconducta";
 
@@ -36,7 +36,7 @@ function diasIncl(a: Date, b: Date): number {
 }
 
 function calcLiquidacion(i: Inputs) {
-  const sal = parseFloat(i.salario) || 0;
+  const sal = pos(i.salario) || 0;
   const ing = parseFecha(i.ingreso);
   const egr = parseFecha(i.egreso);
   if (!sal || !ing || !egr || egr < ing) return null;
@@ -44,7 +44,7 @@ function calcLiquidacion(i: Inputs) {
   const diasAnt = diasIncl(ing, egr);
   const añosAnt = diasAnt / 365.25;
   const jornal = sal / 30; // Ley 12.590 art. 10 A)
-  const desc = Math.min(100, Math.max(0, parseFloat(i.descuentos) || 0)) / 100;
+  const desc = Math.min(100, Math.max(0, pos(i.descuentos) || 0)) / 100;
 
   // Indemnización por despido: un mes por año o fracción, máximo seis (Ley 10.489 art. 4)
   const añosComputables = Math.min(6, Math.ceil(añosAnt - 1e-9));
@@ -66,7 +66,7 @@ function calcLiquidacion(i: Inputs) {
   const diasAñoEgr = diasIncl(iniAño, egr);
   const diasAño = (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / DIA;
   const licGenerada = Math.round((diasAnuales * diasAñoEgr / diasAño) * 100) / 100;
-  const licAnterior = Math.max(0, parseFloat(i.licAnterior) || 0);
+  const licAnterior = Math.max(0, pos(i.licAnterior) || 0);
   const diasLic = licGenerada + licAnterior;
   const licencia = jornal * diasLic;
   // Salario vacacional: 100% del jornal líquido (Ley 16.101 art. 4)

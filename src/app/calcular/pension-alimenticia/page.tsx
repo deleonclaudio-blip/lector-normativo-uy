@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -21,7 +21,7 @@ export default function PensionAlimenticiaPage() {
   const [incluirConyuge, setIncluirConyuge] = useState(false);
 
   const r = useMemo(() => {
-    const I = parseFloat(ingresos) || 0;
+    const I = pos(ingresos) || 0;
     if (!I) return null;
     const n = Math.min(parseInt(hijos) || 1, 4);
     const [pctMin, pctMax] = RANGOS[n] ?? [0.40, 0.50];
@@ -101,7 +101,7 @@ export default function PensionAlimenticiaPage() {
               ))}
             </div>
             <p className="font-mono text-xs text-ink-muted">
-              Rango {fmtN(r.pctMin, 0)}%–{fmtN(r.pctMax, 0)}% de {fmt(parseFloat(ingresos) || 0)} (ingresos netos)
+              Rango {fmtN(r.pctMin, 0)}%–{fmtN(r.pctMax, 0)}% de {fmt(pos(ingresos) || 0)} (ingresos netos)
             </p>
           </>
         )}

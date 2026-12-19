@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 interface Inputs {
   precioVenta: string;
@@ -13,10 +13,10 @@ interface Inputs {
 }
 
 function calc(i: Inputs) {
-  const pv = parseFloat(i.precioVenta) || 0;
-  const ca = parseFloat(i.costoAdquisicion) || 0;
-  const uiAdq = parseFloat(i.uiAdquisicion) || 1;
-  const uiAct = parseFloat(i.uiActual) || 1;
+  const pv = pos(i.precioVenta) || 0;
+  const ca = pos(i.costoAdquisicion) || 0;
+  const uiAdq = pos(i.uiAdquisicion) || 1;
+  const uiAct = pos(i.uiActual) || 1;
   if (!pv) return null;
 
   // Ficto (T.O. 2023, Título 7, art. 29): 15% del precio, solo inmuebles no rurales adquiridos antes del 1/7/2007. Tasa 12% (art. 37)

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -15,15 +15,15 @@ export default function HorasExtraPage() {
   const [exFeriado, setExFeriado] = useState("");
 
   const r = useMemo(() => {
-    const S = parseFloat(salario) || 0;
-    const hm = parseFloat(horasMes) || 200;
+    const S = pos(salario) || 0;
+    const hm = pos(horasMes) || 200;
     if (!S || !hm) return null;
 
     const vh = S / hm; // valor hora ordinaria
-    const nExD = parseFloat(exDiurnas) || 0;
-    const nExN = parseFloat(exNocturnas) || 0;
-    const pN = Math.max(20, parseFloat(pctNoct) || 20) / 100; // Ley 19.313 art. 3: mínimo 20%
-    const nExF = parseFloat(exFeriado) || 0;
+    const nExD = pos(exDiurnas) || 0;
+    const nExN = pos(exNocturnas) || 0;
+    const pN = Math.max(20, pos(pctNoct) || 20) / 100; // Ley 19.313 art. 3: mínimo 20%
+    const nExF = pos(exFeriado) || 0;
 
     const montoExD = nExD * vh * 2;      // extra en día hábil: +100% (Ley 15.996 art. 1)
     const montoExF = nExF * vh * 2.5;    // extra en feriado o descanso: +150% (Ley 15.996 art. 1)

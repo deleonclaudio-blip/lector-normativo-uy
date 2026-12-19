@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 interface Inputs {
   alquilerBase: string;
@@ -12,11 +12,11 @@ interface Inputs {
 }
 
 function calc(i: Inputs) {
-  const base = parseFloat(i.alquilerBase) || 0;
-  const ipcI = parseFloat(i.ipcInicio) || 0;
-  const ipcA = parseFloat(i.ipcActual) || 0;
-  const uraI = parseFloat(i.uraInicio) || 0;
-  const uraA = parseFloat(i.uraActual) || 0;
+  const base = pos(i.alquilerBase) || 0;
+  const ipcI = pos(i.ipcInicio) || 0;
+  const ipcA = pos(i.ipcActual) || 0;
+  const uraI = pos(i.uraInicio) || 0;
+  const uraA = pos(i.uraActual) || 0;
   if (!base || !ipcI || !ipcA || !uraI || !uraA) return null;
 
   const varIpc = (ipcA - ipcI) / ipcI;
@@ -84,7 +84,7 @@ export default function AlquilerPage() {
               ["Variación IPC", `${(r.varIpc * 100).toFixed(2)}%`],
               ["Variación URA", `${(r.varUra * 100).toFixed(2)}%`],
               ["Incremento aplicable (el menor)", `${(r.incrementoPct * 100).toFixed(2)}%`],
-              ["Alquiler actual", fmt(parseFloat(s.alquilerBase) || 0)],
+              ["Alquiler actual", fmt(pos(s.alquilerBase) || 0)],
               ["Incremento", fmt(r.diferencia)],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">

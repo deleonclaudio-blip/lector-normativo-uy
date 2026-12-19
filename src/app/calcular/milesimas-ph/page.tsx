@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmtN } from "@/lib/calc";
+import { fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -12,7 +12,7 @@ export default function MilesimasPHPage() {
   const [unidades, setUnidades] = useState<string[]>(["", ""]);
 
   const r = useMemo(() => {
-    const vals = unidades.map(u => parseFloat(u) || 0);
+    const vals = unidades.map(u => pos(u) || 0);
     const total = vals.reduce((a, b) => a + b, 0);
     if (total <= 0) return null;
     const milesimas = vals.map(v => (v / total) * 1000);

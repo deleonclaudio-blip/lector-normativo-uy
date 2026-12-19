@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -31,7 +31,7 @@ export default function ReajustePage() {
   }
 
   const r = useMemo(() => {
-    const M = parseFloat(monto) || 0;
+    const M = pos(monto) || 0;
     if (!M) return null;
     if (modo === "ipc") {
       const pct = parseFloat(variacion);
@@ -39,8 +39,8 @@ export default function ReajustePage() {
       const factor = 1 + pct / 100;
       return { reajustado: M * factor, variacion: pct, factor };
     } else {
-      const uo = parseFloat(uiOrig);
-      const ua = parseFloat(uiActual);
+      const uo = pos(uiOrig);
+      const ua = pos(uiActual);
       if (!uo || !ua) return null;
       const factor = ua / uo;
       return { reajustado: M * factor, variacion: (factor - 1) * 100, factor };
@@ -120,7 +120,7 @@ export default function ReajustePage() {
         ) : (
           <>
             {[
-              ["Monto original", fmt(parseFloat(monto) || 0)],
+              ["Monto original", fmt(pos(monto) || 0)],
               ["Factor de reajuste", `×${fmtN(r.factor, 4)}`],
               ["Variación", `+${fmtN(r.variacion, 2)}%`],
             ].map(([l, v]) => (

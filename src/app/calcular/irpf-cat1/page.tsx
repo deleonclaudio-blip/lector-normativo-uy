@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN } from "@/lib/calc";
+import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -38,7 +38,7 @@ export default function IrpfCat1Page() {
   const tipo = TIPOS[tipoIdx];
 
   const r = useMemo(() => {
-    const M = parseFloat(monto) || 0;
+    const M = pos(monto) || 0;
     if (!M) return null;
     const retencion = M * (tipo.tasa / 100);
     const neto = M - retencion;
@@ -85,7 +85,7 @@ export default function IrpfCat1Page() {
         ) : (
           <>
             {[
-              ["Monto bruto", fmt(parseFloat(monto) || 0)],
+              ["Monto bruto", fmt(pos(monto) || 0)],
               [`IRPF Cat. I (${r.tasa}%)`, fmt(r.retencion)],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -24,9 +24,9 @@ export default function DesempleoPage() {
   const [familia, setFamilia] = useState(false);
 
   const r = useMemo(() => {
-    const vals = sal.map(v => parseFloat(v) || 0);
+    const vals = sal.map(v => pos(v) || 0);
     if (!vals.some(v => v > 0)) return null;
-    const bpcN = parseFloat(bpc) || 6864;
+    const bpcN = pos(bpc) || 6864;
     const promedio = vals.reduce((a, b) => a + b, 0) / 6;
     const sup = familia ? 1.2 : 1; // art. 7.10
     const minimo = bpcN; // art. 7.7 (25 jornadas de 8 horas)

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { deduccionHijosMensual, fmt, irpfCat2, tasaDeducciones } from "@/lib/calc";
+import { deduccionHijosMensual, fmt, irpfCat2, tasaDeducciones, pos } from "@/lib/calc";
 
 interface Inputs {
   ingresosMes: string;
@@ -12,11 +12,11 @@ interface Inputs {
 }
 
 function calc(i: Inputs) {
-  const ing = parseFloat(i.ingresosMes) || 0;
-  const aportes = Math.max(0, parseFloat(i.aportesMes) || 0);
-  const ret = Math.max(0, parseFloat(i.retencionesMes) || 0);
+  const ing = pos(i.ingresosMes) || 0;
+  const aportes = Math.max(0, pos(i.aportesMes) || 0);
+  const ret = Math.max(0, pos(i.retencionesMes) || 0);
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
-  const bpc = parseFloat(i.bpc) || 6864;
+  const bpc = pos(i.bpc) || 6864;
   if (!ing) return null;
 
   // Renta computable: ingresos menos 30% de gastos fictos (T.O. 2023, Título 7, art. 45)

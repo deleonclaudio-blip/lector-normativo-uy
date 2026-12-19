@@ -1,13 +1,13 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt } from "@/lib/calc";
+import { fmt, pos } from "@/lib/calc";
 
 interface Inputs { precio: string; tipo: "venta" | "arrendamiento"; pct: string; }
 
 function calc(i: Inputs) {
-  const p = parseFloat(i.precio) || 0;
-  const pct = parseFloat(i.pct) / 100 || (i.tipo === "venta" ? 0.03 : 0.05);
+  const p = pos(i.precio) || 0;
+  const pct = pos(i.pct) / 100 || (i.tipo === "venta" ? 0.03 : 0.05);
   if (!p) return null;
 
   // Venta: comisión usual 3% vendedor + 3% comprador

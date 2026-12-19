@@ -108,3 +108,13 @@ export const IASS_TRAMOS_MENSUALES: Array<{ hasta: number; tasa: number }> = [
 export function iassTramos(jubPesos: number, bpc: number): number {
   return brackets(jubPesos, IASS_TRAMOS_MENSUALES.map((t) => [t.hasta * bpc, t.tasa] as [number, number]));
 }
+
+/**
+ * Lee un número ingresado por el usuario para montos, cantidades o tasas que no pueden ser negativos.
+ * Un valor negativo se trata como inválido (NaN), igual que un campo vacío, para que la calculadora
+ * pida datos en lugar de mostrar resultados sin sentido.
+ */
+export function pos(v: string): number {
+  const n = parseFloat(v);
+  return n < 0 ? NaN : n;
+}
