@@ -5,21 +5,19 @@ export const metadata: Metadata = { title: "Valores tributarios" };
 
 // Valores 2026 — BPC enero 2026, SMN desde 1/7/2026, UI 12/12/2026, UR noviembre 2026
 const VALORES = [
-  { label: "BPC (Base de Prestaciones y Contribuciones)", valor: "$ 6.864", norma: "Decreto MTSS — enero 2026" },
+  { label: "BPC (Base de Prestaciones y Contribuciones)", valor: "$ 6.864", norma: "Decreto 11/026 — desde enero 2026" },
   { label: "Salario Mínimo Nacional", valor: "$ 25.383", norma: "Decreto — desde 1/7/2026" },
   { label: "UI (Unidad Indexada) — referencia", valor: "$ 6,7337", norma: "BCU 12/12/2026 — varía diariamente" },
   { label: "UR (Unidad Reajustable)", valor: "$ 1.948,97", norma: "Decreto 299/026 — noviembre 2026 (varía cada mes)" },
   { label: "IVA tasa básica", valor: "22%", norma: "Título 10 T.O." },
   { label: "IVA tasa mínima", valor: "10%", norma: "Título 10 T.O." },
   { label: "IRAE tasa", valor: "25%", norma: "Título 4 T.O." },
-  { label: "IRAE mínimo (actividad rural)", valor: "$ 7.284 / há", norma: "DGI" },
-  { label: "ICOSA", valor: "$ 3.850 / año", norma: "Ley 16.134" },
-  { label: "Multa por incumplimiento (DGI) — recargo mensual", valor: "5% mensual", norma: "Código Tributario art. 94" },
-  { label: "IRPF Cat. II — MNI", valor: "7 BPC / mes ($ 48.048)", norma: "Título 7 T.O." },
-  { label: "IASS — MNI", valor: "3 BPC / mes ($ 20.592)", norma: "Ley 18.314" },
-  { label: "IP personas físicas — MNI orientativo", valor: "~$ 3.600.000", norma: "Título 14 T.O." },
-  { label: "Aguinaldo mínimo", valor: "1 salario mensual / año", norma: "Ley 10.489" },
-  { label: "Licencia mínima", valor: "20 días hábiles / año", norma: "Ley 12.590 y mod." },
+  { label: "Mora tributaria — multa", valor: "5% (hasta 5 días hábiles) · 10% (hasta 90 días) · 20% (después), más recargo mensual fijado por el Poder Ejecutivo", norma: "Código Tributario art. 94" },
+  { label: "IRPF Cat. II — franja exenta", valor: "7 BPC / mes ($ 48.048)", norma: "Título 7 art. 48 T.O. 2023" },
+  { label: "IASS — franja exenta", valor: "9 BPC / mes ($ 61.776)", norma: "Título 12 art. 8 T.O. 2023" },
+  { label: "Impuesto al Patrimonio — tasa personas físicas residentes", valor: "0,1% sobre el excedente del mínimo no imponible (fijado cada año)", norma: "Título 14 art. 53 T.O. 2023" },
+  { label: "Aguinaldo", valor: "1/12 de lo percibido en el año", norma: "Ley 12.840 art. 2" },
+  { label: "Licencia anual", valor: "20 días (sin computar feriados) + 1 día cada 4 años desde el quinto", norma: "Ley 12.590 arts. 1-2" },
 ];
 
 export default function ValoresPage() {

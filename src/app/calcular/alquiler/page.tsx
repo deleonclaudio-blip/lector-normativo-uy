@@ -21,7 +21,7 @@ function calc(i: Inputs) {
 
   const varIpc = (ipcA - ipcI) / ipcI;
   const varUra = (uraA - uraI) / uraI;
-  // Ley 14.219 art. 29 (mod.): incremento = menor de IPC y URA
+  // Decreto-Ley 14.219 art. 15: coeficiente = menor variación entre IPC y URA
   const incrementoPct = Math.min(varIpc, varUra);
   const nuevoAlquiler = base * (1 + incrementoPct);
   const diferencia = nuevoAlquiler - base;
@@ -43,7 +43,7 @@ export default function AlquilerPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Reajuste de alquiler
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Ley 14.219 — menor entre IPC y URA</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Decreto-Ley 14.219 art. 15 — menor variación entre IPC y URA</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
@@ -100,7 +100,7 @@ export default function AlquilerPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Índices disponibles en INE (ine.gub.uy) y BCU (bcu.gub.uy). La ley aplica a contratos regidos por la Ley 14.219.
+        Índices disponibles en INE (ine.gub.uy) y BCU (bcu.gub.uy). Se aplica a los arrendamientos regidos por el Decreto-Ley 14.219; la URA es el promedio de la UR del mes y los dos anteriores (art. 14).
       </p>
     </div>
   );

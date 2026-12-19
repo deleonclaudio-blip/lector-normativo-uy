@@ -1,77 +1,42 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { calcularVencimiento, parseISO, type UnidadPlazo } from "@/lib/plazos";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
-type TipoDias = "habiles" | "calendario";
-
 interface Plazo {
   label: string;
   grupo: string;
-  dias: number;
-  tipo: TipoDias;
+  cantidad: number;
+  unidad: UnidadPlazo;
   fuente: string;
 }
 
 const PLAZOS: Plazo[] = [
-  // CGP
-  { grupo: "CGP — recursos", label: "Reposición", dias: 3, tipo: "habiles", fuente: "CGP art. 246.1" },
-  { grupo: "CGP — recursos", label: "Apelación de sentencia interlocutoria", dias: 5, tipo: "habiles", fuente: "CGP art. 251.1" },
-  { grupo: "CGP — recursos", label: "Apelación de sentencia definitiva", dias: 15, tipo: "habiles", fuente: "CGP art. 251.1" },
-  { grupo: "CGP — recursos", label: "Casación", dias: 30, tipo: "habiles", fuente: "CGP art. 268.1" },
-  { grupo: "CGP — recursos", label: "Revisión", dias: 365, tipo: "calendario", fuente: "CGP art. 283 (1 año)" },
-  // CGP — contestación
-  { grupo: "CGP — contestación", label: "Excepciones previas", dias: 15, tipo: "habiles", fuente: "CGP art. 133.1" },
-  { grupo: "CGP — contestación", label: "Contestación (proceso ordinario)", dias: 30, tipo: "habiles", fuente: "CGP art. 142.1" },
-  { grupo: "CGP — contestación", label: "Contestación (proceso extraordinario)", dias: 10, tipo: "habiles", fuente: "CGP art. 346.4" },
-  { grupo: "CGP — contestación", label: "Oposición a proceso monitorio", dias: 10, tipo: "habiles", fuente: "CGP art. 356.2" },
-  // CPP 2017
-  { grupo: "CPP 2017", label: "Apelación (interlocutoria penal)", dias: 5, tipo: "habiles", fuente: "CPP art. 274" },
-  { grupo: "CPP 2017", label: "Casación penal", dias: 15, tipo: "habiles", fuente: "CPP art. 274" },
-  // Laboral
-  { grupo: "Proceso laboral (Ley 18.572)", label: "Contestación demanda", dias: 15, tipo: "habiles", fuente: "Ley 18.572 art. 11" },
-  { grupo: "Proceso laboral (Ley 18.572)", label: "Apelación", dias: 10, tipo: "habiles", fuente: "Ley 18.572 art. 24" },
-  // Amparo
-  { grupo: "Acción de amparo", label: "Apelación de amparo", dias: 2, tipo: "habiles", fuente: "Ley 16.011 art. 9" },
+  { grupo: "CGP — recursos", label: "Reposición (fuera de audiencia)", cantidad: 3, unidad: "dias", fuente: "CGP art. 246.1" },
+  { grupo: "CGP — recursos", label: "Apelación de interlocutoria (fuera de audiencia)", cantidad: 6, unidad: "dias", fuente: "CGP art. 254.1" },
+  { grupo: "CGP — recursos", label: "Apelación de sentencia definitiva", cantidad: 15, unidad: "dias", fuente: "CGP art. 253.1" },
+  { grupo: "CGP — recursos", label: "Casación", cantidad: 15, unidad: "dias", fuente: "CGP art. 271" },
+  { grupo: "CGP — recursos", label: "Revisión (desde que la resolución quedó ejecutoriada)", cantidad: 3, unidad: "anios", fuente: "CGP art. 285.1" },
+  { grupo: "CGP — demanda", label: "Contestación en proceso ordinario (y excepciones previas)", cantidad: 30, unidad: "dias", fuente: "CGP arts. 132 y 338.1" },
+  { grupo: "CGP — demanda", label: "Traslado de excepciones previas", cantidad: 10, unidad: "dias", fuente: "CGP art. 338.2" },
+  { grupo: "CGP — demanda", label: "Excepciones en proceso monitorio", cantidad: 10, unidad: "dias", fuente: "CGP art. 355.1" },
+  { grupo: "CGP — demanda", label: "Traslado de excepciones en monitorio", cantidad: 6, unidad: "dias", fuente: "CGP art. 356" },
+  { grupo: "CPP 2017 (remisión al CGP)", label: "Apelación de interlocutoria dictada fuera de audiencia", cantidad: 6, unidad: "dias", fuente: "CPP art. 359.3 y CGP art. 254.1" },
+  { grupo: "CPP 2017 (remisión al CGP)", label: "Casación penal", cantidad: 15, unidad: "dias", fuente: "CPP art. 369 y CGP art. 271" },
+  { grupo: "Proceso laboral (Ley 18.572)", label: "Contestación de la demanda", cantidad: 15, unidad: "dias", fuente: "Ley 18.572 art. 9" },
+  { grupo: "Proceso laboral (Ley 18.572)", label: "Traslado de excepciones", cantidad: 5, unidad: "dias", fuente: "Ley 18.572 art. 11" },
+  { grupo: "Proceso laboral (Ley 18.572)", label: "Apelación de sentencia definitiva", cantidad: 10, unidad: "dias", fuente: "Ley 18.572 art. 17" },
+  { grupo: "Acción de amparo (Ley 16.011)", label: "Apelación", cantidad: 3, unidad: "dias", fuente: "Ley 16.011 art. 10" },
 ];
 
-// Feriados fijos uruguayos (mes, día)
-const FERIADOS_FIJOS: [number, number][] = [
-  [1, 1], [1, 6], [4, 19], [5, 1], [5, 18],
-  [6, 19], [7, 18], [8, 25], [10, 12], [11, 2], [12, 25],
-];
-
-function esFeriado(d: Date): boolean {
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  return FERIADOS_FIJOS.some(([fm, fd]) => fm === m && fd === day);
-}
-
-function esHabil(d: Date): boolean {
-  const dow = d.getDay(); // 0=dom, 6=sab
-  return dow !== 0 && dow !== 6 && !esFeriado(d);
-}
-
-function sumarDiasHabiles(desde: Date, n: number): Date {
-  const d = new Date(desde);
-  let contados = 0;
-  while (contados < n) {
-    d.setDate(d.getDate() + 1);
-    if (esHabil(d)) contados++;
-  }
-  return d;
-}
-
-function sumarDiasCalendario(desde: Date, n: number): Date {
-  const d = new Date(desde);
-  d.setDate(d.getDate() + n);
-  return d;
-}
+const unidadTxt = (p: Plazo) => p.unidad === "anios" ? `${p.cantidad} ${p.cantidad === 1 ? "año" : "años"}` : `${p.cantidad} días`;
 
 function fmtDate(d: Date): string {
-  return d.toLocaleDateString("es-UY", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const t = d.toLocaleDateString("es-UY", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 const GRUPOS = [...new Set(PLAZOS.map(p => p.grupo))];
@@ -85,14 +50,10 @@ export default function PlazosPage() {
 
   const r = useMemo(() => {
     if (!fechaNotif) return null;
-    const base = new Date(fechaNotif + "T12:00:00"); // noon local to avoid DST issues
-    const vence = plazo.tipo === "habiles"
-      ? sumarDiasHabiles(base, plazo.dias)
-      : sumarDiasCalendario(base, plazo.dias);
-    const dow = vence.getDay();
-    const esFin = dow === 0 || dow === 6;
-    const esFer = esFeriado(vence);
-    return { vence, esFin, esFer, label: fmtDate(vence) };
+    const base = parseISO(fechaNotif);
+    if (!base) return null;
+    const v = calcularVencimiento(base, plazo.cantidad, plazo.unidad);
+    return { ...v, label: fmtDate(v.vence), inicioTxt: fmtDate(v.inicio) };
   }, [fechaNotif, plazoIdx, plazo]);
 
   return (
@@ -124,7 +85,7 @@ export default function PlazosPage() {
               <optgroup key={g} label={g}>
                 {PLAZOS.map((p, i) => p.grupo === g ? (
                   <option key={i} value={i}>
-                    {p.label} ({p.dias} días {p.tipo})
+                    {p.label} ({unidadTxt(p)})
                   </option>
                 ) : null)}
               </optgroup>
@@ -141,9 +102,10 @@ export default function PlazosPage() {
           <>
             <div className="space-y-1">
               {[
-                ["Plazo", `${plazo.dias} días ${plazo.tipo}`],
+                ["Plazo", unidadTxt(plazo)],
                 ["Fuente", plazo.fuente],
-                ["Conteo", plazo.tipo === "habiles" ? "Días hábiles (excluyendo sábados, domingos y feriados fijos)" : "Días corridos"],
+                ["Cómputo", r.regla],
+                ["Empieza a correr", r.inicioTxt],
               ].map(([l, v]) => (
                 <div key={l} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
                   <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -154,19 +116,19 @@ export default function PlazosPage() {
             <div
               className="rounded p-4 mt-2"
               style={{
-                background: (r.esFin || r.esFer) ? "rgba(239,68,68,0.08)" : "rgba(var(--accent-c),0.05)",
-                border: `1px solid ${(r.esFin || r.esFer) ? "rgba(239,68,68,0.3)" : "rgba(var(--accent-c),0.3)"}`,
+                background: "rgba(var(--accent-c),0.05)",
+                border: "1px solid rgba(var(--accent-c),0.3)",
               }}
             >
-              <p className="font-mono text-xs uppercase tracking-widest mb-1" style={{ color: (r.esFin || r.esFer) ? "#ef4444" : "var(--color-accent)" }}>
-                {(r.esFin || r.esFer) ? "⚠ Vence día inhábil" : "✓ Vence día hábil"}
+              <p className="font-mono text-xs uppercase tracking-widest mb-1" style={{ color: "var(--color-accent)" }}>
+                Vence
               </p>
-              <p className="font-mono text-lg font-bold capitalize" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>
+              <p className="font-mono text-lg font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>
                 {r.label}
               </p>
-              {(r.esFin || r.esFer) && (
+              {r.prorrogado && (
                 <p className="font-mono text-xs text-ink-muted mt-1">
-                  Según CGP art. 94, el plazo se prorroga al primer día hábil siguiente.
+                  El último día caía en día inhábil: se prorroga al primer día hábil siguiente (CGP art. 95).
                 </p>
               )}
             </div>
@@ -174,7 +136,7 @@ export default function PlazosPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        No incluye feriados móviles (Carnaval, Semana de Turismo). Verificar con calendario oficial.
+        Cómputo según CGP arts. 93-95: empieza el día hábil siguiente a la notificación; hasta 15 días cuentan sólo los hábiles; más de 15 días son corridos pero no corren durante las ferias judiciales (25/12 al 31/1 y 1 al 15/7, LOT art. 86) ni la Semana de Turismo; en meses o años se cuentan todos los días; si vence en día inhábil se prorroga al siguiente hábil. Inhábiles: sábados, domingos, feriados (1/1, 6/1, Carnaval, 1/5, 19/6, 18/7, 25/8, 2/11, 25/12 y los trasladables 19/4, 18/5 y 12/10, movidos al lunes según la regla de las Leyes 16.805 y 17.414, no verificada en IMPO por acceso restringido), ferias y Turismo. No considera días declarados inhábiles por la Suprema Corte, plazos por horas, ni reglas especiales (amparo y medidas urgentes durante la feria, plazos del CPP en audiencia).
       </p>
     </div>
   );

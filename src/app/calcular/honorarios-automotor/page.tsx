@@ -6,43 +6,19 @@ import { fmt, fmtN } from "@/lib/calc";
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
-// Arancel orientativo AEU / UECPU para compraventa de automotores
-// Escala progresiva sobre valor del vehículo
-function calcHonorarios(valor: number, bpc: number): { base: number; pct: number; honorario: number; minimo: number } {
-  // Escala orientativa en BPC:
-  // Hasta 10 BPC de valor: honorario mínimo 1 BPC
-  // 10–50 BPC: 10% del valor
-  // 50–200 BPC: 8% del valor
-  // Más de 200 BPC: 6% del valor
-  // Mínimo: 1 BPC
-  const minimo = 1 * bpc;
-  let pct: number;
-  if (valor <= 10 * bpc) pct = 0.10;
-  else if (valor <= 50 * bpc) pct = 0.10;
-  else if (valor <= 200 * bpc) pct = 0.08;
-  else pct = 0.06;
-
-  const base = Math.max(valor * pct, minimo);
-  return { base, pct, honorario: base, minimo };
-}
-
 export default function HonorariosAutomotorPage() {
   const [valor, setValor] = useState("");
-  const [bpc, setBpc] = useState("6864");
+  const [pctH, setPctH] = useState("");
   const [conIVA, setConIVA] = useState(true);
 
   const r = useMemo(() => {
     const v = parseFloat(valor);
-    const bpcN = parseFloat(bpc) || 6864;
-    if (!v || v <= 0) return null;
-
-    const { honorario, pct, minimo } = calcHonorarios(v, bpcN);
+    const pct = (parseFloat(pctH) || 0) / 100;
+    if (!v || v <= 0 || !pct) return null;
+    const honorario = v * pct;
     const iva = conIVA ? honorario * 0.22 : 0;
-    const total = honorario + iva;
-    const esc = honorario * 0.001; // Escriña (timbre): 1‰ aprox. orientativo
-
-    return { honorario, pct, minimo, iva, total, esc };
-  }, [valor, bpc, conIVA]);
+    return { honorario, pct, iva, total: honorario + iva };
+  }, [valor, pctH, conIVA]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -51,7 +27,7 @@ export default function HonorariosAutomotorPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Honorarios compraventa automotor
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Arancel orientativo AEU — escala por valor del vehículo</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Honorario notarial pactado más IVA</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
@@ -62,8 +38,8 @@ export default function HonorariosAutomotorPage() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="honorarios-automotor-2" className={lbl}>BPC vigente ($)</label>
-            <input id="honorarios-automotor-2" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <label htmlFor="honorarios-automotor-2" className={lbl}>Honorario (% del valor)</label>
+            <input id="honorarios-automotor-2" className={inp} type="number" min="0" step="0.1" placeholder="—" value={pctH} onChange={e => setPctH(e.target.value)} />
           </div>
           <div className="flex items-end pb-0.5">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -76,15 +52,14 @@ export default function HonorariosAutomotorPage() {
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-1">
-        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// honorarios estimados</p>
+        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// honorarios</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Ingresá el valor del vehículo.</p>
+          <p className="font-mono text-xs text-ink-muted">Ingresá el valor del vehículo y el porcentaje de honorario.</p>
         ) : (
           <>
             {[
-              ["Tasa aplicada", `${fmtN(r.pct * 100, 0)}% del valor`],
-              ["Mínimo (1 BPC)", fmt(r.minimo)],
-              ["Honorario base", fmt(r.honorario)],
+              ["Tasa aplicada", `${fmtN(r.pct * 100, 2)}% del valor`],
+              ["Honorario", fmt(r.honorario)],
               ...(r.iva > 0 ? [["IVA 22%", fmt(r.iva)]] : []),
             ].map(([l, v]) => (
               <div key={l as string} className="flex justify-between items-baseline py-1.5 border-b border-line">
@@ -101,7 +76,7 @@ export default function HonorariosAutomotorPage() {
       </div>
 
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Escala orientativa. El arancel final lo fija el escribano actuante conforme a las tablas vigentes de la AEU y el UECPU. Consultar escribano para valores exactos.
+        No hay en esta app una fuente oficial verificada del arancel notarial para automotores, por eso no se propone un porcentaje: ingresá el que fije el arancel vigente de la Asociación de Escribanos del Uruguay o el pactado. No incluye tributos de la transferencia (impuesto municipal, tasas registrales).
       </p>
     </div>
   );

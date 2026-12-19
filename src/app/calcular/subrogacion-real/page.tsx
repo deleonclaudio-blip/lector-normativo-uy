@@ -39,7 +39,7 @@ export default function SubrogacionRealPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Subrogación real — Sociedad conyugal
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Art. 1963 CC — crédito por fondos propios aportados a bien ganancial</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Código Civil arts. 1955 y 1957 — fondos propios aplicados a la compra de un bien</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
@@ -107,7 +107,7 @@ export default function SubrogacionRealPage() {
       </div>
 
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Art. 1963 CC. Al liquidarse la sociedad conyugal, cada cónyuge tiene derecho a reclamar el valor actual equivalente a su aporte propio, antes de dividir los gananciales. Verificar con escribano.
+        Código Civil: son gananciales los bienes adquiridos a título oneroso a costa del caudal común (art. 1955); no lo es el inmueble debidamente subrogado a otro propio (art. 1957). El reparto proporcional al valor actual que hace esta calculadora es un criterio de cálculo, no una regla legal verificada: la forma de liquidar el aporte propio (recompensa a valor nominal, actualizado o proporcional) debe contrastarse con la doctrina y jurisprudencia aplicables.
       </p>
     </div>
   );

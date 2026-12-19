@@ -39,17 +39,17 @@ export default function MilesimasPHPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Milésimas Propiedad Horizontal
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Ley 10.751 y 13.728 — proporción por superficie</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Ley 10.751 art. 4 — proporción al valor de cada unidad</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
-        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// superficie por unidad (m²)</p>
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// valor de cada unidad ($ o puntos)</p>
         <div className="space-y-3">
           {unidades.map((u, i) => (
             <div key={i} className="flex items-end gap-2">
               <div className="flex-1">
-                <label htmlFor="milesimas-ph-1" className={lbl}>Unidad {i + 1}</label>
-                <input id="milesimas-ph-1" className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={u} onChange={e => setUnidad(i, e.target.value)} />
+                <label htmlFor={`milesimas-ph-${i}`} className={lbl}>Unidad {i + 1}</label>
+                <input id={`milesimas-ph-${i}`} className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={u} onChange={e => setUnidad(i, e.target.value)} />
               </div>
               {unidades.length > 2 && (
                 <button onClick={() => removeUnidad(i)}
@@ -71,13 +71,13 @@ export default function MilesimasPHPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-1">
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// milésimas por unidad</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Ingresá superficies para calcular.</p>
+          <p className="font-mono text-xs text-ink-muted">Ingresá el valor de cada unidad para calcular.</p>
         ) : (
           <>
             {r.milesimas.map((m, i) => r.vals[i] > 0 && (
               <div key={i} className="flex justify-between items-baseline py-1.5 border-b border-line">
                 <span className="font-mono text-xs text-ink-muted">
-                  Unidad {i + 1} — {fmtN(r.vals[i], 2)} m²
+                  Unidad {i + 1} — {fmtN(r.vals[i], 2)}
                 </span>
                 <span className="font-mono text-sm font-semibold" style={{ color: "var(--color-accent)" }}>
                   {fmtN(m, 3)} ‰
@@ -89,15 +89,15 @@ export default function MilesimasPHPage() {
               <span className="font-mono text-lg font-bold" style={{ color: "var(--color-cyan)" }}>{fmtN(r.checksum, 3)} ‰</span>
             </div>
             <div className="flex justify-between items-baseline py-1.5 border-b border-line">
-              <span className="font-mono text-xs text-ink-muted">Superficie total registrada</span>
-              <span className="font-mono text-sm text-ink">{fmtN(r.total, 2)} m²</span>
+              <span className="font-mono text-xs text-ink-muted">Valor total</span>
+              <span className="font-mono text-sm text-ink">{fmtN(r.total, 2)}</span>
             </div>
           </>
         )}
       </div>
 
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Cálculo proporcional por superficie. No incluye áreas comunes diferenciadas. Verificar con el reglamento de copropiedad y el escribano actuante.
+        Ley 10.751: el derecho de cada propietario sobre los bienes comunes es proporcional al valor de su unidad, fijado por acuerdo o, en su defecto, por el aforo (art. 4), y en la misma proporción contribuye a los gastos comunes salvo pacto (art. 5). Si el reglamento usa superficie o puntos, ingresalos en lugar del valor.
       </p>
     </div>
   );

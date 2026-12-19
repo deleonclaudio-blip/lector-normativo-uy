@@ -34,7 +34,7 @@ export default function GanancialePage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Liquidación de gananciales
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Sociedad conyugal — CC arts. 1944 y ss.</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Sociedad conyugal — Código Civil arts. 1938 y ss.</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
@@ -99,7 +99,7 @@ export default function GanancialePage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        CC arts. 1944–1983. Aplica al régimen legal supletorio (sociedad conyugal). Separación de bienes requiere capitulaciones.
+        Código Civil, sociedad legal de bienes (arts. 1938 y ss.; gananciales, art. 1955). Aplica al régimen legal supletorio; la separación de bienes requiere capitulaciones o separación judicial.
       </p>
     </div>
   );

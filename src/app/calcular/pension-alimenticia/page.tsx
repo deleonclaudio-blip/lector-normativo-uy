@@ -107,7 +107,7 @@ export default function PensionAlimenticiaPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        CNA arts. 48–59. El juez pondera necesidades del menor, posibilidades del obligado y otros hijos a cargo.
+        Código de la Niñez y la Adolescencia, arts. 45-64. La ley no fija porcentajes: las prestaciones deben ser proporcionales a las posibilidades del obligado y a las necesidades de los beneficiarios (art. 46). Si no hay información sobre los ingresos del obligado, el tribunal debe fijar como mínimo 1 BPC por núcleo familiar (art. 46, redacción de la Ley 20.212). Los rangos que muestra esta calculadora son una referencia práctica, no una regla legal ni jurisprudencial verificada.
       </p>
     </div>
   );

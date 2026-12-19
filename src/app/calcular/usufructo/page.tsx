@@ -6,7 +6,7 @@ import { fmt, fmtN } from "@/lib/calc";
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
-// Tabla fiscal uruguaya: porcentaje del valor total asignado al usufructo según edad del usufructuario
+// Tabla orientativa (no verificada en fuente oficial): porcentaje del valor total asignado al usufructo según edad del usufructuario
 function pctUsufructo(edad: number): number {
   if (edad <= 20) return 0.90;
   if (edad <= 30) return 0.80;
@@ -118,7 +118,7 @@ export default function UsufructoPage() {
       </div>
 
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Tabla orientativa DGI/ITP. Vitalicio: porcentaje según tramos de edad. Temporal: n/90 del valor. Uso y habitación: 60% del usufructo. Verificar con escribano.
+        Tabla orientativa NO verificada en fuente oficial. Para el ITP, el valor de la nuda propiedad, el usufructo y el uso y habitación se calcula con las normas del Impuesto al Patrimonio (Título 19 art. 5 T.O. 2023), cuya tabla por edad está en la reglamentación; contrastar estos porcentajes con ella antes de usarlos.
       </p>
     </div>
   );
