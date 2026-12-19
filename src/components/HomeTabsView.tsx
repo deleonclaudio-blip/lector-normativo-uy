@@ -46,18 +46,16 @@ function docPalette(doc: Doc): PaletteKey {
 function DocSVG({ id, color }: { id: string; color: string }) {
   const lower = id.toLowerCase();
   if (lower.includes("penal") && !lower.includes("proceso") && !lower.includes("militar")) {
-    // Scales/justice
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-10 h-10 opacity-80">
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
         <path d="M12 3v18M12 3l-5 10h10L12 3zM7 21h10" />
         <circle cx="12" cy="3" r="1" fill={color} />
       </svg>
     );
   }
   if (lower.includes("proceso") || lower.includes("cpp")) {
-    // Fingerprint
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-10 h-10 opacity-80">
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
         <path d="M12 20a8 8 0 100-16 8 8 0 000 16z" />
         <path d="M12 16a4 4 0 100-8 4 4 0 000 8z" />
         <path d="M12 12h.01" strokeWidth="2" />
@@ -66,26 +64,23 @@ function DocSVG({ id, color }: { id: string; color: string }) {
     );
   }
   if (lower.includes("constitu")) {
-    // Columns/building
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-10 h-10 opacity-80">
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
         <path d="M3 21h18M5 21V9M19 21V9M12 3l9 6H3l9-6zM8 21v-8M12 21v-8M16 21v-8" />
       </svg>
     );
   }
   if (lower.includes("civil") || lower === "cc") {
-    // Scales of justice
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-10 h-10 opacity-80">
+      <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
         <path d="M12 2v20M12 2l-6 12h12L12 2zM4 20h16" />
         <circle cx="6" cy="14" r="2" />
         <circle cx="18" cy="14" r="2" />
       </svg>
     );
   }
-  // Generic book
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-10 h-10 opacity-80">
+    <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
       <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
       <path d="M8 7h8M8 11h5" />
@@ -133,7 +128,7 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
 
 function CalcSVG({ color }: { color: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-9 h-9 opacity-80">
+    <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" className="w-8 h-8 opacity-80">
       <rect x="4" y="2" width="16" height="20" rx="2" />
       <rect x="7" y="5" width="10" height="4" rx="1" />
       <path d="M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2M15 17h2" strokeWidth="1.8" strokeLinecap="round" />
@@ -185,7 +180,7 @@ function Tile({
   return (
     <Link
       href={href}
-      className="relative flex flex-col items-center justify-center gap-2.5 rounded-xl p-4 min-h-[150px] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+      className="relative flex flex-row items-center gap-3 rounded-xl px-4 py-3 transition-transform hover:scale-[1.02] active:scale-[0.98]"
       style={{
         background: p.bg,
         border: `1px solid ${hovered ? p.border + "cc" : p.border + "40"}`,
@@ -198,20 +193,24 @@ function Tile({
       onMouseLeave={() => setHovered(false)}
     >
       <VigDot vigencia={vigencia} />
-      {icon}
-      <div className="text-center space-y-0.5">
+      <div className="shrink-0">{icon}</div>
+      <div className="min-w-0 space-y-0.5">
         {abbrev && (
-          <p className="font-mono text-xl font-bold leading-none" style={{ color: p.text }}>
+          <p className="font-mono text-lg font-bold leading-none" style={{ color: p.text }}>
             {abbrev}
           </p>
         )}
         <p
-          className="font-mono text-xs font-semibold uppercase tracking-wide leading-tight"
-          style={{ color: abbrev ? p.text + "cc" : p.text }}
+          className="font-mono text-xs font-semibold uppercase tracking-wide leading-tight truncate"
+          style={{ color: abbrev ? p.text + "99" : p.text }}
         >
           {label}
         </p>
-        {sub && <p className="font-mono text-xs opacity-50 leading-tight" style={{ color: p.text }}>{sub}</p>}
+        {sub && (
+          <p className="font-mono text-xs leading-tight truncate" style={{ color: p.text, opacity: 0.45 }}>
+            {sub}
+          </p>
+        )}
       </div>
     </Link>
   );

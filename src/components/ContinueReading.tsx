@@ -15,8 +15,16 @@ export function ContinueReading({ known }: { known: string[] }) {
   }, [known]);
   if (!spots.length) return null;
   return (
-    <section aria-labelledby="seguir-leyendo" className="space-y-3">
-      <h2 id="seguir-leyendo" className="font-mono text-xs font-bold uppercase tracking-widest text-cyan">
+    <section
+      aria-labelledby="seguir-leyendo"
+      className="rounded-lg border border-line/50 bg-surface/40 px-4 py-3 space-y-2"
+      style={{ backdropFilter: "blur(4px)" }}
+    >
+      <h2
+        id="seguir-leyendo"
+        className="font-mono text-xs font-bold uppercase tracking-widest"
+        style={{ color: "var(--color-cyan, #00d4ff)", opacity: 0.75 }}
+      >
         // seguir leyendo
       </h2>
       <ul className="flex flex-wrap gap-2">
