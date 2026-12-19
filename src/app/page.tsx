@@ -50,7 +50,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Logo */}
-      <div className="pt-2 pb-1 anim-float">
+      <div className="pt-2 pb-1">
         <CadefLogo variant="full" className="w-full max-w-sm h-auto" />
       </div>
 
@@ -67,7 +67,7 @@ export default function HomePage() {
             className="font-mono text-2xl font-bold leading-tight"
             style={{
               color: "var(--color-accent)",
-              textShadow: "0 0 12px rgba(0,255,65,0.5), 0 0 30px rgba(0,255,65,0.2)",
+              textShadow: "0 0 18px rgba(var(--accent-c),0.25)",
             }}
           >
             ¿Qué norma buscás?

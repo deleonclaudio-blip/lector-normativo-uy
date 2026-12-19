@@ -16,7 +16,7 @@ export function SearchForm({ defaultValue = "", size = "sm" }: { defaultValue?: 
           "transition-all",
           big
             ? "search-hero px-5 py-4 text-base"
-            : "border-line px-3 py-1.5 text-sm focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.3),0_0_12px_rgba(0,255,65,0.15)]",
+            : "border-line px-3 py-1.5 text-sm focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.3),0_0_12px_rgba(var(--accent-c),0.15)]",
         ].join(" ")}
       />
       <button
@@ -24,7 +24,7 @@ export function SearchForm({ defaultValue = "", size = "sm" }: { defaultValue?: 
         className={[
           "rounded border border-accent font-mono font-semibold uppercase tracking-wider",
           "bg-accent-soft text-accent transition-all",
-          "hover:bg-accent hover:text-paper hover:shadow-[0_0_12px_rgba(0,255,65,0.5)]",
+          "hover:bg-accent hover:text-paper hover:shadow-[0_0_12px_rgba(var(--accent-c),0.5)]",
           big ? "px-6 py-4 text-sm" : "px-3 py-1.5 text-xs",
         ].join(" ")}
       >

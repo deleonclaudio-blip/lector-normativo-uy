@@ -55,7 +55,7 @@ export default function ImportarPage() {
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://www.impo.com.uy/bases/…"
               required
-              className="min-w-0 flex-1 rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all"
+              className="min-w-0 flex-1 rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all"
             />
             <button
               type="submit"
@@ -71,7 +71,7 @@ export default function ImportarPage() {
       {/* Resultado */}
       {result.ok && result.title && (
         <div className="rounded border px-4 py-4 space-y-2 font-mono text-sm"
-             style={{ borderColor: "rgba(0,255,65,0.3)", background: "rgba(0,255,65,0.04)" }}>
+             style={{ borderColor: "rgba(var(--accent-c),0.3)", background: "rgba(var(--accent-c),0.04)" }}>
           <p className="font-bold" style={{ color: "var(--color-accent)" }}>
             {result.created ? "✓ Importada:" : "✓ Actualizada:"} {result.title}
           </p>

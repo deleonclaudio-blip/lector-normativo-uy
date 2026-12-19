@@ -338,7 +338,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
         <ReadingTracker key={doc.id} documentId={doc.id} docLabel={docLabel(doc)} />
       </Suspense>
       <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur-sm"
-           style={{ borderColor: "rgba(0,255,65,0.1)" }}>
+           style={{ borderColor: "rgba(var(--accent-c),0.1)" }}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <DocFind query={query} total={hits} />
@@ -509,7 +509,7 @@ function Article({
         <span className="flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <a
             href={`#${anchor}`}
-            className="font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+            className="font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.5)]"
             style={{ color: "var(--color-accent)", letterSpacing: "0.12em" }}
           >
             {label}

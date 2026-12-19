@@ -29,7 +29,7 @@ export function NotesSidebar({ notes }: { notes: NoteSummary[] }) {
       ) : (
         <aside
           className="w-52 max-h-[70vh] overflow-y-auto rounded border bg-surface shadow-xl"
-          style={{ borderColor: "rgba(0,255,65,0.18)" }}
+          style={{ borderColor: "rgba(var(--accent-c),0.18)" }}
           aria-label="Panel de notas"
         >
           <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface px-3 py-2">

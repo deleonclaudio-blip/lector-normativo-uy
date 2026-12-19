@@ -27,7 +27,7 @@ export default function ValoresPage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Valores tributarios
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Referencia 2026</p>

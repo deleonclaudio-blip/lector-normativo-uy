@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  /* ── Paleta Matrix / futurista ── */
-  --color-ink: #c8ffd4;
+  /* ── Paleta terminal refinada: verde menos fosforescente, celeste de segundo color ── */
+  --color-ink: #dcefe3;
   --color-ink-muted: #6f9f7f;
   --color-paper: #07090d;
   --color-surface: #0d1117;
   --color-surface-2: #111820;
-  --color-line: #1a2d1f;
-  --color-accent: #00ff41;
-  --color-accent-soft: #001a0d;
-  --color-accent-dim: #00cc34;
-  --color-cyan: #00d4ff;
-  --color-cyan-soft: #001a22;
+  --color-line: #1f3328;
+  --color-accent: #4ade80;
+  --color-accent-soft: #0b2116;
+  --color-accent-dim: #22c55e;
+  --color-cyan: #38bdf8;
+  --color-cyan-soft: #08202c;
   --color-mark: #002b14;
 
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
@@ -32,9 +32,9 @@
   --color-text-muted:     rgba(255 255 255 / 35%);
   --color-border-subtle:  rgba(255 255 255 / 8%);
   --color-border-default: rgba(255 255 255 / 12%);
-  --color-accent-text:    rgba(0 204 65 / 85%);
+  --color-accent-text:    rgb(74 222 128 / 85%);
   --color-vig-derogado:        rgba(255 60 60 / 85%);
-  --color-vig-derogado-text:   rgb(255 80 80);
+  --color-vig-derogado-text:   rgb(255 110 110);
   --color-vig-derogado-bg:     rgba(255 60 60 / 8%);
   --color-vig-derogado-border: rgba(255 60 60 / 30%);
   --color-vig-parcial:         rgba(255 180 0 / 90%);
@@ -43,6 +43,12 @@
   --color-vig-parcial-border:  rgba(255 180 0 / 30%);
   --ease-ui: cubic-bezier(0.4, 0, 0.2, 1);
   --max-prose: 65ch;
+}
+
+/* los mismos colores en formato «r, g, b» para rgba(var(--accent-c), alfa) */
+:root {
+  --accent-c: 74, 222, 128;
+  --cyan-c: 56, 189, 248;
 }
 
 html {
@@ -61,8 +67,8 @@ body {
       0deg,
       transparent,
       transparent 2px,
-      rgba(0, 255, 65, 0.015) 2px,
-      rgba(0, 255, 65, 0.015) 4px
+      rgba(var(--accent-c),0.015) 2px,
+      rgba(var(--accent-c),0.015) 4px
     );
 }
 
@@ -74,24 +80,24 @@ body::before {
   pointer-events: none;
   z-index: 0;
   background-image:
-    radial-gradient(ellipse 70% 50% at 15% 8%,  rgba(0, 255,  65, 0.07) 0%, transparent 65%),
-    radial-gradient(ellipse 55% 65% at 85% 88%, rgba(0, 212, 255, 0.05) 0%, transparent 60%),
-    radial-gradient(ellipse 40% 30% at 50% 100%, rgba(0, 255,  65, 0.03) 0%, transparent 70%);
+    radial-gradient(ellipse 70% 50% at 15% 8%,  rgba(var(--accent-c),0.07) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 65% at 85% 88%, rgba(var(--cyan-c),0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 100%, rgba(var(--accent-c),0.03) 0%, transparent 70%);
 }
 
 :focus-visible {
   outline: 1px solid var(--color-accent);
   outline-offset: 2px;
   box-shadow:
-    0 0 0 3px rgba(0, 255, 65, 0.14),
-    0 0 10px  rgba(0, 255, 65, 0.28),
-    0 0 20px  rgba(0, 255, 65, 0.10);
+    0 0 0 3px rgba(var(--accent-c),0.14),
+    0 0 10px  rgba(var(--accent-c),0.28),
+    0 0 20px  rgba(var(--accent-c),0.10);
 }
 
 @keyframes target-glow {
-  0%   { background-color: rgba(0,255,65,0.11); box-shadow: inset 3px 0 0 rgba(0,255,65,0.55); }
-  45%  { background-color: rgba(0,255,65,0.05); }
-  100% { background-color: var(--color-mark);   box-shadow: inset 1px 0 0 rgba(0,255,65,0.18); }
+  0%   { background-color: rgba(var(--accent-c),0.11); box-shadow: inset 3px 0 0 rgba(var(--accent-c),0.55); }
+  45%  { background-color: rgba(var(--accent-c),0.05); }
+  100% { background-color: var(--color-mark);   box-shadow: inset 1px 0 0 rgba(var(--accent-c),0.18); }
 }
 
 article:target {
@@ -159,7 +165,7 @@ mark[data-current] {
 .group:hover .icon-cadef {
   opacity: 1;
   animation: icon-spin 5s linear infinite;
-  filter: drop-shadow(0 0 5px rgba(0,255,65,0.9)) drop-shadow(0 0 12px rgba(0,255,65,0.45));
+  filter: drop-shadow(0 0 5px rgba(var(--accent-c),0.9)) drop-shadow(0 0 12px rgba(var(--accent-c),0.45));
 }
 
 /* ── Flicker CRT sutil (logo) ── */
@@ -172,35 +178,36 @@ mark[data-current] {
 
 /* Brillo en texto de acento */
 .glow-green {
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.6), 0 0 20px rgba(0, 255, 65, 0.3);
+  text-shadow: 0 0 8px rgba(var(--accent-c),0.6), 0 0 20px rgba(var(--accent-c),0.3);
 }
 
 .glow-cyan {
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.6), 0 0 20px rgba(0, 212, 255, 0.3);
+  text-shadow: 0 0 8px rgba(var(--cyan-c),0.6), 0 0 20px rgba(var(--cyan-c),0.3);
 }
 
 /* ── Hero search — breathing glow en idle, foco intenso ── */
 @keyframes search-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.12), 0 0 10px rgba(0, 255, 65, 0.06);
+    box-shadow: 0 0 0 1px rgba(var(--accent-c),0.12), 0 0 10px rgba(var(--accent-c),0.06);
   }
   50% {
-    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.32), 0 0 20px rgba(0, 255, 65, 0.14);
+    box-shadow: 0 0 0 1px rgba(var(--accent-c),0.32), 0 0 20px rgba(var(--accent-c),0.14);
   }
 }
 
 .search-hero {
-  border-color: rgba(0, 255, 65, 0.25);
-  animation: search-pulse 3s ease-in-out infinite;
+  border-color: rgba(var(--accent-c),0.28);
+  transition: border-color 0.2s var(--ease-ui), box-shadow 0.2s var(--ease-ui);
 }
+.search-hero:hover { border-color: rgba(var(--accent-c),0.5); }
 .search-hero:focus {
   animation: none;
   outline: none;
   border-color: var(--color-accent);
   box-shadow:
-    0 0 0 1px rgba(0, 255, 65, 0.45),
-    0 0 20px rgba(0, 255, 65, 0.20),
-    0 0 40px rgba(0, 255, 65, 0.08);
+    0 0 0 1px rgba(var(--accent-c),0.45),
+    0 0 20px rgba(var(--accent-c),0.20),
+    0 0 40px rgba(var(--accent-c),0.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -213,44 +220,46 @@ mark[data-current] {
 }
 
 @keyframes vt-out {
-  to { opacity: 0; transform: scale(0.985) translateY(-8px); filter: blur(1px); }
+  to { opacity: 0; transform: translateY(-6px); }
 }
 @keyframes vt-in {
-  from { opacity: 0; transform: scale(0.99) translateY(10px); filter: blur(1px); }
+  from { opacity: 0; transform: translateY(8px); }
 }
 
-::view-transition-old(root) {
-  animation: vt-out 0.20s cubic-bezier(0.4, 0, 1, 1) both;
-}
+/* el encabezado queda quieto; cambia solo el contenido (.pagina = <ViewTransition> de layout.tsx) */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: vt-in 0.32s cubic-bezier(0, 0, 0.2, 1) both;
+  animation: none;
 }
-
-main {
-  view-transition-name: main;
+::view-transition-old(.pagina) {
+  animation: vt-out 0.14s var(--ease-ui) both;
 }
+::view-transition-new(.pagina) {
+  animation: vt-in 0.24s cubic-bezier(0, 0, 0.2, 1) 0.06s both;
+}
+.site-header { view-transition-name: encabezado; }
 
 /* Bordes con brillo — 3 capas */
 .border-glow {
   box-shadow:
-    0 0 0 1px rgba(0, 255, 65, 0.22),
-    0 0 8px     rgba(0, 255, 65, 0.10),
-    inset 0 0 0 1px rgba(0, 255, 65, 0.06);
+    0 0 0 1px rgba(var(--accent-c),0.22),
+    0 0 8px     rgba(var(--accent-c),0.10),
+    inset 0 0 0 1px rgba(var(--accent-c),0.06);
 }
 
 /* Glow multi-capa para botones/CTAs de acento */
 .glow-btn {
   box-shadow:
-    0 0 5px  rgba(0, 255, 65, 0.50),
-    0 0 15px rgba(0, 255, 65, 0.28),
-    0 0 30px rgba(0, 255, 65, 0.12);
+    0 0 5px  rgba(var(--accent-c),0.50),
+    0 0 15px rgba(var(--accent-c),0.28),
+    0 0 30px rgba(var(--accent-c),0.12);
   transition: box-shadow 0.25s;
 }
 .glow-btn:hover {
   box-shadow:
-    0 0 8px  rgba(0, 255, 65, 0.70),
-    0 0 20px rgba(0, 255, 65, 0.40),
-    0 0 40px rgba(0, 255, 65, 0.18);
+    0 0 8px  rgba(var(--accent-c),0.70),
+    0 0 20px rgba(var(--accent-c),0.40),
+    0 0 40px rgba(var(--accent-c),0.18);
 }
 
 /* Cards de calculadoras — elevación + glow en hover */
@@ -260,8 +269,8 @@ main {
 .calc-card:hover {
   transform: translateY(-3px);
   box-shadow:
-    0 0 0 1px rgba(0, 255, 65, 0.28),
-    0 0 14px rgba(0, 255, 65, 0.10),
+    0 0 0 1px rgba(var(--accent-c),0.28),
+    0 0 14px rgba(var(--accent-c),0.10),
     0 6px 24px rgba(0, 0, 0, 0.45);
 }
 
@@ -278,15 +287,14 @@ main {
   width: 0;
   height: 1px;
   background: var(--color-accent);
-  box-shadow: 0 0 6px rgba(0, 255, 65, 0.9), 0 0 12px rgba(0, 255, 65, 0.4);
+  box-shadow: 0 0 6px rgba(var(--accent-c),0.9), 0 0 12px rgba(var(--accent-c),0.4);
   transition: width 0.25s ease;
 }
 .nav-link:hover::after {
   width: 100%;
 }
 .nav-link:hover {
-  letter-spacing: 0.22em;
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.55), 0 0 18px rgba(0, 255, 65, 0.25);
+  text-shadow: 0 0 10px rgba(var(--accent-c),0.35);
 }
 
 /* ── Glassmorphism en containers surface ── */
@@ -381,7 +389,7 @@ main {
   inset: 0;
   background: linear-gradient(90deg,
     transparent   0%,
-    rgba(0,255,65,0.16) 50%,
+    rgba(var(--accent-c),0.16) 50%,
     transparent   100%
   );
   animation: shimmer-pass 3s ease-in-out infinite;
@@ -398,13 +406,13 @@ main {
 .accent-flow {
   background: linear-gradient(90deg,
     transparent          0%,
-    rgba(0,255,65,0.65)  22%,
-    rgba(0,212,255,0.55) 50%,
-    rgba(0,255,65,0.65)  78%,
+    rgba(var(--accent-c),0.65)  22%,
+    rgba(var(--cyan-c),0.55) 50%,
+    rgba(var(--accent-c),0.65)  78%,
     transparent          100%
   );
   background-size: 200% auto;
-  animation: accent-flow 5s linear infinite;
+  animation: accent-flow 14s linear infinite;
 }
 
 /* ── Profundidad multicapa para tarjetas ── */
@@ -421,8 +429,8 @@ main {
     0 2px 4px   rgba(0,0,0,0.35),
     0 8px 16px  rgba(0,0,0,0.28),
     0 20px 40px rgba(0,0,0,0.18),
-    0 0 0 1px   rgba(0,255,65,0.16),
-    0 0 24px    rgba(0,255,65,0.07);
+    0 0 0 1px   rgba(var(--accent-c),0.16),
+    0 0 24px    rgba(var(--accent-c),0.07);
   transform: translateY(-3px);
 }
 
@@ -430,18 +438,19 @@ main {
 @keyframes border-pulse {
   0%, 100% {
     box-shadow:
-      0 0 0 1px rgba(0,255,65,0.22),
-      0 0 8px   rgba(0,255,65,0.10),
-      inset 0 0 0 1px rgba(0,255,65,0.06);
+      0 0 0 1px rgba(var(--accent-c),0.22),
+      0 0 8px   rgba(var(--accent-c),0.10),
+      inset 0 0 0 1px rgba(var(--accent-c),0.06);
   }
   50% {
     box-shadow:
-      0 0 0 1px rgba(0,255,65,0.40),
-      0 0 18px  rgba(0,255,65,0.20),
-      inset 0 0 0 1px rgba(0,255,65,0.12);
+      0 0 0 1px rgba(var(--accent-c),0.40),
+      0 0 18px  rgba(var(--accent-c),0.20),
+      inset 0 0 0 1px rgba(var(--accent-c),0.12);
   }
 }
-.border-glow-pulse { animation: border-pulse 3.5s ease-in-out infinite; }
+/* antes latía sin parar: ahora solo un borde tenue */
+.border-glow-pulse { box-shadow: 0 0 0 1px rgba(var(--accent-c),0.10); }
 
 /* ── Flicker sobre texto de acento secundario ── */
 @keyframes text-flicker-slow {
@@ -454,15 +463,14 @@ main {
 
 /* ── Hover mejorado en calc-card (más profundidad + timing suave) ── */
 .calc-card {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, border-color 0.22s, background-color 0.22s;
+  transition: transform 0.22s var(--ease-ui), box-shadow 0.22s var(--ease-ui), border-color 0.2s, background-color 0.2s;
 }
 .calc-card:hover {
-  transform: translateY(-5px) scale(1.01);
+  transform: translateY(-2px);
   box-shadow:
-    0 0 0 1px rgba(0, 255, 65, 0.32),
-    0 0 20px  rgba(0, 255, 65, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 16px 48px rgba(0, 0, 0, 0.25);
+    0 0 0 1px rgba(var(--accent-c),0.28),
+    0 0 18px  rgba(var(--accent-c),0.08),
+    0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 /* ── Gradiente tenue en fondo del hero ── */
@@ -490,4 +498,7 @@ main {
     scroll-behavior: auto !important;
   }
   @view-transition { navigation: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }

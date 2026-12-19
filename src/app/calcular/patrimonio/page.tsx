@@ -39,7 +39,7 @@ function calc(i: Inputs) {
   return { activo, patrimonioNeto, mni, baseImponible, impuesto };
 }
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function PatrimonioPage() {
@@ -50,7 +50,7 @@ export default function PatrimonioPage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Impuesto al Patrimonio
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Persona física — Título 14 T.O.</p>
@@ -102,7 +102,7 @@ export default function PatrimonioPage() {
             ))}
             <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
               <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Impuesto anual</span>
-              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.3)" }}>{fmt(r.impuesto)}</span>
+              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>{fmt(r.impuesto)}</span>
             </div>
           </>
         )}

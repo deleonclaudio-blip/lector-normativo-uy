@@ -93,7 +93,7 @@ function renderSide(spans: Span[], side: "before" | "after") {
       ) : (
         <mark
           key={i}
-          style={{ background: "rgba(0,255,65,0.15)", color: "var(--color-accent)", borderRadius: "2px" }}
+          style={{ background: "rgba(var(--accent-c),0.15)", color: "var(--color-accent)", borderRadius: "2px" }}
         >
           {s.text}
         </mark>
@@ -200,7 +200,7 @@ export default async function CambiosPage({ params }: { params: Promise<{ id: st
                           </div>
                           <div
                             className="rounded border p-3 font-serif text-xs leading-relaxed whitespace-pre-wrap"
-                            style={{ borderColor: "rgba(0,255,65,0.25)", background: "rgba(0,255,65,0.04)" }}
+                            style={{ borderColor: "rgba(var(--accent-c),0.25)", background: "rgba(var(--accent-c),0.04)" }}
                           >
                             <div
                               className="mb-2 font-mono text-[0.6rem] uppercase tracking-widest font-bold"

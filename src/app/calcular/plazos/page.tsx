@@ -2,7 +2,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 type TipoDias = "habiles" | "calendario";
@@ -99,7 +99,7 @@ export default function PlazosPage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Plazos procesales
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Vencimiento de términos — CGP, CPP 2017, Laboral, Amparo</p>
@@ -154,14 +154,14 @@ export default function PlazosPage() {
             <div
               className="rounded p-4 mt-2"
               style={{
-                background: (r.esFin || r.esFer) ? "rgba(239,68,68,0.08)" : "rgba(0,255,65,0.05)",
-                border: `1px solid ${(r.esFin || r.esFer) ? "rgba(239,68,68,0.3)" : "rgba(0,255,65,0.3)"}`,
+                background: (r.esFin || r.esFer) ? "rgba(239,68,68,0.08)" : "rgba(var(--accent-c),0.05)",
+                border: `1px solid ${(r.esFin || r.esFer) ? "rgba(239,68,68,0.3)" : "rgba(var(--accent-c),0.3)"}`,
               }}
             >
               <p className="font-mono text-xs uppercase tracking-widest mb-1" style={{ color: (r.esFin || r.esFer) ? "#ef4444" : "var(--color-accent)" }}>
                 {(r.esFin || r.esFer) ? "⚠ Vence día inhábil" : "✓ Vence día hábil"}
               </p>
-              <p className="font-mono text-lg font-bold capitalize" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(0,255,65,0.3)" }}>
+              <p className="font-mono text-lg font-bold capitalize" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>
                 {r.label}
               </p>
               {(r.esFin || r.esFer) && (

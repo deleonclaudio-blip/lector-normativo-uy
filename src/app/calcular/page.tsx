@@ -62,7 +62,7 @@ export default function CalcIndex() {
         <p className="font-mono text-xs tracking-widest uppercase mb-1" style={{ color: "var(--color-accent)", opacity: 0.6 }}>
           herramientas
         </p>
-        <h1 className="font-mono text-2xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Calculadoras
         </h1>
       </div>
@@ -83,7 +83,7 @@ export default function CalcIndex() {
                   href={c.href}
                   className="calc-card flex flex-col gap-1 rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft group"
                 >
-                  <span className="font-mono text-sm font-semibold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
+                  <span className="font-mono text-sm font-semibold group-hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
                     {c.label}
                   </span>
                   <span className="font-mono text-xs text-ink-muted leading-relaxed">{c.desc}</span>

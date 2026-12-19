@@ -22,8 +22,8 @@ const PALETTES = {
   violet: { bg: "#120718", border: "#a855f7", text: "#c084fc" },
   indigo: { bg: "#07071a", border: "#6366f1", text: "#818cf8" },
   orange: { bg: "#1a0e07", border: "#f97316", text: "#fb923c" },
-  cyan:   { bg: "#071519", border: "#00d4ff", text: "#38bdf8" },
-  accent: { bg: "#071207", border: "#00ff41", text: "#00ff41" },
+  cyan:   { bg: "#071820", border: "#38bdf8", text: "#7dd3fc" },
+  accent: { bg: "#071a10", border: "#4ade80", text: "#4ade80" },
 } as const;
 
 type PaletteKey = keyof typeof PALETTES;
@@ -236,7 +236,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
               aria-controls={`panel-${t}`}
               onClick={() => setTab(t)}
               className={`rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition-all ${
-                on ? "border-accent bg-accent-soft text-accent shadow-[0_0_12px_rgba(0,255,65,0.25)]" : "border-line text-ink-muted hover:border-accent/60 hover:text-accent"
+                on ? "border-accent bg-accent-soft text-accent shadow-[0_0_12px_rgba(var(--accent-c),0.25)]" : "border-line text-ink-muted hover:border-accent/60 hover:text-accent"
               }`}
             >
               {t === "normas" ? `Normas (${docs.length})` : `Calculadoras (${CALCS.length})`}

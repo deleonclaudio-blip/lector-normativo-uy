@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { Inter } from "next/font/google";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
 
         {/* Header */}
-        <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-[14px]">
+        <header className="site-header sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-[14px]">
           {/* Línea de acento superior animada */}
           <div className="h-px accent-flow" />
           <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
@@ -59,8 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 className="font-mono text-sm font-semibold tracking-widest uppercase"
                 style={{
                   color: "var(--color-accent)",
-                  textShadow: "0 0 10px rgba(0,255,65,0.4)",
-                  animation: "crt-flicker 9s ease-in-out infinite",
+                  textShadow: "0 0 10px rgba(var(--accent-c),0.4)",
                 }}
               >
                 CADEF
@@ -106,7 +105,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </header>
 
         <main id="contenido" className="relative z-10 mx-auto max-w-5xl px-4 py-8" style={{ animation: "fade-up 0.38s ease-out" }}>
-          {children}
+          <ViewTransition default="pagina">{children}</ViewTransition>
         </main>
 
         <footer className="relative z-10 border-t border-line py-4">
@@ -130,65 +129,66 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               right: 0,
               height: "1px",
               background:
-                "linear-gradient(90deg, transparent, rgba(0,255,65,0.18) 20%, rgba(0,255,65,0.32) 50%, rgba(0,255,65,0.18) 80%, transparent)",
-              animation: "scan-sweep 22s linear infinite",
+                "linear-gradient(90deg, transparent, rgba(var(--accent-c),0.18) 20%, rgba(var(--accent-c),0.32) 50%, rgba(var(--accent-c),0.18) 80%, transparent)",
+              animation: "scan-sweep 40s linear infinite",
             }}
           />
 
           {/* Rejilla de perspectiva — base inferior tipo Tron */}
           <svg
+            className="text-accent"
             style={{ position: "absolute", bottom: 0, left: 0, width: "100%", height: "360px", opacity: 0.055 }}
             viewBox="0 0 1440 360"
             preserveAspectRatio="none"
           >
             {/* Horizontales con espaciado perspectivo */}
             {[358, 290, 228, 174, 128, 90, 60, 38, 22, 11, 4].map((y, i) => (
-              <line key={`h${i}`} x1="0" y1={y} x2="1440" y2={y} stroke="#00ff41" strokeWidth={i < 6 ? 0.6 : 0.35} />
+              <line key={`h${i}`} x1="0" y1={y} x2="1440" y2={y} stroke="currentColor" strokeWidth={i < 6 ? 0.6 : 0.35} />
             ))}
             {/* Radiales desde punto de fuga central */}
             {Array.from({ length: 26 }, (_, i) => {
               const x = (i / 25) * 1440;
-              return <line key={`r${i}`} x1={720} y1={0} x2={x} y2={360} stroke="#00ff41" strokeWidth="0.4" />;
+              return <line key={`r${i}`} x1={720} y1={0} x2={x} y2={360} stroke="currentColor" strokeWidth="0.4" />;
             })}
           </svg>
 
           {/* Circuito hexagonal con trazas y nodos — esquina superior derecha */}
           <svg
-            className="absolute -top-10 -right-10 opacity-[0.09]"
+            className="text-accent absolute -top-10 -right-10 opacity-[0.09]"
             width="500"
             height="500"
             viewBox="0 0 500 500"
           >
-            <polygon points="250,18 422,113 422,303 250,398 78,303 78,113" stroke="#00ff41" strokeWidth="1" fill="none" />
-            <polygon points="250,54 390,134 390,278 250,358 110,278 110,134" stroke="#00ff41" strokeWidth="0.5" fill="none" opacity="0.4" />
+            <polygon points="250,18 422,113 422,303 250,398 78,303 78,113" stroke="currentColor" strokeWidth="1" fill="none" />
+            <polygon points="250,54 390,134 390,278 250,358 110,278 110,134" stroke="currentColor" strokeWidth="0.5" fill="none" opacity="0.4" />
             <polygon points="250,90 358,155 358,253 250,318 142,253 142,155" stroke="#00d4ff" strokeWidth="0.4" fill="none" opacity="0.3" />
             {/* Trazas */}
-            <line x1="250" y1="398" x2="250" y2="460" stroke="#00ff41" strokeWidth="0.8" />
-            <line x1="250" y1="460" x2="168" y2="460" stroke="#00ff41" strokeWidth="0.8" />
-            <line x1="422" y1="208" x2="474" y2="208" stroke="#00ff41" strokeWidth="0.8" />
-            <line x1="474" y1="208" x2="474" y2="148" stroke="#00ff41" strokeWidth="0.8" />
+            <line x1="250" y1="398" x2="250" y2="460" stroke="currentColor" strokeWidth="0.8" />
+            <line x1="250" y1="460" x2="168" y2="460" stroke="currentColor" strokeWidth="0.8" />
+            <line x1="422" y1="208" x2="474" y2="208" stroke="currentColor" strokeWidth="0.8" />
+            <line x1="474" y1="208" x2="474" y2="148" stroke="currentColor" strokeWidth="0.8" />
             <line x1="78"  y1="208" x2="26"  y2="208" stroke="#00d4ff" strokeWidth="0.8" />
             <line x1="26"  y1="208" x2="26"  y2="268" stroke="#00d4ff" strokeWidth="0.8" />
-            <line x1="336" y1="65"  x2="380" y2="28"  stroke="#00ff41" strokeWidth="0.6" />
+            <line x1="336" y1="65"  x2="380" y2="28"  stroke="currentColor" strokeWidth="0.6" />
             <line x1="164" y1="65"  x2="120" y2="28"  stroke="#00d4ff" strokeWidth="0.6" />
             {/* Nodos pulsantes */}
-            <circle cx="168" cy="460" r="4" fill="none" stroke="#00ff41" strokeWidth="1"
+            <circle cx="168" cy="460" r="4" fill="none" stroke="currentColor" strokeWidth="1"
               style={{ animation: "node-pulse 3s ease-in-out infinite" }} />
             <circle cx="474" cy="148" r="4" fill="none" stroke="#00d4ff" strokeWidth="1"
               style={{ animation: "node-pulse 4s ease-in-out infinite 1.2s" }} />
             <circle cx="26"  cy="268" r="4" fill="none" stroke="#00d4ff" strokeWidth="1"
               style={{ animation: "node-pulse 3.5s ease-in-out infinite 2s" }} />
-            <circle cx="380" cy="28"  r="3" fill="#00ff41" stroke="none" opacity="0.5"
+            <circle cx="380" cy="28"  r="3" fill="currentColor" stroke="none" opacity="0.5"
               style={{ animation: "node-pulse 5s ease-in-out infinite 0.5s" }} />
             <circle cx="120" cy="28"  r="3" fill="#00d4ff" stroke="none" opacity="0.4"
               style={{ animation: "node-pulse 4.5s ease-in-out infinite 1.8s" }} />
-            <circle cx="250" cy="18"  r="2.5" fill="#00ff41" stroke="none" opacity="0.7"
+            <circle cx="250" cy="18"  r="2.5" fill="currentColor" stroke="none" opacity="0.7"
               style={{ animation: "node-pulse 6s ease-in-out infinite" }} />
           </svg>
 
           {/* Líneas topográficas — esquina inferior izquierda */}
           <svg
-            className="absolute -bottom-24 -left-20 opacity-[0.07]"
+            className="text-accent absolute -bottom-24 -left-20 opacity-[0.07]"
             width="400"
             height="400"
             viewBox="0 0 400 400"
@@ -196,15 +196,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ellipse cx="200" cy="200" rx="180" ry="152" stroke="#00d4ff" strokeWidth="0.5" fill="none" />
             <ellipse cx="200" cy="200" rx="148" ry="124" stroke="#00d4ff" strokeWidth="0.5" fill="none" />
             <ellipse cx="200" cy="200" rx="116" ry="97"  stroke="#00d4ff" strokeWidth="0.5" fill="none" />
-            <ellipse cx="200" cy="200" rx="84"  ry="70"  stroke="#00ff41" strokeWidth="0.6" fill="none" />
-            <ellipse cx="200" cy="200" rx="54"  ry="44"  stroke="#00ff41" strokeWidth="0.7" fill="none" />
-            <ellipse cx="200" cy="200" rx="26"  ry="21"  stroke="#00ff41" strokeWidth="0.8" fill="none" opacity="0.9" />
-            <circle  cx="200" cy="200" r="4"              fill="none"      stroke="#00ff41" strokeWidth="0.8" opacity="0.7" />
+            <ellipse cx="200" cy="200" rx="84"  ry="70"  stroke="currentColor" strokeWidth="0.6" fill="none" />
+            <ellipse cx="200" cy="200" rx="54"  ry="44"  stroke="currentColor" strokeWidth="0.7" fill="none" />
+            <ellipse cx="200" cy="200" rx="26"  ry="21"  stroke="currentColor" strokeWidth="0.8" fill="none" opacity="0.9" />
+            <circle  cx="200" cy="200" r="4"              fill="none"      stroke="currentColor" strokeWidth="0.8" opacity="0.7" />
           </svg>
 
           {/* Radar con crosshair — centro derecho */}
           <svg
-            className="absolute top-1/3 -right-24 opacity-[0.055]"
+            className="text-accent absolute top-1/3 -right-24 opacity-[0.055]"
             width="280"
             height="280"
             viewBox="0 0 280 280"

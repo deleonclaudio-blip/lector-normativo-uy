@@ -240,7 +240,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                           ) : null;
                         })()}
                         {d.shortTitle && d.kind !== "sentencia" ? (
-                          <span className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
+                          <span className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.5)]" style={{ color: "var(--color-accent)" }}>
                             {d.shortTitle}
                           </span>
                         ) : null}
@@ -255,7 +255,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                           <span className="flex items-center gap-1.5">
                             <span
                               className="rounded px-1 font-mono text-[0.6rem] font-bold"
-                              style={{ color: "var(--color-accent)", background: "rgba(0,255,65,0.08)", border: "1px solid rgba(0,255,65,0.2)" }}
+                              style={{ color: "var(--color-accent)", background: "rgba(var(--accent-c),0.08)", border: "1px solid rgba(var(--accent-c),0.2)" }}
                               title={`Sin verificar hace ${staleDays(d.fetchedAt)} días`}
                             >
                               {staleDays(d.fetchedAt)}d

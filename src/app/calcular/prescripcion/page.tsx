@@ -2,7 +2,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 // ── Calculadora de acciones (modo general) ──────────────────────────────────
@@ -130,7 +130,7 @@ export default function PrescripcionPage() {
       {/* Encabezado */}
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Prescripción extintiva
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Civil · Laboral · Penal · Contencioso-administrativo</p>
@@ -165,7 +165,7 @@ export default function PrescripcionPage() {
               <label className={lbl}>Fecha del {accion.desde}</label>
               <input className={inp} type="date" value={fechaHecho} onChange={e => setFechaHecho(e.target.value)} />
             </div>
-            <div className="rounded p-3" style={{ background: "rgba(0,212,255,0.04)", border: "1px solid rgba(0,212,255,0.15)" }}>
+            <div className="rounded p-3" style={{ background: "rgba(var(--cyan-c),0.04)", border: "1px solid rgba(var(--cyan-c),0.15)" }}>
               <p className="font-mono text-xs text-ink-muted">{accion.fuente}</p>
             </div>
           </div>
@@ -250,7 +250,7 @@ export default function PrescripcionPage() {
               const t = tramoArt117(esContravension, parseFloat(penaMax) || 0);
               if (!t) return null;
               return (
-                <div className="rounded p-3 space-y-1" style={{ background: "rgba(0,255,65,0.04)", border: "1px solid rgba(0,255,65,0.2)" }}>
+                <div className="rounded p-3 space-y-1" style={{ background: "rgba(var(--accent-c),0.04)", border: "1px solid rgba(var(--accent-c),0.2)" }}>
                   <p className="font-mono text-xs" style={{ color: "var(--color-accent)" }}>
                     Tramo aplicable: ordinal {t.ordinal}
                   </p>
@@ -270,7 +270,7 @@ export default function PrescripcionPage() {
             </div>
 
             {/* Referencia art. 117 */}
-            <div className="rounded p-3" style={{ background: "rgba(0,212,255,0.04)", border: "1px solid rgba(0,212,255,0.15)" }}>
+            <div className="rounded p-3" style={{ background: "rgba(var(--cyan-c),0.04)", border: "1px solid rgba(var(--cyan-c),0.15)" }}>
               <p className="font-mono text-xs text-ink-muted font-semibold mb-1" style={{ color: "var(--color-cyan)" }}>Código Penal art. 117 — plazos</p>
               {[
                 ["1°", "Contravención",           "1 año"],
@@ -315,8 +315,8 @@ function ResultBlock({ r, plazoLabel }: { r: { prescribe: Date; dias: number; pr
         <div
           className="rounded p-4"
           style={{
-            background: r.prescrita ? "rgba(239,68,68,0.08)" : "rgba(0,255,65,0.05)",
-            border: `1px solid ${r.prescrita ? "rgba(239,68,68,0.3)" : "rgba(0,255,65,0.3)"}`,
+            background: r.prescrita ? "rgba(239,68,68,0.08)" : "rgba(var(--accent-c),0.05)",
+            border: `1px solid ${r.prescrita ? "rgba(239,68,68,0.3)" : "rgba(var(--accent-c),0.3)"}`,
           }}
         >
           <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: r.prescrita ? "#ef4444" : "var(--color-accent)" }}>

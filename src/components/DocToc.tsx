@@ -38,7 +38,7 @@ export function DocToc({ headings }: { headings: TocHeading[] }) {
     <nav
       aria-label="Estructura del documento"
       className="hidden xl:block fixed right-4 top-[7rem] w-[13.5rem] max-h-[calc(100vh-8rem)] overflow-y-auto pb-6"
-      style={{ borderLeft: "1px solid rgba(0,255,65,0.08)", paddingLeft: "0.625rem" }}
+      style={{ borderLeft: "1px solid rgba(var(--accent-c),0.08)", paddingLeft: "0.625rem" }}
     >
       <span className="block font-mono text-[0.6rem] uppercase tracking-widest mb-1.5" style={{ color: "var(--color-accent)", opacity: 0.4 }}>
         // estructura
@@ -58,7 +58,7 @@ export function DocToc({ headings }: { headings: TocHeading[] }) {
               paddingLeft: `${indent * 0.6}rem`,
               color: isActive ? "var(--color-accent)" : "var(--color-ink-muted)",
               opacity: isActive ? 1 : 0.65,
-              textShadow: isActive ? "0 0 8px rgba(0,255,65,0.35)" : "none",
+              textShadow: isActive ? "0 0 8px rgba(var(--accent-c),0.35)" : "none",
             }}
           >
             {label}

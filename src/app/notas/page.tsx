@@ -94,7 +94,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notas">) {
                 className="group block px-4 pt-3 pb-2 font-mono text-xs text-ink-muted hover:text-ink transition-colors"
               >
                 <span
-                  className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+                  className="font-bold transition-colors group-hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.5)]"
                   style={{ color: "var(--color-accent)" }}
                 >
                   {n.shortTitle ?? n.documentTitle}

@@ -58,7 +58,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
         </div>
         <Link
           href="/sentencias/nueva"
-          className="rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-all hover:shadow-[0_0_10px_rgba(0,255,65,0.3)]"
+          className="rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-all hover:shadow-[0_0_10px_rgba(var(--accent-c),0.3)]"
           style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)", background: "var(--color-accent-soft)" }}
         >
           + Cargar sentencia

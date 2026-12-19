@@ -52,7 +52,7 @@ export function ArticleFilter() {
         onChange={(e) => apply(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         placeholder="Filtrar artículos…"
-        className="w-36 rounded border border-accent bg-surface px-2 py-1 font-mono text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)]"
+        className="w-36 rounded border border-accent bg-surface px-2 py-1 font-mono text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)]"
         aria-label="Filtrar artículos por texto o número"
       />
       <button

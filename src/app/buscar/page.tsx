@@ -141,7 +141,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   const pages = result && !grouped ? Math.ceil(result.total / PAGE_SIZE) : 0;
 
   // clases reutilizables para inputs/selects oscuros
-  const inputCls = "w-full rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+  const inputCls = "w-full rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -150,7 +150,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
         <p className="font-mono text-xs tracking-widest uppercase mb-1" style={{ color: "var(--color-accent)", opacity: 0.6 }}>
           {q ? `query: "${q}"` : "búsqueda normativa"}
         </p>
-        <h1 className="font-mono text-2xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Buscar
         </h1>
       </div>
@@ -249,7 +249,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
       )}
 
       {invalid && (
-        <p role="alert" className="rounded border px-4 py-3 font-mono text-xs" style={{ borderColor: "rgba(0,255,65,0.3)", background: "var(--color-accent-soft)", color: "var(--color-accent)" }}>
+        <p role="alert" className="rounded border px-4 py-3 font-mono text-xs" style={{ borderColor: "rgba(var(--accent-c),0.3)", background: "var(--color-accent-soft)", color: "var(--color-accent)" }}>
           // No pude interpretar la búsqueda. Probá con palabras sueltas o una frase entre comillas.
         </p>
       )}
@@ -344,7 +344,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                 name="mas"
                 type="search"
                 placeholder="Refinar resultados…"
-                className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all"
+                className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all"
               />
               <button
                 type="submit"
@@ -428,7 +428,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                               aria-hidden="true"
                             />
                           )}
-                          <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
+                          <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.5)]" style={{ color: "var(--color-accent)" }}>
                             {label}
                           </Link>
                           <span className="sr-only">
@@ -522,7 +522,7 @@ function HitCard({ h }: { h: SearchHit }) {
     >
       {/* Cabecera de la tarjeta */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-4 py-2.5">
-        <span data-hit-doc className="font-mono text-xs font-bold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
+        <span data-hit-doc className="font-mono text-xs font-bold group-hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
           {h.documentKind === "sentencia"
             ? h.documentTitle
             : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}

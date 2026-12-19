@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { fmt, fmtN } from "@/lib/calc";
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 // Ley 20.021 (2022): modifica la porción legítima del Código Civil
@@ -48,7 +48,7 @@ export default function DonacionInoficiosaPage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Donación inoficiosa
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Ley 20.021 (2022) — modifica art. 889 Código Civil</p>
@@ -106,7 +106,7 @@ export default function DonacionInoficiosaPage() {
                   <span className="font-mono text-lg font-bold text-red-400">{fmt(r.inoficiosa)}</span>
                 </div>
               ) : (
-                <div className="flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(0,255,65,0.05)", border: "1px solid rgba(0,255,65,0.2)" }}>
+                <div className="flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(var(--accent-c),0.05)", border: "1px solid rgba(var(--accent-c),0.2)" }}>
                   <span className="font-mono text-xs" style={{ color: "var(--color-accent)" }}>Donación dentro de la porción disponible</span>
                   <span className="font-mono text-sm font-bold" style={{ color: "var(--color-accent)" }}>No es inoficiosa</span>
                 </div>

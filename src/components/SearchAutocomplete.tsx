@@ -74,7 +74,7 @@ export function SearchAutocomplete({ docs }: { docs: DocEntry[] }) {
         />
         <button
           type="submit"
-          className="rounded border border-accent bg-accent-soft px-6 py-4 font-mono text-sm font-semibold uppercase tracking-wider text-accent transition-all hover:bg-accent hover:text-paper hover:shadow-[0_0_12px_rgba(0,255,65,0.5)]"
+          className="rounded border border-accent bg-accent-soft px-6 py-4 font-mono text-sm font-semibold uppercase tracking-wider text-accent transition-all hover:bg-accent hover:text-paper hover:shadow-[0_0_12px_rgba(var(--accent-c),0.5)]"
         >
           Buscar
         </button>
@@ -85,7 +85,7 @@ export function SearchAutocomplete({ docs }: { docs: DocEntry[] }) {
           id="ac-list"
           role="listbox"
           className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded border bg-surface shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
-          style={{ borderColor: "rgba(0,255,65,0.2)" }}
+          style={{ borderColor: "rgba(var(--accent-c),0.2)" }}
         >
           {suggestions.map((doc, i) => (
             <li
@@ -95,8 +95,8 @@ export function SearchAutocomplete({ docs }: { docs: DocEntry[] }) {
               onMouseDown={() => goTo(doc)}
               className="flex cursor-pointer items-baseline gap-2 px-4 py-2.5 font-mono text-sm transition-colors"
               style={i === cursor
-                ? { background: "rgba(0,255,65,0.08)", color: "var(--color-accent)" }
-                : { borderTop: i ? "1px solid rgba(0,255,65,0.06)" : undefined }}
+                ? { background: "rgba(var(--accent-c),0.08)", color: "var(--color-accent)" }
+                : { borderTop: i ? "1px solid rgba(var(--accent-c),0.06)" : undefined }}
             >
               <span className="font-semibold truncate" style={{ color: "var(--color-accent)" }}>
                 {doc.shortTitle ?? doc.title}
@@ -109,7 +109,7 @@ export function SearchAutocomplete({ docs }: { docs: DocEntry[] }) {
               )}
             </li>
           ))}
-          <li className="border-t px-4 py-2 font-mono text-xs text-ink-muted" style={{ borderColor: "rgba(0,255,65,0.06)" }}>
+          <li className="border-t px-4 py-2 font-mono text-xs text-ink-muted" style={{ borderColor: "rgba(var(--accent-c),0.06)" }}>
             Enter para buscar «{q}» en el texto de los artículos
           </li>
         </ul>

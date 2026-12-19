@@ -48,7 +48,7 @@ export function SectionHistory({
       {open && (
         <div
           className="mt-2 rounded border px-3 py-2 font-mono text-xs space-y-2"
-          style={{ borderColor: "rgba(0,255,65,0.15)", background: "var(--color-surface)" }}
+          style={{ borderColor: "rgba(var(--accent-c),0.15)", background: "var(--color-surface)" }}
         >
           <div className="flex items-center gap-2">
             <span style={{ color: "var(--color-accent)", opacity: 0.6 }}>// versión previa · {date}</span>
@@ -85,7 +85,7 @@ export function SectionHistory({
                     style={
                       line.type === "removed"
                         ? { background: "rgba(255,80,80,0.08)", color: "var(--color-vig-derogado-text)", textDecoration: "line-through" }
-                        : { background: "rgba(0,255,65,0.06)", color: "var(--color-accent)" }
+                        : { background: "rgba(var(--accent-c),0.06)", color: "var(--color-accent)" }
                     }
                   >
                     {line.type === "removed" ? "−" : "+"} {line.text}

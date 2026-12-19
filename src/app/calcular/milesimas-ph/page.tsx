@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { fmtN } from "@/lib/calc";
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 const MAX_UNIDADES = 10;
@@ -36,7 +36,7 @@ export default function MilesimasPHPage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Milésimas Propiedad Horizontal
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Ley 10.751 y 13.728 — proporción por superficie</p>
@@ -84,7 +84,7 @@ export default function MilesimasPHPage() {
                 </span>
               </div>
             ))}
-            <div className="mt-3 flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(0,212,255,0.05)", border: "1px solid rgba(0,212,255,0.2)" }}>
+            <div className="mt-3 flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(var(--cyan-c),0.05)", border: "1px solid rgba(var(--cyan-c),0.2)" }}>
               <span className="font-mono text-xs" style={{ color: "var(--color-cyan)" }}>Total (debe ser ≈ 1.000)</span>
               <span className="font-mono text-lg font-bold" style={{ color: "var(--color-cyan)" }}>{fmtN(r.checksum, 3)} ‰</span>
             </div>

@@ -42,7 +42,7 @@ export default async function NewJudgmentPage({ searchParams }: PageProps<"/sent
         <span style={{ color: "var(--color-accent)", opacity: 0.4 }}>//</span>
         <Link
           href={isEdit ? `/doc/${values!.documentId}` : "/sentencias"}
-          className="font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
+          className="font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(var(--accent-c),0.5)]"
           style={{ color: "var(--color-accent)" }}
         >
           {isEdit ? "Sentencia" : "Sentencias"}

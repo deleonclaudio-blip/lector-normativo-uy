@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { fmt } from "@/lib/calc";
 
-const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(0,255,65,0.2)] transition-all";
+const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function GanancialePage() {
@@ -31,7 +31,7 @@ export default function GanancialePage() {
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(0,255,65,0.4)" }}>
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Liquidación de gananciales
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Sociedad conyugal — CC arts. 1944 y ss.</p>
@@ -85,7 +85,7 @@ export default function GanancialePage() {
                 { label: "Cuota cónyuge A", val: r.cuota + r.bpA, ganancial: r.cuota, propio: r.bpA },
                 { label: "Cuota cónyuge B", val: r.cuota + r.bpB, ganancial: r.cuota, propio: r.bpB },
               ].map(({ label, val, ganancial, propio }) => (
-                <div key={label} className="rounded p-4" style={{ background: "rgba(0,255,65,0.05)", border: "1px solid rgba(0,255,65,0.2)" }}>
+                <div key={label} className="rounded p-4" style={{ background: "rgba(var(--accent-c),0.05)", border: "1px solid rgba(var(--accent-c),0.2)" }}>
                   <p className="font-mono text-xs mb-1" style={{ color: "var(--color-accent)" }}>{label}</p>
                   <p className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)" }}>{fmt(val)}</p>
                   <p className="font-mono text-xs text-ink-muted mt-1">
