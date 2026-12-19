@@ -196,7 +196,7 @@ function Tile({
       <div className="shrink-0">{icon}</div>
       <div className="min-w-0 space-y-0.5">
         {abbrev && (
-          <p className="font-mono text-lg font-bold leading-none" style={{ color: p.text }}>
+          <p className="font-mono text-lg font-bold leading-tight truncate" style={{ color: p.text }}>
             {abbrev}
           </p>
         )}
@@ -251,7 +251,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
             </code>
           </div>
         ) : (
-          <div className="stagger-list grid grid-cols-2 gap-3">
+          <div className="stagger-list grid grid-cols-1 gap-3 sm:grid-cols-2">
             {docs.map((doc) => {
               const pk = docPalette(doc);
               return (
@@ -276,7 +276,7 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
 
       {/* Calcular */}
       {tab === "calcular" && (
-        <div className="stagger-list grid grid-cols-2 gap-3">
+        <div className="stagger-list grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CALCS.map((c) => (
             <Tile
               key={c.href}

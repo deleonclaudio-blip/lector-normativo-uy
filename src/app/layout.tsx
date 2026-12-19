@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
 
         {/* Header */}
-        <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur-[14px]">
+        <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-[14px]">
           {/* Línea de acento superior animada */}
           <div className="h-px accent-flow" />
           <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
