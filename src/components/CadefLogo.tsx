@@ -1,7 +1,9 @@
 /**
- * Logo oficial CADEF — versión full (home) y compact (nav).
- * Los colores del SVG original son para fondo claro (#1E3A8A, #B45309).
- * En modo dark se usa azul claro (#93c5fd) y ámbar (#f59e0b).
+ * Logo CADEF: hexágono doble con un § en degradé verde → celeste.
+ * - full: hexágono + "CADEF" + "SENTENCIAS Y NORMAS" (inicio)
+ * - compact: solo el hexágono (encabezado)
+ * Los ids de degradé y filtro son distintos por variante, porque las dos
+ * pueden estar en la misma página.
  */
 
 interface LogoProps {
@@ -9,71 +11,82 @@ interface LogoProps {
   className?: string;
 }
 
+const VERDE = "#00ff66";
+const CELESTE = "#00d4ff";
+const FUENTE = '"Outfit", "Plus Jakarta Sans", var(--font-inter), system-ui, sans-serif';
+
+function Defs({ id }: { id: string }) {
+  return (
+    <defs>
+      <linearGradient id={`${id}-grad`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor={VERDE} />
+        <stop offset="100%" stopColor={CELESTE} />
+      </linearGradient>
+      <filter id={`${id}-glow`} x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.2" result="coloredBlur" />
+        <feMerge>
+          <feMergeNode in="coloredBlur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
+
+/** Hexágono + § en un cuadro de 100×100. */
+function Marca({ id }: { id: string }) {
+  return (
+    <>
+      <polygon
+        points="50,5 89,27.5 89,72.5 50,95 11,72.5 11,27.5"
+        fill="none" stroke={VERDE} strokeWidth="3.4" strokeLinejoin="round"
+      />
+      <polygon
+        points="50,13.5 81.5,31.8 81.5,68.2 50,86.5 18.5,68.2 18.5,31.8"
+        fill="none" stroke={CELESTE} strokeWidth="1.8" strokeLinejoin="round" opacity="0.88"
+      />
+      <g
+        transform="translate(50 50) scale(0.9) translate(-50 -50)"
+        fill="none" stroke={`url(#${id}-grad)`} strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round"
+      >
+        <path d="M58.5 29.5 C58.5 23.2 53.7 19.5 47.4 19.5 C40.4 19.5 35.8 24 35.8 29.8 C35.8 38.2 44.5 41.2 50 43.8 C57.2 47.2 64.5 50.8 64.5 59.8 C64.5 67.2 58.6 72.2 50.2 72.2 C42.4 72.2 37.5 67.8 37.2 61.5" />
+        <path d="M41.5 70.5 C41.5 76.8 46.3 80.5 52.6 80.5 C59.6 80.5 64.2 76 64.2 70.2 C64.2 61.8 55.5 58.8 50 56.2 C42.8 52.8 35.5 49.2 35.5 40.2 C35.5 32.8 41.4 27.8 49.8 27.8 C57.6 27.8 62.5 32.2 62.8 38.5" />
+      </g>
+    </>
+  );
+}
+
 export function CadefLogo({ variant = "full", className = "" }: LogoProps) {
   if (variant === "compact") {
-    // Solo la marca § en ámbar — para el nav
+    const id = "cadef-compact";
     return (
-      <svg
-        viewBox="0 0 76 76"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className={className}
-        aria-hidden="true"
-      >
-        <g transform="translate(0, 0)" strokeLinecap="round" strokeLinejoin="round">
-          {/* Corchete exterior ámbar */}
-          <path d="M10 20 V11 H19" stroke="#f59e0b" strokeWidth="3" />
-          <path d="M45 11 H54 V20" stroke="#f59e0b" strokeWidth="3" />
-          <path d="M10 44 V53 H19" stroke="#f59e0b" strokeWidth="3" />
-          <path d="M45 53 H54 V44" stroke="#f59e0b" strokeWidth="3" />
-          {/* Símbolo § azul claro */}
-          <path d="M38.5 18.5 C38.5 14.8 35.2 13 31.8 13 C27.8 13 25 15.4 25 18.8 C25 22.4 28.5 24 33 25.6 C37.2 27.1 39.5 28.8 39.5 32.2 C39.5 35.8 36.2 38.2 31.8 38.2 C27.2 38.2 24.5 35.6 24.5 32" stroke="#93c5fd" strokeWidth="3" />
-          <path d="M39.5 32 C39.5 28.4 36.8 25.8 32.2 25.8 C27.8 25.8 24.5 28.2 24.5 31.8 C24.5 35.2 26.8 36.9 31 38.4 C35.5 40 39 41.6 39 45.2 C39 48.6 36.2 51 32.2 51 C28.8 51 25.5 49.2 25.5 45.5" stroke="#93c5fd" strokeWidth="3" />
-          <circle cx="48" cy="17" r="2.2" fill="#f59e0b" />
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+        <Defs id={id} />
+        <g filter={`url(#${id}-glow)`}>
+          <Marca id={id} />
         </g>
       </svg>
     );
   }
 
-  // Versión full — para la home
+  const id = "cadef-full";
   return (
     <svg
-      viewBox="0 0 358 116"
-      fill="none"
+      viewBox="0 0 430 120"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
       aria-label="CADEF — Sentencias y Normas"
     >
-      <g transform="translate(24, 20) scale(1.1875)" strokeLinecap="round" strokeLinejoin="round">
-        {/* Corchete exterior ámbar */}
-        <path d="M10 20 V11 H19" stroke="#f59e0b" strokeWidth="3" />
-        <path d="M45 11 H54 V20" stroke="#f59e0b" strokeWidth="3" />
-        <path d="M10 44 V53 H19" stroke="#f59e0b" strokeWidth="3" />
-        <path d="M45 53 H54 V44" stroke="#f59e0b" strokeWidth="3" />
-        {/* Símbolo § azul claro */}
-        <path d="M38.5 18.5 C38.5 14.8 35.2 13 31.8 13 C27.8 13 25 15.4 25 18.8 C25 22.4 28.5 24 33 25.6 C37.2 27.1 39.5 28.8 39.5 32.2 C39.5 35.8 36.2 38.2 31.8 38.2 C27.2 38.2 24.5 35.6 24.5 32" stroke="#93c5fd" strokeWidth="3" />
-        <path d="M39.5 32 C39.5 28.4 36.8 25.8 32.2 25.8 C27.8 25.8 24.5 28.2 24.5 31.8 C24.5 35.2 26.8 36.9 31 38.4 C35.5 40 39 41.6 39 45.2 C39 48.6 36.2 51 32.2 51 C28.8 51 25.5 49.2 25.5 45.5" stroke="#93c5fd" strokeWidth="3" />
-        <circle cx="48" cy="17" r="2.2" fill="#f59e0b" />
+      <Defs id={id} />
+      <g transform="translate(18 14) scale(0.92)" filter={`url(#${id}-glow)`}>
+        <Marca id={id} />
       </g>
-      {/* Separador */}
-      <line x1="108" y1="30" x2="108" y2="86" stroke="#93c5fd" strokeOpacity="0.3" strokeWidth="1.2" />
-      {/* CADEF */}
-      <text
-        x="126"
-        y="60"
-        fill="#e2e8f0"
-        style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: "35px", fontWeight: 700, letterSpacing: "-0.01em" }}
-      >
+      <line x1="126" y1="28" x2="126" y2="92" stroke={VERDE} strokeOpacity="0.22" strokeWidth="1.2" />
+      <text x="140" y="64" fill="#f2f7f4" fontFamily={FUENTE} fontSize="52" fontWeight="700" letterSpacing="6.5">
         CADEF
       </text>
-      {/* Subtítulo */}
-      <text
-        x="127"
-        y="83"
-        fill="#f59e0b"
-        style={{ fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif', fontSize: "11.5px", fontWeight: 600, letterSpacing: "0.14em" }}
-      >
+      <text x="142" y="90" fill="#7dd3fc" fontFamily={FUENTE} fontSize="12.5" fontWeight="500" letterSpacing="4.6">
         SENTENCIAS Y NORMAS
       </text>
     </svg>
