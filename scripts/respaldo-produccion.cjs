@@ -1,5 +1,5 @@
 // Copia consistente de la base para bajarla a la computadora. Corre dentro del servidor, sin tsx:
-//   fly ssh console -C "node scripts/respaldo-produccion.cjs"
+//   fly ssh console -C "node /app/scripts/respaldo-produccion.cjs"   (ruta completa: ssh no arranca en /app)
 //   fly ssh sftp get /data/respaldo.db respaldo-AAAA-MM-DD.db
 // Usa la API de respaldo de SQLite: sirve con la app abierta (copiar el archivo a mano no).
 const Database = require("better-sqlite3");
