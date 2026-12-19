@@ -2,17 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { existingDocumentsAction } from "@/app/actions";
 import { forgetPosition, hrefOf, listPositions, type ReadingSpot } from "@/lib/reading";
 
-/** Inicio: las últimas normas leídas, para seguir donde se dejó. Solo las que siguen cargadas. */
-export function ContinueReading({ known }: { known: string[] }) {
+/** Inicio: las últimas normas leídas, para seguir donde se dejó. Solo las que siguen cargadas (se pregunta al servidor). */
+export function ContinueReading() {
   const [spots, setSpots] = useState<ReadingSpot[]>([]);
   useEffect(() => {
-    const ok = new Set(known);
-    const all = listPositions(localStorage);
-    for (const s of all) if (!ok.has(s.documentId)) forgetPosition(localStorage, s.documentId); // norma o sentencia borrada
-    setSpots(all.filter((s) => ok.has(s.documentId)).slice(0, 5));
-  }, [known]);
+    const all = listPositions(localStorage).slice(0, 50); // las más recientes
+    if (!all.length) return;
+    let live = true;
+    existingDocumentsAction(all.map((s) => s.documentId))
+      .then((ids) => {
+        if (!live) return;
+        const ok = new Set(ids);
+        for (const s of all) if (!ok.has(s.documentId)) forgetPosition(localStorage, s.documentId); // norma o sentencia borrada
+        setSpots(all.filter((s) => ok.has(s.documentId)).slice(0, 5));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   if (!spots.length) return null;
   return (
     <section

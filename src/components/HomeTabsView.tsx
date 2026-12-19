@@ -207,7 +207,7 @@ function Tile({
           {label}
         </p>
         {sub && (
-          <p className="font-mono text-xs leading-tight truncate" style={{ color: p.text, opacity: 0.45 }}>
+          <p className="font-mono text-xs leading-tight truncate" style={{ color: p.text, opacity: 0.8 }}>
             {sub}
           </p>
         )}
@@ -222,27 +222,33 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
   return (
     <div className="space-y-4">
       {/* Tab bar */}
-      <div className="flex border-b border-line">
-        {(["normas", "calcular"] as TabId[]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className="font-mono text-xs uppercase tracking-widest px-5 py-2.5 transition-all"
-            style={{
-              color: tab === t ? "var(--color-accent)" : "var(--color-ink-muted, #666)",
-              borderBottom: `2px solid ${tab === t ? "var(--color-accent)" : "transparent"}`,
-              textShadow: tab === t ? "0 0 10px rgba(0,255,65,0.5)" : "none",
-              marginBottom: "-1px",
-            }}
-          >
-            {t === "normas" ? "// Normas" : "// Calcular"}
-          </button>
-        ))}
+      {/* Dos pestañas: las dos se ven como botones, no solo la elegida */}
+      <div role="tablist" aria-label="Qué mostrar" className="flex gap-2 border-b border-line pb-3">
+        {(["normas", "calcular"] as TabId[]).map((t) => {
+          const on = tab === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={on}
+              aria-controls={`panel-${t}`}
+              onClick={() => setTab(t)}
+              className={`rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition-all ${
+                on ? "border-accent bg-accent-soft text-accent shadow-[0_0_12px_rgba(0,255,65,0.25)]" : "border-line text-ink-muted hover:border-accent/60 hover:text-accent"
+              }`}
+            >
+              {t === "normas" ? `Normas (${docs.length})` : `Calculadoras (${CALCS.length})`}
+            </button>
+          );
+        })}
       </div>
 
       {/* Normas */}
       {tab === "normas" && (
-        docs.length === 0 ? (
+        <div role="tabpanel" id="panel-normas" aria-labelledby="tab-normas">
+        {docs.length === 0 ? (
           <div className="rounded border border-line bg-surface p-5 font-mono text-xs">
             <p className="mb-1" style={{ color: "var(--color-accent)" }}>// Sin normas cargadas</p>
             <p className="text-ink-muted">Importá el corpus desde la terminal:</p>
@@ -271,12 +277,13 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
               );
             })}
           </div>
-        )
+        )}
+        </div>
       )}
 
       {/* Calcular */}
       {tab === "calcular" && (
-        <div className="stagger-list grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div role="tabpanel" id="panel-calcular" aria-labelledby="tab-calcular" className="stagger-list grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CALCS.map((c) => (
             <Tile
               key={c.href}

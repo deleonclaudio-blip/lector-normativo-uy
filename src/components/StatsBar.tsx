@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CountUp } from "./CountUp";
 
 interface Stat {
   label: string;
   value: number;
+  /** si está, la tarjeta lleva a esa lista */
+  href?: string;
 }
 
 export function StatsBar({ stats }: { stats: Stat[] }) {
@@ -31,17 +34,20 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
   return (
     <div
       ref={ref}
-      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      className="grid grid-cols-3 gap-2 sm:grid-cols-5"
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? "translateY(0)" : "translateY(12px)",
         transition: "opacity 0.45s ease-out, transform 0.45s ease-out",
       }}
     >
-      {stats.map((s, i) => (
-        <div
+      {stats.map((s, i) => {
+        const Box = s.href ? Link : "div";
+        return (
+        <Box
           key={s.label}
-          className="calc-card border-glow-pulse group rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft cursor-default"
+          href={s.href as string}
+          className={`calc-card border-glow-pulse group block rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft ${s.href ? "" : "cursor-default"}`}
           style={{
             boxShadow: "inset 0 0 0 1px rgba(0,255,65,0.04)",
             transitionDelay: visible ? `${i * 60}ms` : "0ms",
@@ -56,8 +62,9 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
           <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors group-hover:text-accent">
             {s.label}
           </p>
-        </div>
-      ))}
+        </Box>
+        );
+      })}
     </div>
   );
 }

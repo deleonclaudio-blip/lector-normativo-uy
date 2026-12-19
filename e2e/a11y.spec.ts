@@ -34,7 +34,7 @@ test.describe("A11Y menú móvil", () => {
     const menu = page.getByText("Menú", { exact: true });
     await menu.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("link", { name: "Sentencias" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sentencias", exact: true })).toBeVisible();
     await checkA11y(page, "menú abierto");
   });
 });

@@ -33,18 +33,18 @@ export default function HomePage() {
   }
 
   const docsWithVig = docs.map((d) => ({ ...d, vigencia: vigMap.get(d.id) ?? ("vigente" as const) }));
-  const known = db.$client.prepare("select id from documents").pluck().all() as string[];
-
-  const totalNormas  = (db.$client.prepare("select count(*) from documents").pluck().get() as number) ?? 0;
+  const totalNormas  = (db.$client.prepare("select count(*) from documents where kind != 'sentencia'").pluck().get() as number) ?? 0;
+  const totalSents   = (db.$client.prepare("select count(*) from documents where kind = 'sentencia'").pluck().get() as number) ?? 0;
   const totalArts    = (db.$client.prepare("select count(*) from sections where level='articulo'").pluck().get() as number) ?? 0;
   const totalNotas   = (db.$client.prepare("select count(*) from notes").pluck().get() as number) ?? 0;
   const totalFavs    = (db.$client.prepare("select count(*) from favorites").pluck().get() as number) ?? 0;
 
   const stats = [
-    { label: "normas",    value: totalNormas },
-    { label: "artículos", value: totalArts   },
-    { label: "notas",     value: totalNotas  },
-    { label: "favoritos", value: totalFavs   },
+    { label: "normas",     value: totalNormas, href: "/explorar" },
+    { label: "sentencias", value: totalSents,  href: "/sentencias" },
+    { label: "artículos",  value: totalArts },
+    { label: "notas",      value: totalNotas,  href: "/notas" },
+    { label: "favoritos",  value: totalFavs,   href: "/favoritos" },
   ];
 
   return (
@@ -83,9 +83,9 @@ export default function HomePage() {
       </section>
 
       {/* Stats HUD */}
-      {totalNormas > 0 && <StatsBar stats={stats} />}
+      {totalNormas + totalSents > 0 && <StatsBar stats={stats} />}
 
-      <ContinueReading known={known} />
+      <ContinueReading />
 
       {/* Grid de normas y calculadoras */}
       <HomeTabsView docs={docsWithVig} />

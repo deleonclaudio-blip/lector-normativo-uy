@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { documents, sections } from "@/db/schema";
 import { createLink, deleteLink, isManualRelation } from "@/lib/links";
 import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
@@ -78,6 +78,15 @@ export async function citeOptionsAction(documentId: string, sectionId: string | 
       ? (db.select().from(sections).where(and(eq(sections.id, sectionId), eq(sections.documentId, documentId))).get() ?? null)
       : null;
   return citeOptions(doc, section, doc.kind === "sentencia" ? getJudgment(db, documentId) : null);
+}
+
+/** De estos ids, los que siguen cargados (para «seguir leyendo»: no mandar la lista entera al inicio). */
+export async function existingDocumentsAction(ids: string[]): Promise<string[]> {
+  await requireSession();
+  if (!Array.isArray(ids)) return [];
+  const list = ids.filter((x): x is string => typeof x === "string").slice(0, 50);
+  if (!list.length) return [];
+  return getDb().select({ id: documents.id }).from(documents).where(inArray(documents.id, list)).all().map((r) => r.id);
 }
 
 // ---------- vínculos ----------
