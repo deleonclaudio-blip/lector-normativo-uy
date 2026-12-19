@@ -60,13 +60,13 @@ function headingClass(level: string) {
   switch (level) {
     case "parte":
     case "libro":
-      return "mt-12 font-mono text-lg font-bold uppercase tracking-widest text-ink";
+      return "mt-10 pl-3 border-l-2 border-accent font-mono text-base font-bold uppercase tracking-widest text-ink";
     case "titulo":
-      return "mt-10 font-mono text-base font-bold uppercase tracking-widest text-ink";
+      return "mt-8 pl-3 border-l border-accent/40 font-mono text-sm font-bold uppercase tracking-widest text-ink";
     case "capitulo":
-      return "mt-8 font-mono text-sm font-semibold uppercase tracking-widest text-ink-muted";
-    default:
       return "mt-6 font-mono text-xs font-semibold uppercase tracking-widest text-ink-muted";
+    default:
+      return "mt-5 font-mono text-xs font-semibold uppercase tracking-widest text-ink-muted";
   }
 }
 
@@ -521,14 +521,14 @@ function Article({
       id={anchor}
       data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""}
       data-vig={vig?.status ?? "vigente"}
-      className="-mx-2 mt-6 rounded border border-transparent px-3 py-2 transition-colors target:border-line target:bg-surface"
+      className="-mx-2 mt-5 rounded border border-transparent px-3 py-2 transition-colors target:border-line target:bg-surface"
     >
       <h3 className="flex items-start gap-1">
         <span className="flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <a
             href={`#${anchor}`}
             className="font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]"
-            style={{ color: "var(--color-accent)" }}
+            style={{ color: "var(--color-accent)", letterSpacing: "0.12em" }}
           >
             {label}
           </a>
