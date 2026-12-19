@@ -1,56 +1,43 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, irpfCat2 } from "@/lib/calc";
+import { deduccionHijosMensual, fmt, irpfCat2, tasaDeducciones } from "@/lib/calc";
 
 interface Inputs {
-  ingresosBimestre: string;
-  retencionesAcumuladas: string;
+  ingresosMes: string;
+  aportesMes: string;
+  retencionesMes: string;
   hijos: string;
   bpc: string;
 }
 
 function calc(i: Inputs) {
-  const ing = parseFloat(i.ingresosBimestre) || 0;
-  const ret = parseFloat(i.retencionesAcumuladas) || 0;
+  const ing = parseFloat(i.ingresosMes) || 0;
+  const aportes = Math.max(0, parseFloat(i.aportesMes) || 0);
+  const ret = Math.max(0, parseFloat(i.retencionesMes) || 0);
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
   const bpc = parseFloat(i.bpc) || 6864;
   if (!ing) return null;
 
-  // IRPF trabajo independiente - anticipo bimestral (DGI Formulario 1102)
-  // Renta bruta bimestral
-  const ingresoMensual = ing / 2;
-
-  // Gastos fictos: 30% de los ingresos
+  // Renta computable: ingresos menos 30% de gastos fictos (T.O. 2023, Título 7, art. 45)
   const gastosFictos = ing * 0.30;
-  const rentaNeta = ing - gastosFictos;
-  const rentaNetaMensual = rentaNeta / 2;
+  const rentaComputable = ing - gastosFictos;
 
-  // Aportes BPS: 15% jubilación + 3% FONASA sobre fictivo (aplica sobre salario ficto BPS)
-  const bpsJub = rentaNeta * 0.15;
-  const bpsFonasa = rentaNeta * 0.03;
-  const bpsTotal = bpsJub + bpsFonasa;
+  // Anticipo mensual (Decreto 148/007 art. 60): escala mensualizada (art. 48) menos 14% u 8% de las deducciones (art. 49)
+  const impuestoEscala = irpfCat2(rentaComputable, bpc);
+  const deducciones = aportes + deduccionHijosMensual(hijos, 0, bpc);
+  const tasaDeduccion = tasaDeducciones(ing, bpc);
+  const irpf = Math.max(0, impuestoEscala - deducciones * tasaDeduccion);
+  const anticipo = Math.max(0, irpf - ret);
 
-  // Base IRPF mensual (anualizar para tramos, luego bimestralizar)
-  // Se trabaja mensualmente para aplicar tramos
-  const baseIrpfMensual = Math.max(0, rentaNetaMensual - bpsJub / 2 - bpsFonasa / 2);
-  const dedHijosMensual = hijos * (13 * bpc / 12);
-  const baseNetaMensual = Math.max(0, baseIrpfMensual - dedHijosMensual);
-
-  const irpfMensual = irpfCat2(baseNetaMensual, bpc);
-  const irpfBimestral = irpfMensual * 2;
-
-  const anticipoBruto = irpfBimestral + bpsTotal;
-  const anticipo = Math.max(0, anticipoBruto - ret);
-
-  return { gastosFictos, rentaNeta, bpsJub, bpsFonasa, bpsTotal, irpfBimestral, anticipoBruto, anticipo };
+  return { gastosFictos, rentaComputable, impuestoEscala, deducciones, tasaDeduccion, irpf, anticipo };
 }
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfIndependientePage() {
-  const [s, setS] = useState<Inputs>({ ingresosBimestre: "", retencionesAcumuladas: "0", hijos: "0", bpc: "6864" });
+  const [s, setS] = useState<Inputs>({ ingresosMes: "", aportesMes: "", retencionesMes: "0", hijos: "0", bpc: "6864" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -60,19 +47,23 @@ export default function IrpfIndependientePage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           IRPF trabajo independiente
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Anticipo bimestral — Form. 1102</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Anticipo mensual estimado — servicios personales fuera de la relación de dependencia</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="irpf-independiente-1" className={lbl}>Ingresos brutos del bimestre ($)</label>
-            <input id="irpf-independiente-1" className={inp} type="number" min="0" placeholder="0" value={s.ingresosBimestre} onChange={e => setS(p => ({ ...p, ingresosBimestre: e.target.value }))} />
+            <label htmlFor="irpf-independiente-1" className={lbl}>Ingresos facturados del mes ($)</label>
+            <input id="irpf-independiente-1" className={inp} type="number" min="0" placeholder="0" value={s.ingresosMes} onChange={e => setS(p => ({ ...p, ingresosMes: e.target.value }))} />
           </div>
           <div>
-            <label htmlFor="irpf-independiente-2" className={lbl}>Retenciones ya acumuladas ($)</label>
-            <input id="irpf-independiente-2" className={inp} type="number" min="0" placeholder="0" value={s.retencionesAcumuladas} onChange={e => setS(p => ({ ...p, retencionesAcumuladas: e.target.value }))} />
+            <label htmlFor="irpf-independiente-5" className={lbl}>Aportes jubilatorios y FONASA pagados en el mes ($)</label>
+            <input id="irpf-independiente-5" className={inp} type="number" min="0" placeholder="0" value={s.aportesMes} onChange={e => setS(p => ({ ...p, aportesMes: e.target.value }))} />
+          </div>
+          <div>
+            <label htmlFor="irpf-independiente-2" className={lbl}>Retenciones de IRPF que te hicieron en el mes ($)</label>
+            <input id="irpf-independiente-2" className={inp} type="number" min="0" placeholder="0" value={s.retencionesMes} onChange={e => setS(p => ({ ...p, retencionesMes: e.target.value }))} />
           </div>
           <div>
             <label htmlFor="irpf-independiente-3" className={lbl}>Hijos menores a cargo</label>
@@ -92,12 +83,11 @@ export default function IrpfIndependientePage() {
         ) : (
           <>
             {[
-              ["Gastos fictos (30%)", fmt(r.gastosFictos)],
-              ["Renta neta", fmt(r.rentaNeta)],
-              ["BPS jubilación (15%)", fmt(r.bpsJub)],
-              ["BPS FONASA (3%)", fmt(r.bpsFonasa)],
-              ["IRPF Cat. II (bimestral)", fmt(r.irpfBimestral)],
-              ["Subtotal antes de retenciones", fmt(r.anticipoBruto)],
+              ["Gastos fictos (30%)", `−${fmt(r.gastosFictos)}`],
+              ["Renta computable", fmt(r.rentaComputable)],
+              ["IRPF según escala", fmt(r.impuestoEscala)],
+              [`Deducciones (${fmt(r.deducciones)}) × ${Math.round(r.tasaDeduccion * 100)}%`, `−${fmt(Math.min(r.impuestoEscala, r.deducciones * r.tasaDeduccion))}`],
+              ["IRPF del mes", fmt(r.irpf)],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -111,7 +101,9 @@ export default function IrpfIndependientePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">Cálculo simplificado con gastos fictos 30%. Verificar con DGI Form. 1102 y los aportes BPS vigentes para tu categoría.</p>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">Según el T.O. 2023 de la DGI (Título 7, arts. 45, 48 y 49) y el Decreto 148/007 (art. 60), verificados en IMPO en diciembre
+        de 2026. Los aportes a la seguridad social se pagan aparte (Caja Profesional o BPS) y aquí solo se descuentan como deducción.
+        Si también tenés sueldo, la escala se aplica a la suma de ambas rentas en la liquidación anual: este cálculo puede quedarse corto.</p>
     </div>
   );
 }

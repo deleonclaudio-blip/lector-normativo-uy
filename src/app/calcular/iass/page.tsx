@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, iassTramos } from "@/lib/calc";
+import { fmt, iassTramos, IASS_TRAMOS_MENSUALES } from "@/lib/calc";
 
 interface Inputs { jubilacion: string; bpc: string; }
 
@@ -14,14 +14,16 @@ function calc(i: Inputs) {
   const liquido = jub - iass;
   const tasaEfectiva = jub > 0 ? (iass / jub) * 100 : 0;
 
-  // Desglose por tramos
-  const tramos = [
-    { label: `Hasta 3 BPC (${fmt(3 * bpc)})`, tasa: 0, base: Math.min(jub, 3 * bpc), impuesto: 0 },
-    { label: `De 3 a 6 BPC`, tasa: 10, base: Math.max(0, Math.min(jub, 6 * bpc) - 3 * bpc), impuesto: Math.max(0, Math.min(jub, 6 * bpc) - 3 * bpc) * 0.10 },
-    { label: `De 6 a 15 BPC`, tasa: 20, base: Math.max(0, Math.min(jub, 15 * bpc) - 6 * bpc), impuesto: Math.max(0, Math.min(jub, 15 * bpc) - 6 * bpc) * 0.20 },
-    { label: `De 15 a 50 BPC`, tasa: 25, base: Math.max(0, Math.min(jub, 50 * bpc) - 15 * bpc), impuesto: Math.max(0, Math.min(jub, 50 * bpc) - 15 * bpc) * 0.25 },
-    { label: `Más de 50 BPC`, tasa: 30, base: Math.max(0, jub - 50 * bpc), impuesto: Math.max(0, jub - 50 * bpc) * 0.30 },
-  ].filter(t => t.base > 0);
+  // Desglose por tramos (escala mensual: la legal anual dividida entre 12)
+  let desde = 0;
+  const tramos = IASS_TRAMOS_MENSUALES.map((t) => {
+    const lo = desde * bpc;
+    const hi = t.hasta * bpc;
+    const base = Math.max(0, Math.min(jub, hi) - lo);
+    const label = t.hasta === Infinity ? `Más de ${desde} BPC` : desde === 0 ? `Hasta ${t.hasta} BPC (${fmt(hi)})` : `De ${desde} a ${t.hasta} BPC`;
+    desde = t.hasta;
+    return { label, tasa: t.tasa * 100, base, impuesto: base * t.tasa };
+  }).filter((t) => t.base > 0);
 
   return { iass, liquido, tasaEfectiva, tramos };
 }
@@ -80,7 +82,11 @@ export default function IassPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">MNI: 3 BPC/mes. Tramos IASS Ley 18.314 art. 1.</p>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+        Escala del T.O. 2023 de la DGI, Título 12, art. 8 (Ley 18.314 y modificativas), verificada en IMPO en diciembre de 2026: hasta
+        108 BPC anuales exento, de 108 a 180 BPC 6% (desde 2025), de 180 a 600 BPC 24% y más de 600 BPC 30%. Aquí se usa por mes
+        (dividida entre 12). La BPC del cálculo anual es el promedio del año; el núcleo familiar y otras pasividades pueden cambiar el resultado.
+      </p>
     </div>
   );
 }

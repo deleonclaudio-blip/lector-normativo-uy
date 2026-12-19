@@ -1,123 +1,85 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { fmt } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
-// Fictos BPS autónomo en múltiplos de BPC (aproximados, verificar en bps.gub.uy)
-const CATEGORIAS = [
-  { label: "Cat. 1 — Ingreso ≤ 1 BPC", ficto: 1 },
-  { label: "Cat. 2 — Ingreso 1–2 BPC", ficto: 1.5 },
-  { label: "Cat. 3 — Ingreso 2–3 BPC", ficto: 2 },
-  { label: "Cat. 4 — Ingreso 3–5 BPC", ficto: 3 },
-  { label: "Cat. 5 — Ingreso 5–8 BPC", ficto: 5 },
-  { label: "Cat. 6 — Ingreso 8–12 BPC", ficto: 8 },
-  { label: "Cat. 7 — Ingreso 12–18 BPC", ficto: 12 },
-  { label: "Cat. 8 — Ingreso 18–25 BPC", ficto: 18 },
-  { label: "Cat. 9 — Ingreso > 25 BPC", ficto: 25 },
-  { label: "Ficto real (ingreso declarado)", ficto: 0 },
+// Tabla oficial del BPS: Industria y Comercio, empresas unipersonales sin dependientes, vigencia enero 2026
+// (bps.gub.uy/6665/industria-y-comercio.html, consultada en diciembre de 2026). Montos mensuales en pesos.
+// Columnas de "total": SS 1, SS 15, SS 16, SS 17, SS 2/28/29/30 y no beneficiario del SNS (SS 9/99).
+const CATEGORIAS: Array<{ cat: string; bfc: number; gravado: number; totales: [number, number, number, number, number, number] }> = [
+  { cat: "1.a", bfc: 11, gravado: 20328, totales: [9502, 8833, 10394, 9725, 5143, 4594] },
+  { cat: "2.a", bfc: 15, gravado: 27719, totales: [11173, 10504, 12065, 11396, 6814, 6265] },
+  { cat: "3.a", bfc: 20, gravado: 36959, totales: [13261, 12592, 14153, 13484, 8902, 8353] },
+  { cat: "4.a", bfc: 25, gravado: 46199, totales: [15349, 14680, 16241, 15572, 10990, 10441] },
+  { cat: "5.a", bfc: 30, gravado: 55439, totales: [17437, 16768, 18329, 17660, 13078, 12529] },
+  { cat: "6.a", bfc: 36, gravado: 66527, totales: [19944, 19275, 20836, 20167, 15585, 15036] },
+  { cat: "7.a", bfc: 42, gravado: 77614, totales: [22449, 21780, 23341, 22672, 18090, 17541] },
+  { cat: "8.a", bfc: 48, gravado: 88702, totales: [24955, 24286, 25847, 25178, 20596, 20047] },
+  { cat: "9.a", bfc: 54, gravado: 99790, totales: [27461, 26792, 28353, 27684, 23102, 22553] },
+  { cat: "10.a", bfc: 60, gravado: 110878, totales: [29967, 29298, 30859, 30190, 25608, 25059] },
 ];
 
-const FONASA_CATS = [
-  { label: "Sin hijos ni cónyuge a cargo", tasa: 3.0 },
-  { label: "Con hijos a cargo", tasa: 4.5 },
-  { label: "Con cónyuge sin cobertura", tasa: 4.5 },
-  { label: "Con hijos y cónyuge a cargo", tasa: 6.0 },
+const SITUACIONES = [
+  "Sin cónyuge, con hijos (SS 1)",
+  "Sin cónyuge ni hijos (SS 15)",
+  "Con cónyuge e hijos (SS 16)",
+  "Con cónyuge, sin hijos (SS 17)",
+  "Ya aporta al FONASA por un empleo dependiente (SS 2, 28, 29 y 30)",
+  "No beneficiario del SNS (SS 9 o 99)",
 ];
 
 export default function BpsAutonomoPage() {
-  const [catIdx, setCatIdx] = useState(0);
-  const [ingresoReal, setIngresoReal] = useState("");
-  const [bpc, setBpc] = useState("6864");
-  const [fonasaIdx, setFonasaIdx] = useState(0);
-
-  const r = useMemo(() => {
-    const bpcN = parseFloat(bpc) || 6864;
-    const cat = CATEGORIAS[catIdx];
-    const fonasa = FONASA_CATS[fonasaIdx];
-
-    let base: number;
-    if (cat.ficto === 0) {
-      base = parseFloat(ingresoReal) || 0;
-    } else {
-      base = cat.ficto * bpcN;
-    }
-    if (!base) return null;
-
-    const jubilacion = base * 0.15;
-    const fonasaM = base * (fonasa.tasa / 100);
-    const frl = base * 0.001;
-    const total = jubilacion + fonasaM + frl;
-
-    return { base, jubilacion, fonasaM, frl, total, fonasaTasa: fonasa.tasa };
-  }, [catIdx, ingresoReal, bpc, fonasaIdx]);
-
-  const cat = CATEGORIAS[catIdx];
+  const [catIdx, setCatIdx] = useState(1);
+  const [sitIdx, setSitIdx] = useState(1);
+  const c = CATEGORIAS[catIdx];
+  const total = c.totales[sitIdx];
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/calcular" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">← calculadoras</Link>
-        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
-          BPS autónomo
+        <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)" }}>
+          BPS unipersonal
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Aportes del trabajador no dependiente — jubilación + FONASA + FRL</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Aporte mensual de una empresa unipersonal sin dependientes — Industria y Comercio</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div>
-          <label htmlFor="bps-autonomo-1" className={lbl}>BPC vigente ($)</label>
-          <input id="bps-autonomo-1" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="bps-autonomo-2" className={lbl}>Categoría de ficto</label>
-          <select id="bps-autonomo-2" className={inp} value={catIdx} onChange={e => setCatIdx(Number(e.target.value))}>
-            {CATEGORIAS.map((c, i) => <option key={i} value={i}>{c.label}</option>)}
+          <label htmlFor="bps-cat" className={lbl}>Categoría de aportación</label>
+          <select id="bps-cat" className={inp} value={catIdx} onChange={(e) => setCatIdx(Number(e.target.value))}>
+            {CATEGORIAS.map((x, i) => (
+              <option key={x.cat} value={i}>{x.cat} categoría — {x.bfc} BFC ({fmt(x.gravado)} gravados)</option>
+            ))}
           </select>
         </div>
-        {cat.ficto === 0 && (
-          <div>
-            <label htmlFor="bps-autonomo-3" className={lbl}>Ingreso declarado mensual ($)</label>
-            <input id="bps-autonomo-3" className={inp} type="number" min="0" placeholder="0" value={ingresoReal} onChange={e => setIngresoReal(e.target.value)} />
-          </div>
-        )}
         <div>
-          <label htmlFor="bps-autonomo-4" className={lbl}>Categoría FONASA</label>
-          <select id="bps-autonomo-4" className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
-            {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label} ({f.tasa}%)</option>)}
+          <label htmlFor="bps-sit" className={lbl}>Situación ante el FONASA</label>
+          <select id="bps-sit" className={inp} value={sitIdx} onChange={(e) => setSitIdx(Number(e.target.value))}>
+            {SITUACIONES.map((x, i) => <option key={x} value={i}>{x}</option>)}
           </select>
         </div>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-1">
-        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// aportes mensuales</p>
-        {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Seleccioná categoría e ingresá los datos.</p>
-        ) : (
-          <>
-            {[
-              ["Base de cálculo (ficto)", fmt(r.base)],
-              ["Jubilación (15%)", fmt(r.jubilacion)],
-              [`FONASA (${r.fonasaTasa}%)`, fmt(r.fonasaM)],
-              ["FRL (0.1%)", fmt(r.frl)],
-            ].map(([l, v]) => (
-              <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
-                <span className="font-mono text-xs text-ink-muted">{l}</span>
-                <span className="font-mono text-sm text-ink">{v}</span>
-              </div>
-            ))}
-            <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
-              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Total aportes</span>
-              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>{fmt(r.total)}</span>
-            </div>
-          </>
-        )}
+        <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// aporte mensual</p>
+        <div className="flex justify-between items-baseline py-1.5 border-b border-line">
+          <span className="font-mono text-xs text-ink-muted">Monto gravado ({c.bfc} BFC)</span>
+          <span className="font-mono text-sm text-ink">{fmt(c.gravado)}</span>
+        </div>
+        <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
+          <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Total a pagar</span>
+          <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)" }}>{fmt(total)}</span>
+        </div>
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Fictos orientativos. Verificar categoría y montos actualizados en bps.gub.uy/autonomos.
+        Montos de la tabla oficial del BPS (Industria y Comercio, empresas unipersonales sin dependientes, vigencia enero de 2026),
+        consultada en diciembre de 2026. Incluyen aporte jubilatorio, FONASA y FRL. Cambian cada enero con la BFC: verificar en
+        bps.gub.uy. Otras afiliaciones (profesionales universitarios, rural, construcción) tienen otras tablas.
       </p>
     </div>
   );

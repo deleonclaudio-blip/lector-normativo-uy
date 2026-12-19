@@ -12,7 +12,7 @@ const CALCS = [
   // Tributario
   { href: "/calcular/iass",               label: "IASS",                         desc: "Impuesto de Asistencia a la Seguridad Social sobre jubilaciones.", grupo: "Tributario" },
   { href: "/calcular/irpf-inmueble",      label: "IRPF venta de inmueble",       desc: "Retención: criterio ficto o real, exoneración vivienda permanente.", grupo: "Tributario" },
-  { href: "/calcular/irpf-independiente", label: "IRPF trabajo independiente",   desc: "Anticipo bimestral: gastos fictos, deducciones y retenciones.", grupo: "Tributario" },
+  { href: "/calcular/irpf-independiente", label: "IRPF trabajo independiente",   desc: "Anticipo mensual: gastos fictos del 30%, deducciones y retenciones.", grupo: "Tributario" },
   { href: "/calcular/irpf-cat1",          label: "IRPF Categoría I",             desc: "Rentas de capital: dividendos (7%), intereses y ganancias (12%).", grupo: "Tributario" },
   { href: "/calcular/patrimonio",         label: "Impuesto al Patrimonio",       desc: "Patrimonio neto de persona física, MNI y tasa aplicable.", grupo: "Tributario" },
   { href: "/calcular/itp",                label: "ITP compraventa",              desc: "Impuesto a la Transmisión Patrimonial y arancel notarial.", grupo: "Tributario" },
@@ -26,7 +26,7 @@ const CALCS = [
   { href: "/calcular/reajuste",           label: "Reajuste histórico IPC / UI",  desc: "Actualización de montos históricos por variación del IPC o de la UI.", grupo: "Deuda" },
   { href: "/calcular/horas-extra",         label: "Horas extra",                  desc: "Recargos Ley 5.350: extra diurna 50%, nocturna 75%, feriado 100%.", grupo: "Laboral" },
   { href: "/calcular/desempleo",           label: "Subsidio por desempleo",       desc: "BPS Ley 15.180: 50% promedio 6 meses, tope 6 BPC, duración 6 meses.", grupo: "Laboral" },
-  { href: "/calcular/bps-autonomo",        label: "BPS autónomo",                 desc: "Aportes trabajador no dependiente: jubilación, FONASA y FRL por ficto.", grupo: "Laboral" },
+  { href: "/calcular/bps-autonomo",        label: "BPS unipersonal",              desc: "Aporte mensual de una unipersonal sin dependientes, según la tabla oficial del BPS.", grupo: "Laboral" },
   // Tributario
   { href: "/calcular/irae",                label: "IRAE",                         desc: "25% sobre renta neta vs mínimo patrimonial 0.1%. El mayor de los dos.", grupo: "Tributario" },
   // Civil / Familia

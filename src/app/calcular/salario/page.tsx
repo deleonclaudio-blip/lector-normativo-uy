@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, irpfCat2 } from "@/lib/calc";
+import { fmt, irpfDependienteMensual, tasaFonasaPersonal } from "@/lib/calc";
 
 interface Inputs {
   salario: string;
@@ -16,27 +16,22 @@ function calc(i: Inputs) {
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
   if (!sal) return null;
 
-  // BPS trabajador
+  // Aportes personales: jubilatorio 15%, FONASA según tabla del BPS, FRL 0,1%
   const bpsJub = sal * 0.15;
-  const bpsFonasa = sal * (i.conyuge ? 0.045 : 0.03) + sal * Math.min(hijos * 0.015, 0.015);
-  const bpsFrl = sal * 0.00025;
+  const tasaFonasa = tasaFonasaPersonal(sal, bpc, i.conyuge, hijos > 0);
+  const bpsFonasa = sal * tasaFonasa;
+  const bpsFrl = sal * 0.001;
   const bpsTotal = bpsJub + bpsFonasa + bpsFrl;
 
-  // IRPF Categoría II
-  // Base imponible = salario + ficto patronal (7.5%) - aporte jubilatorio (15%) - FONASA (3%)
-  const fictoPatronal = sal * 0.075;
-  const baseIrpf = Math.max(0, sal + fictoPatronal - bpsJub - bpsFonasa);
-  const dedHijos = hijos * (13 * bpc / 12); // 13 BPC/año por hijo
-  const baseIrpfNeta = Math.max(0, baseIrpf - dedHijos);
-  const irpf = irpfCat2(baseIrpfNeta, bpc);
+  // IRPF: escala sobre el nominal (más 6% si supera 10 BPC), menos 14% u 8% de las deducciones
+  const ir = irpfDependienteMensual({ nominal: sal, bpc, aportesPersonales: bpsTotal, hijos });
+  const liquido = sal - bpsTotal - ir.irpf;
 
-  const liquido = sal - bpsTotal - irpf;
-
-  // Costo empleador
-  const bpsPatronal = sal * 0.125; // jubilación 7.5% + FONASA 5% + otros ~1.25%
+  // Costo empleador (aproximado): jubilatorio 7,5% + FONASA 5% + FRL y FGCL; sin seguro de accidentes (BSE)
+  const bpsPatronal = sal * (0.075 + 0.05 + 0.00125 + 0.00025);
   const costoTotal = sal + bpsPatronal;
 
-  return { bpsJub, bpsFonasa, bpsFrl, bpsTotal, fictoPatronal, baseIrpfNeta, irpf, liquido, bpsPatronal, costoTotal };
+  return { bpsJub, bpsFonasa, tasaFonasa, bpsFrl, bpsTotal, ir, irpf: ir.irpf, liquido, bpsPatronal, costoTotal };
 }
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -74,7 +69,7 @@ export default function SalarioPage() {
         </div>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={s.conyuge} onChange={e => setS(p => ({ ...p, conyuge: e.target.checked }))} className="accent-accent" />
-          <span className="font-mono text-xs text-ink-muted">Tiene cónyuge/concubino como beneficiario FONASA</span>
+          <span className="font-mono text-xs text-ink-muted">Cónyuge o concubino a cargo en FONASA (sin cobertura propia)</span>
         </label>
       </div>
 
@@ -87,11 +82,13 @@ export default function SalarioPage() {
             {[
               ["Salario nominal", fmt(parseFloat(s.salario) || 0)],
               ["BPS jubilación (15%)", `−${fmt(r.bpsJub)}`],
-              ["BPS FONASA", `−${fmt(r.bpsFonasa)}`],
-              ["BPS FRL (0.025%)", `−${fmt(r.bpsFrl)}`],
+              [`BPS FONASA (${(r.tasaFonasa * 100).toLocaleString("es-UY")}%)`, `−${fmt(r.bpsFonasa)}`],
+              ["BPS FRL (0,1%)", `−${fmt(r.bpsFrl)}`],
               ["Total BPS trabajador", `−${fmt(r.bpsTotal)}`],
-              ["Base IRPF neta", fmt(r.baseIrpfNeta)],
-              ["IRPF Cat. II", `−${fmt(r.irpf)}`],
+              [r.ir.base > (parseFloat(s.salario) || 0) ? "Renta para la escala (nominal + 6%)" : "Renta para la escala", fmt(r.ir.base)],
+              ["IRPF según escala", fmt(r.ir.impuestoEscala)],
+              [`Deducciones (${fmt(r.ir.deducciones)}) × ${Math.round(r.ir.tasaDeduccion * 100)}%`, `−${fmt(Math.min(r.ir.impuestoEscala, r.ir.deducciones * r.ir.tasaDeduccion))}`],
+              ["IRPF a retener", `−${fmt(r.irpf)}`],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -106,7 +103,7 @@ export default function SalarioPage() {
               <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// costo empleador</p>
               {[
                 ["Salario nominal", fmt(parseFloat(s.salario) || 0)],
-                ["BPS patronal (~12.5%)", fmt(r.bpsPatronal)],
+                ["Aportes patronales (aprox. 12,65%, sin BSE)", fmt(r.bpsPatronal)],
               ].map(([l, v]) => (
                 <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                   <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -121,7 +118,11 @@ export default function SalarioPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">Tramos IRPF 2024. Verificar actualizaciones DGI y BPS.</p>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+        Escala y deducciones del IRPF según el T.O. 2023 de la DGI (Título 7, arts. 48 y 49) y el Decreto 148/007 (art. 60), y tasas
+        FONASA del BPS, verificadas en diciembre de 2026. Es la retención mensual estimada: no incluye aguinaldo ni salario vacacional,
+        topes de aportación, Fondo de Solidaridad ni deducción por vivienda. La liquidación anual puede dar otro resultado.
+      </p>
     </div>
   );
 }

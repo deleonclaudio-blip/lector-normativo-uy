@@ -1,14 +1,14 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, brackets } from "@/lib/calc";
+import { fmt } from "@/lib/calc";
 
 interface Inputs {
   inmuebles: string;
   vehiculos: string;
   otros: string;
   pasivos: string;
-  bpc: string;
+  mni: string;
 }
 
 function calc(i: Inputs) {
@@ -16,25 +16,19 @@ function calc(i: Inputs) {
   const veh = parseFloat(i.vehiculos) || 0;
   const otr = parseFloat(i.otros) || 0;
   const pas = parseFloat(i.pasivos) || 0;
-  const bpc = parseFloat(i.bpc) || 6864;
 
   const activo = inm + veh + otr;
   if (!activo) return null;
 
   const patrimonioNeto = Math.max(0, activo - pas);
 
-  // MNI persona física 2024: aprox. 3.600.000 $ (verificar)
-  // En BPC: aproximadamente 555 BPC (orientativo)
-  const mni = 555 * bpc;
+  // MNI: lo fija el Poder Ejecutivo para cada ejercicio; se ingresa a mano
+  const mni = Math.max(0, parseFloat(i.mni) || 0);
   const baseImponible = Math.max(0, patrimonioNeto - mni);
 
-  // Tramos IP personas físicas (Título 14 T.O.)
-  // 0.7% hasta cierto límite, 1.5% sobre el excedente (simplificado)
-  const trs: [number, number][] = [
-    [5000 * bpc, 0.007],
-    [Infinity, 0.015],
-  ];
-  const impuesto = brackets(baseImponible, trs);
+  // T.O. 2023, Título 14, art. 53 lit. A: las franjas bajan 0,10% por año desde 2016 hasta un piso de 0,10%;
+  // con esa regla, desde el ejercicio 2024 todas las franjas quedan en 0,10%
+  const impuesto = baseImponible * 0.001;
 
   return { activo, patrimonioNeto, mni, baseImponible, impuesto };
 }
@@ -43,7 +37,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function PatrimonioPage() {
-  const [s, setS] = useState<Inputs>({ inmuebles: "", vehiculos: "", otros: "", pasivos: "", bpc: "6864" });
+  const [s, setS] = useState<Inputs>({ inmuebles: "", vehiculos: "", otros: "", pasivos: "", mni: "" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -76,8 +70,8 @@ export default function PatrimonioPage() {
             <input id="patrimonio-4" className={inp} type="number" min="0" placeholder="0" value={s.pasivos} onChange={e => setS(p => ({ ...p, pasivos: e.target.value }))} />
           </div>
           <div>
-            <label htmlFor="patrimonio-5" className={lbl}>BPC vigente ($)</label>
-            <input id="patrimonio-5" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="patrimonio-5" className={lbl}>Mínimo no imponible del ejercicio ($)</label>
+            <input id="patrimonio-5" className={inp} type="number" min="0" placeholder="según decreto del año" value={s.mni} onChange={e => setS(p => ({ ...p, mni: e.target.value }))} />
           </div>
         </div>
       </div>
@@ -92,7 +86,7 @@ export default function PatrimonioPage() {
               ["Activo total", fmt(r.activo)],
               ["Pasivos deducibles", `−${fmt(parseFloat(s.pasivos) || 0)}`],
               ["Patrimonio neto", fmt(r.patrimonioNeto)],
-              ["MNI (~555 BPC)", `−${fmt(r.mni)}`],
+              ["Mínimo no imponible", `−${fmt(r.mni)}`],
               ["Base imponible", fmt(r.baseImponible)],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
@@ -108,7 +102,9 @@ export default function PatrimonioPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        MNI y tramos orientativos 2024. Verificar con DGI los valores actualizados. No incluye patrimonio del exterior.
+        Tasa según el T.O. 2023 de la DGI, Título 14, art. 53 lit. A (verificado en IMPO en diciembre de 2026): las franjas bajan
+        0,10% por año desde 2016, con un piso de 0,10%, así que desde 2024 la tasa es 0,10% en todas. El mínimo no imponible lo fija
+        un decreto cada año: ingresalo desde la DGI. No incluye valuaciones fiscales (valor real, fictos), exenciones ni núcleo familiar.
       </p>
     </div>
   );

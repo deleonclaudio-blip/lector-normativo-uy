@@ -29,25 +29,82 @@ export function brackets(base: number, trs: [number, number][]): number {
 }
 
 /** Convierte tramos expresados en BPC/mes a pesos y aplica al salario mensual */
-export function irpfCat2(salarioPesos: number, bpc: number): number {
+// ── IRPF e IASS ──────────────────────────────────────────────────────────────
+// Texto verificado en IMPO (T.O. 2023 de la DGI y Decreto 148/007), diciembre de 2026.
+// Las escalas legales son anuales; para un mes se usan divididas entre 12.
+
+/**
+ * Escala del IRPF de rentas del trabajo (T.O. 2023, Título 7, art. 48 lit. A), en BPC por mes:
+ * hasta 7 exento · 7–10 10% · 10–15 15% · 15–30 24% · 30–50 25% · 50–75 27% · 75–115 31% · más de 115 36%.
+ * Devuelve el impuesto ANTES de deducciones.
+ */
+export function irpfCat2(rentaMensual: number, bpc: number): number {
   const trs: [number, number][] = [
     [7 * bpc, 0],
     [10 * bpc, 0.10],
     [15 * bpc, 0.15],
-    [50 * bpc, 0.20],
-    [100 * bpc, 0.22],
-    [Infinity, 0.25],
+    [30 * bpc, 0.24],
+    [50 * bpc, 0.25],
+    [75 * bpc, 0.27],
+    [115 * bpc, 0.31],
+    [Infinity, 0.36],
   ];
-  return brackets(salarioPesos, trs);
+  return brackets(rentaMensual, trs);
 }
 
+/** Tasa de las deducciones (T.O. 2023, Título 7, art. 49): 14% con ingresos de hasta 180 BPC al año (15 por mes), 8% por encima. */
+export function tasaDeducciones(nominalMensual: number, bpc: number): number {
+  return nominalMensual <= 15 * bpc ? 0.14 : 0.08;
+}
+
+/** Deducción por hijos (art. 49 lit. D): 20 BPC al año por hijo, el doble con discapacidad grave. En pesos por mes. */
+export function deduccionHijosMensual(hijos: number, hijosDiscapacidad: number, bpc: number): number {
+  return ((Math.max(0, hijos) * 20 + Math.max(0, hijosDiscapacidad) * 40) * bpc) / 12;
+}
+
+/**
+ * FONASA personal (BPS, tasas vigentes): con remuneración de hasta 2,5 BPC, 3% (5% con cónyuge a cargo);
+ * por encima: 4,5% sin hijos, 6% con hijos, 6,5% con cónyuge, 8% con cónyuge e hijos.
+ */
+export function tasaFonasaPersonal(nominalMensual: number, bpc: number, conyuge: boolean, conHijos: boolean): number {
+  if (nominalMensual <= 2.5 * bpc) return conyuge ? 0.05 : 0.03;
+  if (conyuge) return conHijos ? 0.08 : 0.065;
+  return conHijos ? 0.06 : 0.045;
+}
+
+/**
+ * Retención mensual de IRPF de un dependiente (anticipo, Decreto 148/007 art. 60):
+ * - si el sueldo supera 10 BPC, la parte gravada se incrementa un 6%;
+ * - se aplica la escala;
+ * - se resta la tasa de deducciones (14% u 8%) aplicada a aportes personales + hijos.
+ * No contempla aguinaldo ni salario vacacional (van a tasa proporcional), ni otras deducciones (Fondo de Solidaridad, vivienda).
+ */
+export function irpfDependienteMensual(o: { nominal: number; bpc: number; aportesPersonales: number; hijos?: number; hijosDiscapacidad?: number }): {
+  base: number;
+  impuestoEscala: number;
+  deducciones: number;
+  tasaDeduccion: number;
+  irpf: number;
+} {
+  const base = o.nominal > 10 * o.bpc ? o.nominal * 1.06 : o.nominal;
+  const impuestoEscala = irpfCat2(base, o.bpc);
+  const deducciones = o.aportesPersonales + deduccionHijosMensual(o.hijos ?? 0, o.hijosDiscapacidad ?? 0, o.bpc);
+  const tasaDeduccion = tasaDeducciones(o.nominal, o.bpc);
+  const irpf = Math.max(0, impuestoEscala - deducciones * tasaDeduccion);
+  return { base, impuestoEscala, deducciones, tasaDeduccion, irpf };
+}
+
+/**
+ * IASS (T.O. 2023, Título 12, art. 8), escala anual en BPC: hasta 108 exento · 108–180 6% (desde 2025) ·
+ * 180–600 24% · más de 600 30%. Por mes: hasta 9 BPC exento · 9–15 6% · 15–50 24% · más de 50 30%.
+ */
+export const IASS_TRAMOS_MENSUALES: Array<{ hasta: number; tasa: number }> = [
+  { hasta: 9, tasa: 0 },
+  { hasta: 15, tasa: 0.06 },
+  { hasta: 50, tasa: 0.24 },
+  { hasta: Infinity, tasa: 0.30 },
+];
+
 export function iassTramos(jubPesos: number, bpc: number): number {
-  const trs: [number, number][] = [
-    [3 * bpc, 0],
-    [6 * bpc, 0.10],
-    [15 * bpc, 0.20],
-    [50 * bpc, 0.25],
-    [Infinity, 0.30],
-  ];
-  return brackets(jubPesos, trs);
+  return brackets(jubPesos, IASS_TRAMOS_MENSUALES.map((t) => [t.hasta * bpc, t.tasa] as [number, number]));
 }

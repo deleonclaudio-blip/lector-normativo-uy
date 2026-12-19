@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN, irpfCat2 } from "@/lib/calc";
+import { fmt, fmtN, irpfDependienteMensual, tasaFonasaPersonal } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -16,12 +16,12 @@ const SECTORES = [
   { label: "Salud", bse: 1.0 },
 ];
 
-// Categorías FONASA trabajador
+// Situación familiar para el FONASA personal (la tasa sale de la tabla del BPS según el sueldo)
 const FONASA_CATS = [
-  { label: "Sin hijos a cargo", tasa: 3.0 },
-  { label: "Con hijos a cargo", tasa: 4.5 },
-  { label: "Con hijos y cónyuge a cargo", tasa: 6.0 },
-  { label: "Con cónyuge sin cobertura", tasa: 4.5 },
+  { label: "Sin cónyuge ni hijos a cargo", conyuge: false, hijos: false },
+  { label: "Con hijos a cargo", conyuge: false, hijos: true },
+  { label: "Con cónyuge a cargo, sin hijos", conyuge: true, hijos: false },
+  { label: "Con cónyuge e hijos a cargo", conyuge: true, hijos: true },
 ];
 
 export default function AportesPatronalesPage() {
@@ -49,9 +49,11 @@ export default function AportesPatronalesPage() {
 
     // Aportes del trabajador (a título informativo)
     const jubilacionT = S * 0.15;        // 15%
-    const fonasaT = S * (fonasa.tasa / 100);
+    const tasaFonasa = tasaFonasaPersonal(S, bpcN, fonasa.conyuge, fonasa.hijos);
+    const fonasaT = S * tasaFonasa;
     const frlT = S * 0.001;              // 0.1% FRL
-    const irpf = irpfCat2(S, bpcN);
+    // IRPF: escala menos 14% u 8% de los aportes personales (sin deducción por hijos: no se pide la cantidad)
+    const irpf = irpfDependienteMensual({ nominal: S, bpc: bpcN, aportesPersonales: jubilacionT + fonasaT + frlT }).irpf;
     const totalDescuentos = jubilacionT + fonasaT + frlT + irpf;
     const liquido = S - totalDescuentos;
 
@@ -64,7 +66,7 @@ export default function AportesPatronalesPage() {
       trabajador: { jubilacionT, fonasaT, frlT, irpf, total: totalDescuentos, liquido },
       costoTotal,
       sector,
-      fonasa,
+      fonasa: { ...fonasa, tasa: Math.round(tasaFonasa * 1000) / 10 },
     };
   }, [salario, bpc, sectorIdx, fonasaIdx]);
 
@@ -99,7 +101,7 @@ export default function AportesPatronalesPage() {
         <div>
           <label htmlFor="aportes-patronales-4" className={lbl}>Categoría FONASA del trabajador</label>
           <select id="aportes-patronales-4" className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
-            {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label} ({f.tasa}%)</option>)}
+            {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label}</option>)}
           </select>
         </div>
       </div>
@@ -155,7 +157,7 @@ export default function AportesPatronalesPage() {
                     [`Jubilación (15%)`, r.trabajador.jubilacionT],
                     [`FONASA trabajador (${r.fonasa.tasa}%)`, r.trabajador.fonasaT],
                     [`FRL trabajador (0.1%)`, r.trabajador.frlT],
-                    [`IRPF Cat. II`, r.trabajador.irpf],
+                    [`IRPF estimado (sin deducción por hijos)`, r.trabajador.irpf],
                   ].map(([l, v]) => (
                     <div key={l as string} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
                       <span className="font-mono text-xs text-ink-muted">{l as string}</span>

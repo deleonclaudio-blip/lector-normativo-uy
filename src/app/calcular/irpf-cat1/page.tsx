@@ -13,13 +13,22 @@ interface TipoRenta {
   nota: string;
 }
 
+// Tasas del T.O. 2023 de la DGI, Título 7, art. 37 (texto verificado en IMPO, diciembre de 2026)
 const TIPOS: TipoRenta[] = [
-  { label: "Dividendos (empresa IRAE)", tasa: 7, base: "bruto", nota: "Art. 27 Título 7 TUFDGI. Tasa 7% sobre utilidades distribuidas." },
-  { label: "Intereses — depósitos bancarios (> 1 año)", tasa: 7, base: "bruto", nota: "Ley 18.083 art. 3. Exonerados depósitos < 1 año en MN sin cláusula de ajuste." },
-  { label: "Intereses — otros (obligaciones, préstamos)", tasa: 12, base: "bruto", nota: "Art. 25 Título 7 TUFDGI." },
-  { label: "Incremento patrimonial — inmuebles", tasa: 12, base: "bruto", nota: "Art. 20 Título 7. Base: precio venta − costo actualizado. Ver también calculadora IRPF inmueble." },
-  { label: "Incremento patrimonial — otros bienes", tasa: 12, base: "bruto", nota: "Art. 20 Título 7. Base: precio venta − costo actualizado por UI." },
-  { label: "Rentas del exterior (capital mobiliario)", tasa: 12, base: "bruto", nota: "Art. 25 Título 7. Aplica a intereses, dividendos y similares del exterior." },
+  { label: "Dividendos o utilidades de empresas contribuyentes de IRAE", tasa: 7, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. B." },
+  { label: "Derechos de autor (obras literarias, artísticas o científicas)", tasa: 7, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. B." },
+  { label: "Intereses de depósitos en pesos, tasa fija, a un año o menos", tasa: 5.5, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A. Depósitos en instituciones de plaza y títulos de emisores residentes con cotización." },
+  { label: "Intereses de depósitos en pesos, tasa fija, de 1 a 3 años", tasa: 2.5, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en pesos, tasa fija, a más de 3 años", tasa: 0.5, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en pesos reajustables (UI), a un año o menos", tasa: 10, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en pesos reajustables (UI), de 1 a 3 años", tasa: 7, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en pesos reajustables (UI), a más de 3 años", tasa: 5, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en moneda extranjera, a un año o menos", tasa: 12, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A." },
+  { label: "Intereses de depósitos en moneda extranjera, a más de 3 años", tasa: 7, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. A. Para plazos de 1 a 3 años, consultar el artículo." },
+  { label: "Otros intereses (préstamos entre particulares, etc.)", tasa: 12, base: "bruto", nota: "T.O. 2023, Título 7, art. 37 lit. B (restantes rentas)." },
+  { label: "Incremento patrimonial — inmuebles", tasa: 12, base: "neto", nota: "Arts. 29 y 37. Base: precio menos costo fiscal actualizado (o ficto del 15%). Ver la calculadora de venta de inmueble." },
+  { label: "Incremento patrimonial — otros bienes", tasa: 12, base: "neto", nota: "Art. 37 lit. B. Base: precio menos costo actualizado." },
+  { label: "Rentas de capital del exterior (intereses, dividendos)", tasa: 12, base: "bruto", nota: "Art. 37 lit. B (restantes rentas)." },
 ];
 
 export default function IrpfCat1Page() {
@@ -92,7 +101,7 @@ export default function IrpfCat1Page() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Título 7 TUFDGI (Texto Ordenado de Leyes de Dominio y Rentas de Capital). Verificar exoneraciones aplicables.
+        T.O. 2023 de la DGI, Título 7, art. 37 (verificado en IMPO, diciembre de 2026). Hay exoneraciones (art. 38): por ejemplo, intereses de títulos de deuda pública, y transmisiones de hasta 30.000 UI.
       </p>
     </div>
   );

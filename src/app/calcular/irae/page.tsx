@@ -9,30 +9,19 @@ const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1
 export default function IraePage() {
   const [ingresos, setIngresos] = useState("");
   const [gastos, setGastos] = useState("");
-  const [patrimonio, setPatrimonio] = useState("");
-  const [bpc, setBpc] = useState("6864");
 
   const r = useMemo(() => {
     const I = parseFloat(ingresos) || 0;
     const G = parseFloat(gastos) || 0;
-    const P = parseFloat(patrimonio) || 0;
-    const bpcN = parseFloat(bpc) || 6864;
 
-    if (!I && !P) return null;
+    if (!I) return null;
 
     const rentaNeta = Math.max(0, I - G);
     const iraeSobre25 = rentaNeta * 0.25;
 
-    // IRAE mínimo: ficto patrimonial 0.1% del patrimonio fiscal anual
-    const iraeMinimo = P * 0.001;
 
-    // IRAE mínimo alternativo: 100 BPC anuales (referencia)
-    const iraeMinBpc = 100 * bpcN;
-
-    const iraeFinal = Math.max(iraeSobre25, iraeMinimo);
-
-    return { I, G, rentaNeta, iraeSobre25, iraeMinimo, iraeMinBpc, iraeFinal, P };
-  }, [ingresos, gastos, patrimonio, bpc]);
+    return { I, G, rentaNeta, iraeSobre25 };
+  }, [ingresos, gastos]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -54,21 +43,12 @@ export default function IraePage() {
           <label htmlFor="irae-2" className={lbl}>Gastos y costos deducibles ($)</label>
           <input id="irae-2" className={inp} type="number" min="0" placeholder="0" value={gastos} onChange={e => setGastos(e.target.value)} />
         </div>
-        <div>
-          <label htmlFor="irae-3" className={lbl}>Patrimonio fiscal al cierre ($)</label>
-          <input id="irae-3" className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
-          <p className="font-mono text-xs text-ink-muted mt-1">Para cálculo del IRAE mínimo (0.1% del patrimonio fiscal).</p>
-        </div>
-        <div>
-          <label htmlFor="irae-4" className={lbl}>BPC vigente ($)</label>
-          <input id="irae-4" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
-        </div>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-1">
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// resultado</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Ingresá ingresos o patrimonio.</p>
+          <p className="font-mono text-xs text-ink-muted">Ingresá los ingresos gravados.</p>
         ) : (
           <>
             {[
@@ -76,7 +56,6 @@ export default function IraePage() {
               ["Gastos deducibles", r.G ? `(${fmt(r.G)})` : "$0"],
               ["Renta neta fiscal", fmt(r.rentaNeta)],
               ["IRAE sobre renta neta (25%)", fmt(r.iraeSobre25)],
-              r.P > 0 ? ["IRAE mínimo (0.1% patrimonio)", fmt(r.iraeMinimo)] as [string,string] : null,
             ].filter((x): x is [string, string] => !!x).map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -84,21 +63,16 @@ export default function IraePage() {
               </div>
             ))}
 
-            {r.P > 0 && (
-              <p className="font-mono text-xs text-ink-muted mt-2">
-                Se aplica el <span style={{ color: "var(--color-accent)" }}>mayor</span> entre el IRAE sobre renta neta y el IRAE mínimo patrimonial.
-              </p>
-            )}
 
             <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
-              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>IRAE a pagar</span>
-              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>{fmt(r.iraeFinal)}</span>
+              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>IRAE del ejercicio</span>
+              <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>{fmt(r.iraeSobre25)}</span>
             </div>
           </>
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Título 4 TUFDGI. Tasa general: 25%. IRAE mínimo: 0.1% del patrimonio fiscal anual. Verificar exoneraciones y regímenes especiales (Ley de Inversiones, ZFU, etc.).
+        Título 4 T.O. 2023, art. 23: tasa 25% sobre la renta neta fiscal. Cálculo simplificado: no incluye ajuste por inflación, pérdidas fiscales de ejercicios anteriores ni exoneraciones (Ley de Inversiones, zonas francas, etc.). Pagos mínimos mensuales: art. 116 del Título 4, con franjas según los ingresos del ejercicio anterior expresados en UI; los montos vigentes están en la planilla “Pagos mensuales del IRAE” que publica la DGI cada año.
       </p>
     </div>
   );

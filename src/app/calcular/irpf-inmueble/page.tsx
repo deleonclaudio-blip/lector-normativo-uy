@@ -19,16 +19,16 @@ function calc(i: Inputs) {
   const uiAct = parseFloat(i.uiActual) || 1;
   if (!pv) return null;
 
-  // Criterio ficto (art. 17 Título 7 T.O.): base = 2.5% del precio de venta, tasa 12%
-  const baseFicto = pv * 0.025;
+  // Ficto (T.O. 2023, Título 7, art. 29): 15% del precio, solo inmuebles no rurales adquiridos antes del 1/7/2007. Tasa 12% (art. 37)
+  const baseFicto = pv * 0.15;
   const impFicto = baseFicto * 0.12;
 
-  // Criterio real: ganancia = precio venta - costo actualizado por UI
+  // Real (art. 29): precio menos costo fiscal actualizado por UI (más mejoras documentadas y el ITP del vendedor, no incluidos aquí)
   const costoActualizado = ca * (uiAct / uiAdq);
   const gananciaReal = Math.max(0, pv - costoActualizado);
   const impReal = gananciaReal * 0.12;
 
-  // Exoneración vivienda permanente: si fue vivienda permanente, exonerado
+  // Exoneración de vivienda permanente con reinversión (art. 38 lit. L): la persona declara que cumple las condiciones
   const impFinal = i.esViviendaPermanente ? 0 : (i.criterio === "ficto" ? impFicto : impReal);
 
   return { baseFicto, impFicto, costoActualizado, gananciaReal, impReal, impFinal, exonerado: i.esViviendaPermanente };
@@ -38,7 +38,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfInmueblePage() {
-  const [s, setS] = useState<Inputs>({ precioVenta: "", costoAdquisicion: "", uiAdquisicion: "1", uiActual: "6.26", esViviendaPermanente: false, criterio: "ficto" });
+  const [s, setS] = useState<Inputs>({ precioVenta: "", costoAdquisicion: "", uiAdquisicion: "1", uiActual: "6.7337", esViviendaPermanente: false, criterio: "ficto" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -57,7 +57,7 @@ export default function IrpfInmueblePage() {
           <div>
             <label htmlFor="irpf-inmueble-1" className={lbl}>Criterio</label>
             <select id="irpf-inmueble-1" className={inp} value={s.criterio} onChange={e => setS(p => ({ ...p, criterio: e.target.value as "ficto" | "real" }))}>
-              <option value="ficto">Ficto (2.5% del precio)</option>
+              <option value="ficto">Ficto: 15% del precio (adquirido antes del 1/7/2007)</option>
               <option value="real">Real (precio − costo actualizado)</option>
             </select>
           </div>
@@ -84,7 +84,7 @@ export default function IrpfInmueblePage() {
         </div>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={s.esViviendaPermanente} onChange={e => setS(p => ({ ...p, esViviendaPermanente: e.target.checked }))} className="accent-accent" />
-          <span className="font-mono text-xs text-ink-muted">Inmueble fue vivienda permanente del vendedor (exoneración)</span>
+          <span className="font-mono text-xs text-ink-muted">Vivienda permanente y se cumplen las condiciones de reinversión del art. 38 lit. L (exonera)</span>
         </label>
       </div>
 
@@ -97,7 +97,7 @@ export default function IrpfInmueblePage() {
         ) : (
           <>
             {s.criterio === "ficto" ? [
-              ["Base ficta (2.5% del precio)", fmt(r.baseFicto)],
+              ["Renta ficta (15% del precio)", fmt(r.baseFicto)],
               ["Tasa IRPF (12%)", fmt(r.impFicto)],
             ] : [
               ["Costo actualizado por UI", fmt(r.costoActualizado)],
@@ -116,7 +116,11 @@ export default function IrpfInmueblePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">Tasa IRPF: 12% sobre la renta gravada. El contribuyente puede optar por el criterio que le sea más favorable.</p>
+      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">T.O. 2023 de la DGI, Título 7: renta (art. 29), tasa 12% (art. 37) y exoneraciones (art. 38), verificados en IMPO en
+        diciembre de 2026. El ficto del 15% solo puede elegirse para inmuebles no rurales adquiridos antes del 1/7/2007. El precio
+        nunca puede ser menor que el valor real de Catastro. Exoneración de vivienda permanente (lit. L): operación de hasta 1.200.000 UI,
+        al menos 50% reinvertido en una nueva vivienda permanente de hasta 1.800.000 UI, dentro de 12 meses. También están exoneradas
+        las operaciones de hasta 30.000 UI si en el año no superan 90.000 UI (lit. I).</p>
     </div>
   );
 }
