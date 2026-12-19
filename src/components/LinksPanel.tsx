@@ -36,7 +36,7 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
   return (
     <details className="mt-2 text-sm" open={defaultOpen}>
       <summary className={`${total === 0 ? "list-none " : ""}cursor-pointer font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden`}>
-        {total === 0 ? "+ vínculo" : `// vínculos (${total})`}
+        {total === 0 ? "+ Vínculo" : `Vínculos (${total})`}
       </summary>
       <div className="mt-2 space-y-4 border-l-2 border-line pl-3">
         {manual.length > 0 && (
@@ -50,7 +50,7 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
                   {endLabel(l.other)}
                 </Link>
                 {l.origin === "detectado" && (
-                  <span className="font-mono text-xs text-ink-muted">(detectado)</span>
+                  <span className="font-mono text-xs text-ink-muted">(cita detectada)</span>
                 )}
                 {l.comment && <span className="italic text-ink-muted">— {l.comment}</span>}
                 <form action={deleteLinkAction} className="ml-auto">
@@ -101,7 +101,7 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
           </div>
         )}
         {total === 0 && (
-          <p className="font-mono text-xs text-ink-muted">// sin vínculos todavía</p>
+          <p className="font-mono text-xs text-ink-muted">Sin vínculos todavía.</p>
         )}
         <LinkForm documentId={documentId} sectionId={sectionId} listId={listId} />
       </div>

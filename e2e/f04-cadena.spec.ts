@@ -5,7 +5,7 @@ test.describe("F04 seguir la cadena normativa", () => {
     await page.goto("/buscar?q=cpp 266");
     await hydrated(page);
     const art = page.locator("#art-266");
-    await art.getByText(/^Vínculos/).click();
+    await art.getByText(/^(Vínculos|\+ Vínculo)/).click();
     await art.getByRole("button", { name: "+ Vincular" }).click();
     await checkA11y(page, "formulario de vínculo");
     await art.getByLabel("Destino").fill("cp 310");
@@ -18,7 +18,7 @@ test.describe("F04 seguir la cadena normativa", () => {
     await expect(page).toHaveURL(/#art-310$/);
     await hydrated(page);
     const target = page.locator("#art-310");
-    await target.getByText(/^Vínculos/).click();
+    await target.getByText(/^(Vínculos|\+ Vínculo)/).click();
     await expect(target.getByRole("link", { name: "CPP, art. 266" })).toBeVisible();
 
     await page.getByRole("button", { name: "← Volver a CPP, art. 266" }).click();
@@ -30,7 +30,7 @@ test.describe("F04 seguir la cadena normativa", () => {
     await page.goto("/buscar?q=cp 2");
     await hydrated(page);
     const art = page.locator("#art-2");
-    await art.getByText(/^Vínculos/).click();
+    await art.getByText(/^(Vínculos|\+ Vínculo)/).click();
     await art.getByRole("button", { name: "+ Vincular" }).click();
     await art.getByLabel("Destino").fill("ley 19.580 art. 5");
     await art.getByRole("button", { name: "Guardar vínculo" }).click();
@@ -43,7 +43,7 @@ test.describe("F04 seguir la cadena normativa", () => {
     await page.goto("/buscar?q=cp 2");
     await hydrated(page);
     const art = page.locator("#art-2");
-    await art.getByText(/^Vínculos/).click();
+    await art.getByText(/^(Vínculos|\+ Vínculo)/).click();
     await art.getByRole("button", { name: "+ Vincular" }).click();
     await art.getByLabel("Destino").fill("cp 2");
     await art.getByRole("button", { name: "Guardar vínculo" }).click();
@@ -64,7 +64,7 @@ test.describe("F04 seguir la cadena normativa", () => {
     await expect(page).toHaveURL(/#art-81$/);
     const target = page.locator("#art-81");
     await expect(target).toBeInViewport();
-    await target.getByText(/^Vínculos/).click();
+    await target.getByText(/^(Vínculos|\+ Vínculo)/).click();
     // IMPO ya registra esta remisión en sus notas: se muestra una sola vez
     await expect(target.getByRole("link", { name: /art\. 266$/ })).toHaveCount(1);
     await page.getByRole("button", { name: "← Volver a CPP, art. 266" }).click();

@@ -3,7 +3,7 @@
 @theme {
   /* ── Paleta Matrix / futurista ── */
   --color-ink: #c8ffd4;
-  --color-ink-muted: #4a7a5a;
+  --color-ink-muted: #6f9f7f;
   --color-paper: #07090d;
   --color-surface: #0d1117;
   --color-surface-2: #111820;
@@ -479,9 +479,15 @@ main {
 .art-tools > details[open],
 .art-tools > form,
 .art-tools > div:has(> div) { flex-basis: 100%; }
-@media (hover: hover) {
-  .art-tools { opacity: 0.4; transition: opacity 0.15s; }
-  article:hover .art-tools,
-  article:focus-within .art-tools,
-  article:target .art-tools { opacity: 1; }
+
+/* Quien pide menos movimiento en su sistema ve el estado final, sin animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  @view-transition { navigation: none; }
 }

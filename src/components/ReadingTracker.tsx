@@ -140,7 +140,7 @@ export function ReadingTracker({ documentId, docLabel }: { documentId: string; d
             {back && <span aria-hidden="true" className="font-mono text-xs text-line">|</span>}
             <span className="font-mono text-xs text-ink-muted">seguías en {resume.label.replace(`${docLabel}, `, "")}.</span>
             <button type="button" onClick={goResume} className="font-mono text-xs text-accent transition-colors hover:underline">
-              ir ahí
+              Ir ahí
             </button>
             <button
               type="button"

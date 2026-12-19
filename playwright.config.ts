@@ -13,6 +13,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: "es-UY",
     timezoneId: "America/Montevideo",
+    // la página ya asentada, sin cuadros intermedios de las animaciones de entrada
+    reducedMotion: "reduce",
     trace: "off",
   },
   projects: [

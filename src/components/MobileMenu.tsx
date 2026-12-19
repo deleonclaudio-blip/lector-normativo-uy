@@ -24,7 +24,7 @@ export function MobileMenu({ links }: { links: Array<{ href: string; label: stri
       }}
     >
       <summary className="cursor-pointer list-none rounded border border-line px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:border-accent hover:text-accent [&::-webkit-details-marker]:hidden">
-        menu
+        Menú
       </summary>
       <ul className="absolute right-0 z-20 mt-2 w-48 rounded border border-line bg-surface py-1 shadow-lg">
         {links.map((l) => (

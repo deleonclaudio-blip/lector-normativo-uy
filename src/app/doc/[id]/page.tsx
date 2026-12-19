@@ -248,10 +248,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                       CPP_NAME[judgment.cpp]
                     ) : (
                       <span>
-                        Sin indicar — «CPP» se toma como el de 2017.{" "}
+                        Sin indicar: «CPP» a secas se toma como el de 2017.{" "}
                         {cppGuess?.cpp === "1980" && (
                           <strong className="font-bold" style={{ color: "var(--color-accent)" }}>
-                            Pistas apuntan al CPP de 1980 ({cppGuess.why}).{" "}
+                            Las pistas apuntan al CPP de 1980 ({cppGuess.why}).{" "}
                           </strong>
                         )}
                         <Link href={`/sentencias/nueva?id=${doc.id}`} className="text-accent underline">
@@ -571,7 +571,7 @@ function Article({
           }
         >
           <p className="font-bold mb-1" style={{ color: vig.status === "derogado" ? "var(--color-vig-derogado-text)" : "var(--color-vig-parcial-text)" }}>
-            {vig.status === "derogado" ? "// Sin texto vigente" : "// Vigencia parcial"}
+            {vig.status === "derogado" ? "Este artículo no tiene texto vigente." : "Parte de este artículo ya no rige:"}
           </p>
           {vig.lines.map((line, i) => (
             <p key={i} className="text-ink-muted"><NoteLineView line={line} loaded={loaded} /></p>

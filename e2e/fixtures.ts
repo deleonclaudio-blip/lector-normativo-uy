@@ -27,6 +27,8 @@ export const test = base.extend<{ problems: string[] }>({
 export { expect };
 
 export async function checkA11y(page: Page, context = "") {
+  // tras una acción del servidor la página se refresca y el <title> falta un instante
+  await expect(page).toHaveTitle(/\S/);
   const r = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"] }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const found = r.violations.map((v) => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
   expect(found, `accesibilidad ${context}`).toEqual([]);

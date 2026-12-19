@@ -12,7 +12,7 @@ test.describe("F03 refinar resultados", () => {
     await expect(page).toHaveURL(/norma=/);
     const after = Number((await total.innerText()).match(/\d+/)![0]);
     expect(after).toBeLessThanOrEqual(before);
-    for (const label of await page.locator("section[aria-labelledby='res'] li p.text-xs").allInnerTexts()) expect(label).toMatch(/^CP\b/);
+    for (const label of await page.locator("section[aria-labelledby='res'] li [data-hit-doc]").allInnerTexts()) expect(label).toMatch(/^CP\b/);
     await expect(page.getByRole("link", { name: "Quitar filtros" })).toBeVisible();
   });
 

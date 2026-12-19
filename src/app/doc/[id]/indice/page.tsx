@@ -60,11 +60,11 @@ function Tree({ nodes, documentId, depth }: { nodes: Node[]; documentId: string;
               {`${LEVEL_LABEL[n.section.level] ?? ""} ${n.section.number ?? ""}`.trim()}
             </span>
             {n.section.heading && (
-              <span className="ml-2 font-serif text-sm text-ink-muted">{n.section.heading}</span>
+              <span className="ml-2 font-serif text-sm text-ink-muted"><span className="sr-only"> · </span>{n.section.heading}</span>
             )}
             {n.first && (
               <span className="ml-2 whitespace-nowrap font-mono text-xs text-ink-muted opacity-60">
-                {n.first === n.last ? `art. ${n.first}` : `arts. ${n.first}–${n.last}`}
+                <span className="sr-only"> · </span>{n.first === n.last ? `art. ${n.first}` : `arts. ${n.first}–${n.last}`}
               </span>
             )}
             {allDerogated ? (

@@ -237,7 +237,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
       {notFoundRef && (
         <p className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs text-ink-muted">
           <span style={{ color: "var(--color-accent)" }}>// </span>
-          No encontré esa norma o artículo. Abajo van los resultados por texto.
+          No encontré esa norma o artículo entre las normas cargadas. Abajo van los resultados por texto.
         </p>
       )}
 
@@ -294,10 +294,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
             <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
             <h2 id="res" className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
               {result.total === 0
-                ? "Sin resultados"
+                ? "Ningún artículo contiene todas esas palabras."
                 : `${result.total.toLocaleString("es-UY")} ${result.total === 1 ? "artículo" : "artículos"}`}
               {grouped && grouped.groups.length > 0
-                ? ` · ${grouped.groups.length} ${grouped.groups.length === 1 ? "norma" : "normas"}`
+                ? ` en ${grouped.groups.length} ${grouped.groups.length === 1 ? "norma" : "normas"}`
                 : ""}
             </h2>
             {pages > 1 && (
@@ -425,12 +425,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                               className="relative top-px inline-block shrink-0 rounded-full"
                               style={{ width: 7, height: 7, backgroundColor: docVigDot.color }}
                               title={docVigDot.label}
-                              aria-label={docVigDot.label}
+                              aria-hidden="true"
                             />
                           )}
                           <Link href={`/doc/${g.documentId}`} className="font-mono text-sm font-bold transition-colors hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.5)]" style={{ color: "var(--color-accent)" }}>
                             {label}
                           </Link>
+                          <span className="sr-only">
+                            {` ${g.count.toLocaleString("es-UY")} ${g.count === 1 ? "artículo" : "artículos"}${docVigDot ? ` · ${docVigDot.label}` : ""}`}
+                          </span>
                         </h3>
                         <span className="font-mono text-xs text-ink-muted">
                           {g.count.toLocaleString("es-UY")} art.
@@ -454,10 +457,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                                     className="relative top-px inline-block shrink-0 rounded-full"
                                     style={{ width: 6, height: 6, backgroundColor: artDot.color }}
                                     title={artDot.label}
-                                    aria-label={artDot.label}
+                                    aria-hidden="true"
                                   />
                                 )}
-                                {h.number ? `Art. ${h.number}` : "Texto"}
+                                {h.number ? `Artículo ${h.number}` : "Texto"}
+                                {artDot && <span className="sr-only">{` (${artDot.label.toLowerCase()})`}</span>}
                               </span>
                               {h.heading && <span className="font-mono text-xs text-ink-muted"> · {h.heading}</span>}
                               <span className="mt-1 block text-sm leading-relaxed text-ink">
@@ -471,7 +475,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
                       {g.count > g.top.length && (
                         <div className="px-4 py-2 border-t border-line">
                           <Link href={searchHref(q, { ...f, norma: g.documentId, vista: "articulos" })} className="font-mono text-xs text-accent underline hover:no-underline">
-                            Ver los {g.count.toLocaleString("es-UY")} artículos →
+                            Ver los {g.count.toLocaleString("es-UY")} artículos de esta norma <span aria-hidden="true">→</span>
                           </Link>
                         </div>
                       )}
@@ -518,7 +522,7 @@ function HitCard({ h }: { h: SearchHit }) {
     >
       {/* Cabecera de la tarjeta */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line px-4 py-2.5">
-        <span className="font-mono text-xs font-bold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
+        <span data-hit-doc className="font-mono text-xs font-bold group-hover:drop-shadow-[0_0_6px_rgba(0,255,65,0.4)] transition-all" style={{ color: "var(--color-accent)" }}>
           {h.documentKind === "sentencia"
             ? h.documentTitle
             : docLabel({ kind: h.documentKind, shortTitle: h.shortTitle, number: h.documentNumber, title: h.documentTitle })}

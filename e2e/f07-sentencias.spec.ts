@@ -43,7 +43,7 @@ test.describe("F07 sentencias: carga, citas detectadas e historia del caso", () 
     await expect(page.getByRole("link", { name: "81 bis del CPP" })).toHaveAttribute("href", /#art-81-bis$/);
     await page.getByRole("link", { name: "arts. 266", exact: true }).click();
     await expect(page).toHaveURL(/#art-266$/);
-    await page.locator("#art-266").getByText(/^Vínculos/).click();
+    await page.locator("#art-266").getByText(/^(Vínculos|\+ Vínculo)/).click();
     await expect(page.locator("#art-266").getByText("Citado por")).toBeVisible();
     await expect(page.locator("#art-266").getByText("(cita detectada)")).toBeVisible();
   });

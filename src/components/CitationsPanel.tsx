@@ -63,7 +63,7 @@ export function CitationsPanel({ documentId, proposals }: { documentId: string; 
       defaultOpen={pending.length > 0}
       summary={
         <>
-          citas detectadas ({proposals.length})
+          Citas detectadas ({proposals.length})
           {pending.length > 0 && <strong className="text-accent">{` · ${pending.length} por revisar`}</strong>}
         </>
       }
