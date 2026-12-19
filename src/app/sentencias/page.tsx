@@ -2,13 +2,49 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { formatCivilDate } from "@/lib/format";
-import { listJudgments } from "@/lib/judgments";
+import { JUDGMENTS_PAGE_SIZE, judgmentFacets, searchJudgments, type JudgmentFilter } from "@/lib/judgments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sentencias" };
 
-export default function JudgmentsPage() {
-  const list = listJudgments(getDb());
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.trim() : "");
+const nf = new Intl.NumberFormat("es-UY");
+
+/** «DERECHO PENAL; DERECHO PROCESAL PENAL» → «Derecho penal; derecho procesal penal» */
+function matterText(m: string) {
+  const lower = m.toLocaleLowerCase("es");
+  return lower.charAt(0).toLocaleUpperCase("es") + lower.slice(1);
+}
+
+function pageHref(f: JudgmentFilter, page: number) {
+  const p = new URLSearchParams();
+  if (f.q) p.set("q", f.q);
+  if (f.court) p.set("tribunal", f.court);
+  if (f.year) p.set("anio", f.year);
+  if (page > 1) p.set("pagina", String(page));
+  const s = p.toString();
+  return s ? `/sentencias?${s}` : "/sentencias";
+}
+
+const fieldClass =
+  "rounded border border-line bg-paper px-2 py-1.5 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none";
+
+export default async function JudgmentsPage({ searchParams }: PageProps<"/sentencias">) {
+  const sp = await searchParams;
+  const filter: JudgmentFilter = {
+    q: one(sp.q).slice(0, 100),
+    court: one(sp.tribunal),
+    year: /^\d{4}$/.test(one(sp.anio)) ? one(sp.anio) : "",
+    page: Number(one(sp.pagina)) || 1,
+  };
+  const db = getDb();
+  const facets = judgmentFacets(db);
+  const all = facets.courts.reduce((a, c) => a + c.n, 0);
+  const { rows, total, page, pages } = searchJudgments(db, filter);
+  const filtered = Boolean(filter.q || filter.court || filter.year);
+  const from = (page - 1) * JUDGMENTS_PAGE_SIZE + 1;
+  const to = from + rows.length - 1;
+
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Header HUD */}
@@ -18,9 +54,7 @@ export default function JudgmentsPage() {
           <h1 className="font-mono text-lg font-bold uppercase tracking-widest" style={{ color: "var(--color-accent)" }}>
             Sentencias
           </h1>
-          {list.length > 0 && (
-            <span className="font-mono text-xs text-ink-muted">[{list.length}]</span>
-          )}
+          {all > 0 && <span className="font-mono text-xs text-ink-muted">[{nf.format(all)}]</span>}
         </div>
         <Link
           href="/sentencias/nueva"
@@ -31,7 +65,7 @@ export default function JudgmentsPage() {
         </Link>
       </div>
 
-      {list.length === 0 ? (
+      {all === 0 ? (
         <div className="rounded border border-dashed border-line bg-surface p-6">
           <p className="font-mono text-xs mb-1" style={{ color: "var(--color-accent)", opacity: 0.7 }}>
             // estado: vacío
@@ -43,30 +77,105 @@ export default function JudgmentsPage() {
           </p>
         </div>
       ) : (
-        <ul className="stagger-list space-y-2">
-          {list.map((j) => (
-            <li key={j.documentId}>
-              <Link
-                href={`/doc/${j.documentId}`}
-                className="calc-card group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft"
+        <>
+          <form method="get" action="/sentencias" role="search" aria-label="Filtrar sentencias" className="grid gap-2 sm:grid-cols-[minmax(11rem,1fr)_minmax(0,13rem)_auto_auto] sm:items-end">
+            <label className="flex flex-col gap-1">
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">IUE, número o materia</span>
+              <input type="search" name="q" defaultValue={filter.q} placeholder="Ej.: 88-22/2017" className={fieldClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Tribunal</span>
+              <select name="tribunal" defaultValue={filter.court} className={`${fieldClass} w-full`}>
+                <option value="">Todos</option>
+                {facets.courts.map((c) => (
+                  <option key={c.court} value={c.court}>
+                    {c.court} ({nf.format(c.n)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Año</span>
+              <select name="anio" defaultValue={filter.year} className={fieldClass}>
+                <option value="">Todos</option>
+                {facets.years.map((y) => (
+                  <option key={y.year} value={y.year}>
+                    {y.year} ({nf.format(y.n)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                className="rounded border border-accent px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper"
               >
-                <span className="font-mono text-sm font-semibold text-ink group-hover:text-accent transition-colors">
-                  {j.court}
-                  {j.judgmentNumber ? (
-                    <span className="ml-2 font-normal text-ink-muted">
-                      Sent. {j.judgmentNumber}
+                Filtrar
+              </button>
+              {filtered && (
+                <Link href="/sentencias" className="font-mono text-xs text-ink-muted underline hover:text-accent">
+                  limpiar
+                </Link>
+              )}
+            </div>
+          </form>
+
+          <p className="font-mono text-xs text-ink-muted" aria-live="polite">
+            {total === 0
+              ? "Ninguna sentencia coincide con esos filtros."
+              : `${nf.format(from)}–${nf.format(to)} de ${nf.format(total)}${filtered ? " que coinciden" : ""} · más recientes primero`}
+          </p>
+
+          {rows.length > 0 && (
+            <ul className="space-y-2">
+              {rows.map((j) => (
+                <li key={j.documentId}>
+                  <Link
+                    href={`/doc/${j.documentId}`}
+                    className="calc-card group block rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft"
+                  >
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <span className="font-mono text-sm font-semibold text-ink group-hover:text-accent transition-colors">
+                        {j.court}
+                        {j.judgmentNumber ? <span className="ml-2 font-normal text-ink-muted">Sent. {j.judgmentNumber}</span> : null}
+                      </span>
+                      <span className="font-mono text-xs text-ink-muted">{j.decidedAt ? formatCivilDate(j.decidedAt) : "sin fecha"}</span>
                     </span>
-                  ) : null}
-                </span>
-                <span className="font-mono text-xs text-ink-muted">
-                  {j.decidedAt ? formatCivilDate(j.decidedAt) : "sin fecha"}
-                  {j.iue ? ` · IUE ${j.iue}` : ""}
-                  {j.matter ? ` · ${j.matter}` : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                    {(j.iue || j.matter) && (
+                      <span className="mt-1 block font-mono text-xs text-ink-muted">
+                        {j.iue ? `IUE ${j.iue}` : ""}
+                        {j.iue && j.matter ? " · " : ""}
+                        {j.matter ? matterText(j.matter) : ""}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {pages > 1 && (
+            <nav aria-label="Páginas" className="flex items-center justify-between gap-3 border-t border-line pt-4 font-mono text-xs">
+              {page > 1 ? (
+                <Link href={pageHref(filter, page - 1)} rel="prev" className="text-accent hover:underline">
+                  ← Más recientes
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="text-ink-muted">
+                Página {nf.format(page)} de {nf.format(pages)}
+              </span>
+              {page < pages ? (
+                <Link href={pageHref(filter, page + 1)} rel="next" className="text-accent hover:underline">
+                  Más antiguas →
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </>
       )}
     </div>
   );

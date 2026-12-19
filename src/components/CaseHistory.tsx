@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { clearPreviousInstanceAction } from "@/app/actions";
-import { InstanceButton, PreviousInstanceForm, type InstanceOption } from "@/components/InstanceForms";
+import { InstanceButton, PreviousInstanceForm } from "@/components/InstanceForms";
 import { formatCivilDate } from "@/lib/format";
 import type { CaseNode } from "@/lib/history";
 
@@ -17,12 +17,13 @@ interface Props {
   documentId: string;
   history: CaseNode[];
   candidates: Candidate[];
-  options: InstanceOption[];
   previousId: string | null;
+  previousLabel: string | null;
+  decidedAt: string | null;
 }
 
 /** Las sentencias del mismo caso, de la primera instancia cargada a la última. */
-export function CaseHistory({ documentId, history, candidates, options, previousId }: Props) {
+export function CaseHistory({ documentId, history, candidates, previousId, previousLabel, decidedAt }: Props) {
   return (
     <section aria-labelledby="historia-caso" className="rounded border border-line bg-surface p-3 text-sm">
       <h2 id="historia-caso" className="font-mono text-xs font-bold uppercase tracking-widest text-cyan">
@@ -79,7 +80,7 @@ export function CaseHistory({ documentId, history, candidates, options, previous
           {previousId ? "// cambiar instancia anterior" : "// indicar instancia anterior"}
         </summary>
         <div className="mt-2 space-y-2">
-          <PreviousInstanceForm documentId={documentId} previousId={previousId} options={options} />
+          <PreviousInstanceForm documentId={documentId} previousId={previousId} previousLabel={previousLabel} decidedAt={decidedAt} />
           {previousId && (
             <form action={clearPreviousInstanceAction}>
               <input type="hidden" name="documentId" value={documentId} />

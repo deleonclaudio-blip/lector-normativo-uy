@@ -43,7 +43,7 @@ import { LEVEL_LABEL, docLabel } from "@/lib/labels";
 import { Suspense } from "react";
 import { anchorFor } from "@/lib/search";
 import { citations, type CiteJudgment } from "@/lib/cite";
-import { getJudgment, listJudgments } from "@/lib/judgments";
+import { getJudgment, judgmentLabel } from "@/lib/judgments";
 import { incomingImpoRefs, manualLinksForDocument, type ImpoRef, type LinkEnd, type ManualLinkView } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +74,6 @@ type Section = DocumentWithSections["sections"][number];
 type Note = ReturnType<typeof notesForDocument>[number];
 type Doc = DocumentWithSections["doc"];
 
-const TARGETS_LIST = "destinos-vinculo";
 
 function citeOptions(doc: Doc, section: Section | null, judgment: CiteJudgment | null) {
   const c = citations(doc, section, judgment);
@@ -137,7 +136,6 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     const k = l.localSectionId ?? "";
     linksBySection.set(k, [...(linksBySection.get(k) ?? []), l]);
   }
-  const judgmentsList = listJudgments(db).filter((j) => j.documentId !== id);
 
   const sectionById = new Map(sections.map((s) => [s.id, s]));
   const notesSummary: NoteSummary[] = [];
@@ -169,11 +167,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   const cppGuess = citesBareCpp ? guessCpp(judgmentText, judgment?.iue ?? undefined) : null;
   const history = judgment ? caseHistory(db, id) : [];
   const previousId = judgment ? previousInstance(db, id) : null;
-  const instanceOptions = judgment
-    ? judgmentsList
-        .filter((j) => !judgment.decidedAt || !j.decidedAt || j.decidedAt <= judgment.decidedAt)
-        .map((j) => ({ documentId: j.documentId, label: [j.shortTitle, formatCivilDate(j.decidedAt)].filter(Boolean).join(" · ") }))
-    : [];
+  const previousLabel = previousId ? instanceLabel(db, previousId) : null;
 
   return (
     <div className="mx-auto max-w-reading">
@@ -331,7 +325,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             documentId={doc.id}
             history={history}
             candidates={sameIueCandidates(db, id, history)}
-            options={instanceOptions}
+            previousLabel={previousLabel}
+            decidedAt={judgment.decidedAt}
             previousId={previousId}
           />
         )}
@@ -346,15 +341,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           sectionId={null}
           impoRefs={[]}
           manual={linksBySection.get("") ?? []}
-          listId={TARGETS_LIST}
           defaultOpen={Boolean(judgment)}
         />
         {cited && <CitationsPanel documentId={doc.id} proposals={cited.proposals} />}
-        <datalist id={TARGETS_LIST}>
-          {judgmentsList.map((j) => (
-            <option key={j.documentId} value={`Sentencia: ${j.title}`} />
-          ))}
-        </datalist>
       </header>
 
       {/* antes del texto: así el aviso queda al alcance del teclado, aunque se vea abajo */}
@@ -414,6 +403,12 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
 }
 
 /** Párrafos con su posición en el texto completo (para ubicar las citas detectadas). */
+function instanceLabel(db: ReturnType<typeof getDb>, documentId: string) {
+  const j = getJudgment(db, documentId);
+  const d = db.$client.prepare("SELECT short_title AS shortTitle FROM documents WHERE id = ?").get(documentId) as { shortTitle: string | null } | undefined;
+  return j && d ? judgmentLabel({ shortTitle: d.shortTitle, decidedAt: j.decidedAt, iue: j.iue }) : null;
+}
+
 function paragraphs(text: string) {
   let offset = 0;
   return text.split("\n\n").map((p) => {
@@ -618,7 +613,7 @@ function Article({
         {isArticle && history.length > 0 && (
           <SectionHistory snapshots={history} currentText={section.text} />
         )}
-        {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
+        {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} />}
       </div>
     </article>
   );

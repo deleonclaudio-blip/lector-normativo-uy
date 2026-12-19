@@ -21,14 +21,13 @@ interface Props {
   /** artículos cuyo texto cita a este (detectado) */
   textRefs?: LinkEnd[];
   manual: ManualLinkView[];
-  listId: string;
   defaultOpen?: boolean;
 }
 
 /** Vínculos de un artículo: los manuales (en ambos sentidos) y las remisiones que IMPO registra en otras normas. */
 const SHOWN = 24;
 
-export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], manual, listId, defaultOpen }: Props) {
+export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], manual, defaultOpen }: Props) {
   // si IMPO ya registra la remisión, no se repite
   const known = new Set(impoRefs.map((r) => `${r.documentId}|${r.sectionKey}`));
   const cites = textRefs.filter((r) => !known.has(`${r.documentId}|${r.sectionKey}`));
@@ -103,7 +102,7 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
         {total === 0 && (
           <p className="font-mono text-xs text-ink-muted">Sin vínculos todavía.</p>
         )}
-        <LinkForm documentId={documentId} sectionId={sectionId} listId={listId} />
+        <LinkForm documentId={documentId} sectionId={sectionId} />
       </div>
     </details>
   );

@@ -1,4 +1,5 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
+import { formatCivilDate } from "@/lib/format";
 import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
 
@@ -131,4 +132,97 @@ export function listJudgments(db: DB) {
     .innerJoin(documents, eq(judgments.documentId, documents.id))
     .orderBy(desc(judgments.decidedAt))
     .all();
+}
+
+// ---------- listado con filtros (en producción hay miles: nunca se manda la lista entera) ----------
+
+export const JUDGMENTS_PAGE_SIZE = 50;
+
+export interface JudgmentFilter {
+  court?: string;
+  year?: string;
+  /** IUE, número, materia o tribunal */
+  q?: string;
+  page?: number;
+}
+
+const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+function filterSql(f: JudgmentFilter) {
+  const parts = [];
+  if (f.court) parts.push(sql`${judgments.court} = ${f.court}`);
+  if (f.year && /^\d{4}$/.test(f.year)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) = ${f.year}`);
+  const q = f.q?.trim().slice(0, 100);
+  if (q) {
+    const t = likeTerm(q);
+    parts.push(
+      sql`(${judgments.iue} like ${t} escape '\\' or ${judgments.judgmentNumber} like ${t} escape '\\' or ${judgments.matter} like ${t} escape '\\' or ${judgments.court} like ${t} escape '\\')`,
+    );
+  }
+  return parts.length ? sql.join(parts, sql` and `) : undefined;
+}
+
+export function searchJudgments(db: DB, f: JudgmentFilter) {
+  const where = filterSql(f);
+  const total = db.select({ n: sql<number>`count(*)` }).from(judgments).where(where).get()!.n;
+  const pages = Math.max(1, Math.ceil(total / JUDGMENTS_PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.floor(f.page ?? 1)), pages);
+  const rows = db
+    .select({
+      documentId: documents.id,
+      court: judgments.court,
+      judgmentNumber: judgments.judgmentNumber,
+      decidedAt: judgments.decidedAt,
+      matter: judgments.matter,
+      iue: judgments.iue,
+    })
+    .from(judgments)
+    .innerJoin(documents, eq(judgments.documentId, documents.id))
+    .where(where)
+    .orderBy(desc(judgments.decidedAt), desc(documents.id))
+    .limit(JUDGMENTS_PAGE_SIZE)
+    .offset((page - 1) * JUDGMENTS_PAGE_SIZE)
+    .all();
+  return { rows, total, page, pages };
+}
+
+/** Tribunales y años con su cantidad, para los filtros. */
+export function judgmentFacets(db: DB) {
+  const c = db.$client;
+  return {
+    courts: c.prepare("SELECT court, count(*) AS n FROM judgments GROUP BY court ORDER BY n DESC, court").all() as { court: string; n: number }[],
+    years: c
+      .prepare("SELECT substr(decided_at, 1, 4) AS year, count(*) AS n FROM judgments WHERE decided_at IS NOT NULL GROUP BY year ORDER BY year DESC")
+      .all() as { year: string; n: number }[],
+  };
+}
+
+export interface JudgmentSuggestion {
+  documentId: string;
+  title: string;
+  label: string;
+}
+
+export const judgmentLabel = (j: { shortTitle: string | null; decidedAt: string | null; iue: string | null }) =>
+  [j.shortTitle, j.decidedAt ? formatCivilDate(j.decidedAt) : null, j.iue ? `IUE ${j.iue}` : null].filter(Boolean).join(" · ");
+
+/** Hasta `limit` sentencias que coinciden con lo escrito (para autocompletar). */
+export function suggestJudgments(db: DB, q: string, opts: { exclude?: string; until?: string | null; limit?: number } = {}): JudgmentSuggestion[] {
+  const text = q.replace(/^sentencia:\s*/i, "").trim().slice(0, 100);
+  if (text.length < 2) return [];
+  const t = likeTerm(text);
+  const parts = [
+    sql`(${documents.title} like ${t} escape '\\' or ${judgments.iue} like ${t} escape '\\' or ${judgments.judgmentNumber} like ${t} escape '\\')`,
+  ];
+  if (opts.exclude) parts.push(sql`${documents.id} <> ${opts.exclude}`);
+  if (opts.until) parts.push(sql`(${judgments.decidedAt} is null or ${judgments.decidedAt} <= ${opts.until})`);
+  return db
+    .select({ documentId: documents.id, title: documents.title, shortTitle: documents.shortTitle, decidedAt: judgments.decidedAt, iue: judgments.iue })
+    .from(judgments)
+    .innerJoin(documents, eq(judgments.documentId, documents.id))
+    .where(sql.join(parts, sql` and `))
+    .orderBy(desc(judgments.decidedAt))
+    .limit(Math.min(opts.limit ?? 20, 50))
+    .all()
+    .map((j) => ({ documentId: j.documentId, title: j.title, label: judgmentLabel(j) }));
 }

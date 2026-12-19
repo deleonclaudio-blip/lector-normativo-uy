@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { setPreviousInstanceAction, type ActionState } from "@/app/actions";
 import { submitWithoutReset } from "@/lib/forms";
+import { useJudgmentSuggestions } from "@/components/useJudgmentSuggestions";
 
 function ErrorText({ state }: { state: ActionState }) {
   return state.error ? (
@@ -32,39 +33,52 @@ export function InstanceButton({ revisa, revisada, label, aria }: { revisa: stri
   );
 }
 
-export interface InstanceOption {
+/** Buscar y elegir la sentencia que esta revisa: las sugerencias llegan del servidor al escribir. */
+export function PreviousInstanceForm({
+  documentId,
+  previousId,
+  previousLabel,
+  decidedAt,
+}: {
   documentId: string;
-  label: string;
-}
-
-/** Elegir de una lista la sentencia que esta revisa. */
-export function PreviousInstanceForm({ documentId, previousId, options }: { documentId: string; previousId: string | null; options: InstanceOption[] }) {
+  previousId: string | null;
+  previousLabel: string | null;
+  decidedAt: string | null;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(setPreviousInstanceAction, { ok: false });
-  const [value, setValue] = useState(previousId ?? "");
+  const [text, setText] = useState(previousLabel ?? "");
+  const [chosen, setChosen] = useState<{ id: string; label: string } | null>(previousId && previousLabel ? { id: previousId, label: previousLabel } : null);
   const id = useId();
-  if (!options.length) {
-    return <p className="font-mono text-xs text-ink-muted">No hay otras sentencias cargadas de fecha igual o anterior para elegir.</p>;
-  }
+  const listId = useId();
+  const suggestions = useJudgmentSuggestions(text, { exclude: documentId, until: decidedAt, enabled: text !== chosen?.label });
+  const pick = (value: string) => {
+    setText(value);
+    const hit = suggestions.find((s) => s.label === value);
+    if (hit) setChosen({ id: hit.documentId, label: hit.label });
+    else if (value !== chosen?.label) setChosen(null);
+  };
+  const value = chosen && chosen.label === text ? chosen.id : "";
   return (
     <form onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="revisa" value={documentId} />
+      <input type="hidden" name="revisada" value={value} />
       <label htmlFor={id} className="font-mono text-xs text-ink-muted">
         esta sentencia revisa a
       </label>
-      <select
+      <input
         id={id}
-        name="revisada"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        className="min-w-0 max-w-full rounded border border-line bg-paper px-2 py-1 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-      >
-        <option value="">Elegí una sentencia…</option>
-        {options.map((o) => (
-          <option key={o.documentId} value={o.documentId}>
-            {o.label}
-          </option>
+        list={listId}
+        value={text}
+        onChange={(e) => pick(e.target.value)}
+        placeholder="Buscá por número o IUE…"
+        autoComplete="off"
+        className="min-w-0 max-w-full flex-1 rounded border border-line bg-paper px-2 py-1 font-mono text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+      />
+      <datalist id={listId}>
+        {suggestions.map((o) => (
+          <option key={o.documentId} value={o.label} />
         ))}
-      </select>
+      </datalist>
       <button
         type="submit"
         disabled={pending || !value || value === previousId}

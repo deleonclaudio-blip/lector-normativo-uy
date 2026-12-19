@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { createLinkAction, type ActionState } from "@/app/actions";
 import { submitWithoutReset } from "@/lib/forms";
+import { useJudgmentSuggestions } from "@/components/useJudgmentSuggestions";
 
 const RELATIONS = [
   ["cita", "Remite a"],
@@ -16,21 +17,23 @@ const RELATIONS = [
 interface Props {
   documentId: string;
   sectionId: string | null;
-  /** id del <datalist> con sugerencias de destino, compartido por toda la página */
-  listId: string;
 }
 
-export function LinkForm({ documentId, sectionId, listId }: Props) {
+export function LinkForm({ documentId, sectionId }: Props) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<ActionState, FormData>(createLinkAction, { ok: false });
   const last = useRef(state);
   const relId = useId();
   const targetId = useId();
   const commentId = useId();
+  const listId = useId();
   // Campos controlados: React reinicia el formulario tras cada envío y, ante un error, se perdería lo escrito.
   const [relation, setRelation] = useState("cita");
   const [target, setTarget] = useState("");
   const [comment, setComment] = useState("");
+  // una referencia a norma («cp 310», «ley 19.293») no busca sentencias
+  const looksLikeNorm = /^\s*(cp|cpp|cc|cgp|ley|decreto|dl|const)\b/i.test(target);
+  const suggestions = useJudgmentSuggestions(target, { exclude: documentId, enabled: open && !looksLikeNorm });
 
   useEffect(() => {
     if (state !== last.current && state.ok) {
@@ -94,6 +97,11 @@ export function LinkForm({ documentId, sectionId, listId }: Props) {
           placeholder="cp 310, ley 19.293 art. 5 o una sentencia"
           className={fieldClass}
         />
+        <datalist id={listId}>
+          {suggestions.map((j) => (
+            <option key={j.documentId} value={`Sentencia: ${j.title}`} label={j.label} />
+          ))}
+        </datalist>
         <label htmlFor={commentId} className="self-center font-mono text-xs uppercase tracking-widest text-ink-muted">
           comentario
         </label>

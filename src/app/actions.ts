@@ -8,7 +8,7 @@ import { documents, sections } from "@/db/schema";
 import { createLink, deleteLink, isManualRelation } from "@/lib/links";
 import { clearPreviousInstance, setPreviousInstance } from "@/lib/history";
 import { dismissCitation, parseTargetKey, restoreCitation } from "@/lib/citations";
-import { deleteJudgment, saveJudgment } from "@/lib/judgments";
+import { deleteJudgment, saveJudgment, suggestJudgments, type JudgmentSuggestion } from "@/lib/judgments";
 import { importJudgmentFromUrl, judgmentFromPdf, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
@@ -62,6 +62,16 @@ export async function toggleFavoriteAction(form: FormData): Promise<void> {
 }
 
 // ---------- vínculos ----------
+
+/** Sugerencias de sentencias mientras se escribe (vínculos, instancia anterior). Solo lectura. */
+export async function suggestJudgmentsAction(q: string, opts: { exclude?: string; until?: string | null } = {}): Promise<JudgmentSuggestion[]> {
+  if (typeof q !== "string") return [];
+  return suggestJudgments(getDb(), q, {
+    exclude: typeof opts?.exclude === "string" ? opts.exclude : undefined,
+    until: typeof opts?.until === "string" ? opts.until : null,
+    limit: 20,
+  });
+}
 
 
 /** Destino escrito a mano: "cp 310", "ley 19.293 art. 5", "ley 19.293" o "Sentencia: <título>". */
