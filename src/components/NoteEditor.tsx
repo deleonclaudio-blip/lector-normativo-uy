@@ -102,7 +102,7 @@ export function NoteEditor({ documentId, sectionId, note, label }: Props) {
           disabled={pending}
           className="rounded border border-accent px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
         >
-          {pending ? "guardando…" : "guardar"}
+          {pending ? "Guardando…" : "Guardar"}
         </button>
         <button
           type="button"

@@ -473,3 +473,15 @@ main {
 .hero-glow {
   animation: hero-glow-shift 8s ease-in-out infinite;
 }
+
+/* Herramientas de cada artículo: una línea; lo que se abre ocupa todo el ancho */
+.art-tools > * { margin-top: 0; }
+.art-tools > details[open],
+.art-tools > form,
+.art-tools > div:has(> div) { flex-basis: 100%; }
+@media (hover: hover) {
+  .art-tools { opacity: 0.4; transition: opacity 0.15s; }
+  article:hover .art-tools,
+  article:focus-within .art-tools,
+  article:target .art-tools { opacity: 1; }
+}

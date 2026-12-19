@@ -202,7 +202,7 @@ function Tile({
         )}
         <p
           className="font-mono text-xs font-semibold uppercase tracking-wide leading-tight truncate"
-          style={{ color: abbrev ? p.text + "99" : p.text }}
+          style={{ color: abbrev ? p.text + "cc" : p.text }}
         >
           {label}
         </p>

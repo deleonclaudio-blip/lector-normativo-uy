@@ -67,6 +67,7 @@ export function SearchAutocomplete({ docs }: { docs: DocEntry[] }) {
             else if (e.key === "Enter" && cursor >= 0) { e.preventDefault(); goTo(suggestions[cursor]); }
             else if (e.key === "Escape") setOpen(false);
           }}
+          role="combobox"
           aria-autocomplete="list"
           aria-expanded={open && suggestions.length > 0}
           aria-controls="ac-list"

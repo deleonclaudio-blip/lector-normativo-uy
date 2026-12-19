@@ -597,25 +597,29 @@ function Article({
         <p className="mt-2 font-mono text-xs italic text-ink-muted">Sin texto en la fuente.</p>
       )}
 
-      {section.sourceNotes && (
-        <details className="mt-2">
-          <summary className="cursor-pointer font-mono text-xs text-ink-muted hover:text-accent transition-colors">
-            // notas IMPO
-          </summary>
-          <div className="mt-1 pl-3 border-l border-line">
-            <SourceNotes text={section.sourceNotes} links={section.sourceNoteLinks} loaded={loaded} />
-          </div>
-        </details>
+      {notes.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {notes.map((n) => <NoteItem key={n.id} note={n} />)}
+        </div>
       )}
 
-      <div className="mt-2 space-y-2">
-        {notes.map((n) => <NoteItem key={n.id} note={n} />)}
+      <div className="art-tools mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+        {section.sourceNotes && (
+          <details>
+            <summary className="cursor-pointer font-mono text-xs text-ink-muted hover:text-accent transition-colors">
+              // notas IMPO
+            </summary>
+            <div className="mt-1 pl-3 border-l border-line">
+              <SourceNotes text={section.sourceNotes} links={section.sourceNoteLinks} loaded={loaded} />
+            </div>
+          </details>
+        )}
         <NoteEditor documentId={documentId} sectionId={section.id} />
+        {isArticle && history.length > 0 && (
+          <SectionHistory snapshots={history} currentText={section.text} />
+        )}
+        {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
       </div>
-      {isArticle && history.length > 0 && (
-        <SectionHistory snapshots={history} currentText={section.text} />
-      )}
-      {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} listId={TARGETS_LIST} />}
     </article>
   );
 }

@@ -35,8 +35,8 @@ export function LinksPanel({ documentId, sectionId, impoRefs, textRefs = [], man
   const total = impoRefs.length + manual.length + cites.length;
   return (
     <details className="mt-2 text-sm" open={defaultOpen}>
-      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-        // vínculos ({total})
+      <summary className={`${total === 0 ? "list-none " : ""}cursor-pointer font-mono text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden`}>
+        {total === 0 ? "+ vínculo" : `// vínculos (${total})`}
       </summary>
       <div className="mt-2 space-y-4 border-l-2 border-line pl-3">
         {manual.length > 0 && (
