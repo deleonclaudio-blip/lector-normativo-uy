@@ -1,13 +1,19 @@
 // Copia consistente de la base para bajarla a la computadora. Corre dentro del servidor, sin tsx:
 //   fly ssh console -C "node /app/scripts/respaldo-produccion.cjs"   (ruta completa: ssh no arranca en /app)
-//   fly ssh sftp get /data/respaldo.db respaldo-AAAA-MM-DD.db
+//   fly ssh sftp get /tmp/respaldo.db respaldo-AAAA-MM-DD.db
 // Usa la API de respaldo de SQLite: sirve con la app abierta (copiar el archivo a mano no).
+// La copia va a /tmp (disco del contenedor), no al volumen: no le quita lugar a la base.
 const Database = require("better-sqlite3");
+const fs = require("node:fs");
 
 const src = process.env.DB_PATH || "/data/lector.db";
-const dest = process.argv[2] || require("node:path").join(require("node:path").dirname(src), "respaldo.db");
+const dest = process.argv[2] || "/tmp/respaldo.db";
+const borrar = () => {
+  for (const f of [dest, `${dest}-journal`, `${dest}-wal`, `${dest}-shm`]) fs.rmSync(f, { force: true });
+};
 
 (async () => {
+  borrar(); // una copia vieja o a medias no se mezcla con la nueva
   const db = new Database(src, { readonly: true, fileMustExist: true });
   await db.backup(dest);
   db.close();
@@ -24,5 +30,10 @@ const dest = process.argv[2] || require("node:path").join(require("node:path").d
   if (ok !== "ok") process.exit(1);
 })().catch((err) => {
   console.error(`No se pudo respaldar: ${err.message}`);
+  borrar(); // no dejar una copia a medias ocupando lugar
+  try {
+    const { bavail, bsize } = fs.statfsSync(require("node:path").dirname(src));
+    console.error(`Libre en el volumen de la base: ${Math.round((bavail * bsize) / 1048576)} MB`);
+  } catch {}
   process.exit(1);
 });
