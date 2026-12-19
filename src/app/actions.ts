@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { documents, sections } from "@/db/schema";
@@ -11,6 +12,7 @@ import { deleteJudgment, saveJudgment } from "@/lib/judgments";
 import { importJudgmentFromUrl, judgmentFromPdf, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
+import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 
 export interface ActionState {
@@ -210,13 +212,23 @@ export async function saveJudgmentAction(_prev: ActionState, form: FormData): Pr
   redirect(`/doc/${id}`);
 }
 
+// Fly pone la IP real en Fly-Client-IP; X-Forwarded-For lo puede falsear el propio visitante.
+async function importLimitError() {
+  const h = await headers();
+  return takeImportSlot(h.get("fly-client-ip") ?? "local");
+}
+
 /** Trae datos de una sentencia desde un enlace del Poder Judicial. No guarda nada. */
 export async function importJudgmentAction(url: string): Promise<ImportResult> {
+  const limited = await importLimitError();
+  if (limited) return { ok: false, error: limited };
   return importJudgmentFromUrl(url);
 }
 
 /** Lee un PDF subido por el usuario. No guarda nada. */
 export async function importJudgmentPdfAction(form: FormData): Promise<ImportResult> {
+  const limited = await importLimitError();
+  if (limited) return { ok: false, error: limited };
   const file = form.get("pdf");
   if (!(file instanceof File) || !file.size) return { ok: false, error: "Elegí un archivo PDF." };
   if (file.size > 15 * 1024 * 1024) return { ok: false, error: "El PDF es demasiado grande (más de 15 MB)." };
@@ -241,6 +253,8 @@ export interface ImportNormResult {
 }
 
 export async function importNormAction(url: string): Promise<ImportNormResult> {
+  const limited = await importLimitError();
+  if (limited) return { ok: false, error: limited };
   const { normalizeImpoUrl, parseImpoNorm, decodeImpoJson } = await import("@/lib/impo/parse");
   const { importNorm } = await import("@/lib/impo/import");
   let sourceUrl: string;
