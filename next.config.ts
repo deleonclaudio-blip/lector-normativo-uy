@@ -17,7 +17,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["better-sqlite3"],
   // subir el PDF de una sentencia (tope propio: 15 MB)
-  experimental: { serverActions: { bodySizeLimit: "16mb" } },
+  // el filtro de acceso (proxy.ts) guarda el cuerpo de cada pedido: sin subir el tope, un PDF de más de 10 MB llegaría cortado
+  experimental: { serverActions: { bodySizeLimit: "16mb" }, proxyClientMaxBodySize: "16mb" },
   async headers() {
     return [
       {

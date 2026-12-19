@@ -12,6 +12,7 @@ import { deleteJudgment, getJudgment, saveJudgment, suggestJudgments, type Judgm
 import { importJudgmentFromUrl, judgmentFromPdf, type ImportResult } from "@/lib/judgmentImport";
 import { parseDirectRef, resolveDirectRef } from "@/lib/search";
 import { getDb } from "@/db/client";
+import { requireSession } from "@/lib/session";
 import { citeOptions, type CiteOption } from "@/lib/cite";
 import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
@@ -27,6 +28,7 @@ function str(form: FormData, key: string): string {
 }
 
 export async function saveNoteAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
   const kind = str(form, "kind");
   const documentId = str(form, "documentId");
   if (!documentId || !isNoteKind(kind)) return { ok: false, error: "Faltan datos de la nota." };
@@ -47,6 +49,7 @@ export async function saveNoteAction(_prev: ActionState, form: FormData): Promis
 }
 
 export async function deleteNoteAction(form: FormData): Promise<void> {
+  await requireSession();
   const id = str(form, "id");
   if (!id) return;
   deleteNote(getDb(), id);
@@ -55,6 +58,7 @@ export async function deleteNoteAction(form: FormData): Promise<void> {
 }
 
 export async function toggleFavoriteAction(form: FormData): Promise<void> {
+  await requireSession();
   const documentId = str(form, "documentId");
   if (!documentId) return;
   toggleFavorite(getDb(), documentId, str(form, "sectionId") || null);
@@ -64,6 +68,7 @@ export async function toggleFavoriteAction(form: FormData): Promise<void> {
 
 /** Variantes de cita de una norma, una sentencia o un artículo: se piden al abrir «citar». Solo lectura. */
 export async function citeOptionsAction(documentId: string, sectionId: string | null): Promise<CiteOption[]> {
+  await requireSession();
   if (typeof documentId !== "string") return [];
   const db = getDb();
   const doc = db.select().from(documents).where(eq(documents.id, documentId)).get();
@@ -79,6 +84,7 @@ export async function citeOptionsAction(documentId: string, sectionId: string | 
 
 /** Sugerencias de sentencias mientras se escribe (vínculos, instancia anterior). Solo lectura. */
 export async function suggestJudgmentsAction(q: string, opts: { exclude?: string; until?: string | null } = {}): Promise<JudgmentSuggestion[]> {
+  await requireSession();
   if (typeof q !== "string") return [];
   return suggestJudgments(getDb(), q, {
     exclude: typeof opts?.exclude === "string" ? opts.exclude : undefined,
@@ -113,6 +119,7 @@ function resolveTarget(raw: string): { documentId: string; sectionId: string | n
 }
 
 export async function createLinkAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
   const fromDocumentId = str(form, "documentId");
   const relation = str(form, "relation");
   if (!fromDocumentId || !isManualRelation(relation)) return { ok: false, error: "Faltan datos del vínculo." };
@@ -141,6 +148,7 @@ export async function createLinkAction(_prev: ActionState, form: FormData): Prom
 }
 
 export async function deleteLinkAction(form: FormData): Promise<void> {
+  await requireSession();
   deleteLink(getDb(), str(form, "id"));
   revalidatePath(`/doc/${str(form, "documentId")}`);
   const other = str(form, "otherDocumentId");
@@ -151,6 +159,7 @@ export async function deleteLinkAction(form: FormData): Promise<void> {
 
 /** Confirma una o varias citas propuestas: crea vínculos "cita" con origen "detectado". */
 export async function confirmCitationsAction(form: FormData): Promise<void> {
+  await requireSession();
   const db = getDb();
   const documentId = str(form, "documentId");
   if (!documentId) return;
@@ -172,6 +181,7 @@ export async function confirmCitationsAction(form: FormData): Promise<void> {
 }
 
 export async function dismissCitationAction(form: FormData): Promise<void> {
+  await requireSession();
   const documentId = str(form, "documentId");
   const key = str(form, "key");
   if (!documentId || !key) return;
@@ -180,6 +190,7 @@ export async function dismissCitationAction(form: FormData): Promise<void> {
 }
 
 export async function restoreCitationAction(form: FormData): Promise<void> {
+  await requireSession();
   const documentId = str(form, "documentId");
   const key = str(form, "key");
   if (!documentId || !key) return;
@@ -191,6 +202,7 @@ export async function restoreCitationAction(form: FormData): Promise<void> {
 
 /** "revisa" pasa a tener a "revisada" como instancia anterior. */
 export async function setPreviousInstanceAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
   const revisa = str(form, "revisa");
   const revisada = str(form, "revisada");
   if (!revisa || !revisada) return { ok: false, error: "Elegí la sentencia que esta revisa." };
@@ -205,6 +217,7 @@ export async function setPreviousInstanceAction(_prev: ActionState, form: FormDa
 }
 
 export async function clearPreviousInstanceAction(form: FormData): Promise<void> {
+  await requireSession();
   const documentId = str(form, "documentId");
   if (!documentId) return;
   clearPreviousInstance(getDb(), documentId);
@@ -214,6 +227,7 @@ export async function clearPreviousInstanceAction(form: FormData): Promise<void>
 // ---------- sentencias ----------
 
 export async function saveJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
   let id: string;
   try {
     id = saveJudgment(getDb(), {
@@ -244,6 +258,7 @@ async function importLimitError() {
 
 /** Trae datos de una sentencia desde un enlace del Poder Judicial. No guarda nada. */
 export async function importJudgmentAction(url: string): Promise<ImportResult> {
+  await requireSession();
   const limited = await importLimitError();
   if (limited) return { ok: false, error: limited };
   return importJudgmentFromUrl(url);
@@ -251,6 +266,7 @@ export async function importJudgmentAction(url: string): Promise<ImportResult> {
 
 /** Lee un PDF subido por el usuario. No guarda nada. */
 export async function importJudgmentPdfAction(form: FormData): Promise<ImportResult> {
+  await requireSession();
   const limited = await importLimitError();
   if (limited) return { ok: false, error: limited };
   const file = form.get("pdf");
@@ -277,6 +293,7 @@ export interface ImportNormResult {
 }
 
 export async function importNormAction(url: string): Promise<ImportNormResult> {
+  await requireSession();
   const limited = await importLimitError();
   if (limited) return { ok: false, error: limited };
   const { normalizeImpoUrl, parseImpoNorm, decodeImpoJson } = await import("@/lib/impo/parse");
@@ -311,6 +328,7 @@ export async function importNormAction(url: string): Promise<ImportNormResult> {
 }
 
 export async function deleteJudgmentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
   try {
     deleteJudgment(getDb(), str(form, "documentId"));
   } catch (err) {

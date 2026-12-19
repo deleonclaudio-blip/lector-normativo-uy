@@ -1,3 +1,4 @@
+import { hasSession } from "@/lib/session";
 import { getDb } from "@/db/client";
 import { documents, judgments, sections } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
@@ -5,6 +6,7 @@ import { eq, asc } from "drizzle-orm";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await hasSession())) return new Response("Necesitás entrar con la contraseña.", { status: 401 });
   const { id } = await params;
   const db = getDb();
 

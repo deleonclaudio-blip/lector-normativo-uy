@@ -6,6 +6,9 @@ import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
 import { CadefLogo } from "@/components/CadefLogo";
 import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
+import { logoutAction } from "@/app/login/actions";
+import { authMode } from "@/lib/auth";
+import { hasSession } from "@/lib/session";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -24,7 +27,9 @@ const NAV = [
   { href: "/importar", label: "Importar" },
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // «Salir» solo con contraseña configurada y sesión abierta
+  const signedIn = authMode() === "on" && (await hasSession());
   return (
     <html lang="es-UY" className={inter.variable} suppressHydrationWarning>
       <head>
@@ -85,6 +90,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Suspense>
                 <MobileMenu links={NAV} />
               </Suspense>
+              {signedIn && (
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    className="font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent"
+                    title="Cerrar la sesión en este dispositivo"
+                  >
+                    Salir
+                  </button>
+                </form>
+              )}
             </nav>
           </div>
         </header>

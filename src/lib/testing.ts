@@ -5,7 +5,7 @@ import type { DB } from "@/db/client";
 import { importNorm } from "@/lib/impo/import";
 import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
 import { clearSpanCache } from "@/lib/normCitations";
-import { resetImportLimits } from "@/lib/rateLimit";
+import { resetImportLimits, resetLoginLimits } from "@/lib/rateLimit";
 
 /**
  * Encendido solo con E2E=1 y una base distinta de la real: el reinicio borra todo,
@@ -25,6 +25,7 @@ const FIXTURES: Array<[file: string, url: string]> = [
 export function resetForTests(db: DB, root = process.cwd()) {
   resetImportLimits();
   clearSpanCache();
+  resetLoginLimits();
   const sqlite = db.$client;
   sqlite.transaction(() => {
     for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {

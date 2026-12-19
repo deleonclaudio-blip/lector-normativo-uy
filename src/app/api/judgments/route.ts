@@ -1,10 +1,12 @@
+import { hasSession } from "@/lib/session";
 import { getDb } from "@/db/client";
 import { documents, judgments } from "@/db/schema";
 import { desc, eq, like, or, and, SQL } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
-export function GET(req: Request) {
+export async function GET(req: Request) {
+  if (!(await hasSession())) return new Response("Necesitás entrar con la contraseña.", { status: 401 });
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() ?? "";
   const court = searchParams.get("court")?.trim() ?? "";

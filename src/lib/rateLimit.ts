@@ -41,3 +41,26 @@ export function resetImportLimits() {
   perClient.reset();
   overall.reset();
 }
+
+// Entrada con contraseña: se cuentan solo los intentos fallidos.
+const LOGIN_WINDOW = 15 * 60_000;
+const loginPerClient = createLimiter({ limit: 10, windowMs: LOGIN_WINDOW });
+const loginOverall = createLimiter({ limit: 50, windowMs: LOGIN_WINDOW });
+
+/** Mensaje si hay que esperar antes de otro intento; null si se puede probar. */
+export function loginBlocked(client: string, now = Date.now()): string | null {
+  const wait = Math.max(loginPerClient.wait(client, now), loginOverall.wait("*", now));
+  if (!wait) return null;
+  const min = Math.ceil(wait / 60_000);
+  return `Demasiados intentos fallidos. Probá de nuevo en ${min} ${min === 1 ? "minuto" : "minutos"}.`;
+}
+
+export function recordLoginFailure(client: string, now = Date.now()) {
+  loginPerClient.record(client, now);
+  loginOverall.record("*", now);
+}
+
+export function resetLoginLimits() {
+  loginPerClient.reset();
+  loginOverall.reset();
+}
