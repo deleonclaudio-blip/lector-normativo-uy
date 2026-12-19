@@ -1,3 +1,4 @@
+import { hasSession } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { getDocument } from "@/lib/documents";
@@ -7,10 +8,12 @@ import { LEVEL_LABEL } from "@/lib/labels";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  // el filtro general ya lo exige; se vuelve a comprobar por si el filtro cambia
+  if (!(await hasSession())) return new NextResponse("Necesitás entrar con la contraseña.", { status: 401 });
   const { id } = await params;
   const data = getDocument(getDb(), id);
   if (!data)
-    return new NextResponse("Norma no encontrada.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    return new NextResponse("Documento no encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
   const { doc, sections } = data;
   const lines: string[] = [];

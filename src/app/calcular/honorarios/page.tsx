@@ -62,24 +62,24 @@ export default function HonorariosPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Materia</label>
-            <select className={inp} value={s.materia} onChange={e => setS(p => ({ ...p, materia: e.target.value }))}>
+            <label htmlFor="honorarios-1" className={lbl}>Materia</label>
+            <select id="honorarios-1" className={inp} value={s.materia} onChange={e => setS(p => ({ ...p, materia: e.target.value }))}>
               {MATERIAS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
           </div>
           <div>
-            <label className={lbl}>Etapa procesal</label>
-            <select className={inp} value={s.etapa} onChange={e => setS(p => ({ ...p, etapa: e.target.value }))}>
+            <label htmlFor="honorarios-2" className={lbl}>Etapa procesal</label>
+            <select id="honorarios-2" className={inp} value={s.etapa} onChange={e => setS(p => ({ ...p, etapa: e.target.value }))}>
               {ETAPAS.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
             </select>
           </div>
           <div>
-            <label className={lbl}>Quantum / monto reclamado ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.quantum} onChange={e => setS(p => ({ ...p, quantum: e.target.value }))} />
+            <label htmlFor="honorarios-3" className={lbl}>Quantum / monto reclamado ($)</label>
+            <input id="honorarios-3" className={inp} type="number" min="0" placeholder="0" value={s.quantum} onChange={e => setS(p => ({ ...p, quantum: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="honorarios-4" className={lbl}>BPC vigente ($)</label>
+            <input id="honorarios-4" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

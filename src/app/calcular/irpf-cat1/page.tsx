@@ -50,8 +50,8 @@ export default function IrpfCat1Page() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
 
         <div>
-          <label className={lbl}>Tipo de renta</label>
-          <select className={inp} value={tipoIdx} onChange={e => setTipoIdx(Number(e.target.value))}>
+          <label htmlFor="irpf-cat1-1" className={lbl}>Tipo de renta</label>
+          <select id="irpf-cat1-1" className={inp} value={tipoIdx} onChange={e => setTipoIdx(Number(e.target.value))}>
             {TIPOS.map((t, i) => <option key={i} value={i}>{t.label} ({t.tasa}%)</option>)}
           </select>
         </div>
@@ -64,8 +64,8 @@ export default function IrpfCat1Page() {
         </div>
 
         <div>
-          <label className={lbl}>Monto bruto ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={monto} onChange={e => setMonto(e.target.value)} />
+          <label htmlFor="irpf-cat1-2" className={lbl}>Monto bruto ($)</label>
+          <input id="irpf-cat1-2" className={inp} type="number" min="0" placeholder="0" value={monto} onChange={e => setMonto(e.target.value)} />
         </div>
       </div>
 

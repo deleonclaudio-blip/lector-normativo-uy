@@ -58,19 +58,19 @@ export default function DesempleoPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           {salInputs.map(([label, val, setter]) => (
             <div key={label}>
-              <label className={lbl}>{label} ($)</label>
-              <input className={inp} type="number" min="0" placeholder="0" value={val} onChange={e => setter(e.target.value)} />
+              <label htmlFor="desempleo-1" className={lbl}>{label} ($)</label>
+              <input id="desempleo-1" className={inp} type="number" min="0" placeholder="0" value={val} onChange={e => setter(e.target.value)} />
             </div>
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <label htmlFor="desempleo-2" className={lbl}>BPC vigente ($)</label>
+            <input id="desempleo-2" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Salario mínimo nacional ($)</label>
-            <input className={inp} type="number" min="0" value={smn} onChange={e => setSmn(e.target.value)} />
+            <label htmlFor="desempleo-3" className={lbl}>Salario mínimo nacional ($)</label>
+            <input id="desempleo-3" className={inp} type="number" min="0" value={smn} onChange={e => setSmn(e.target.value)} />
           </div>
         </div>
       </div>

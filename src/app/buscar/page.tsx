@@ -59,7 +59,7 @@ function searchHref(q: string, f: Filters, page = 1) {
 
 export async function generateMetadata({ searchParams }: PageProps<"/buscar">): Promise<Metadata> {
   const { q } = await searchParams;
-  return { title: typeof q === "string" && q ? `“${q}”` : "Buscar" };
+  return { title: typeof q === "string" && q ? `Buscar: ${q.slice(0, 60)}` : "Buscar" };
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/buscar">) {
@@ -82,8 +82,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   if (extra) redirect(searchHref(`${base} ${extra}`.trim(), f));
   const q = base;
   const db = getDb();
-  const docs = listDocuments(db, { withJudgments: true });
-  const kinds = [...new Set(docs.map((d) => d.kind))];
+  // la lista de «Norma» lleva solo normas: con las 13.000 sentencias cada búsqueda pesaba más de 4 MB
+  const docs = listDocuments(db);
+  const kinds = (db.$client.prepare("SELECT DISTINCT kind FROM documents").all() as Array<{ kind: string }>).map((r) => r.kind);
+  // si se llegó filtrando por una sentencia (enlace «buscar dentro»), que siga elegida
+  const chosen =
+    f.norma && !docs.some((d) => d.id === f.norma)
+      ? (db.$client.prepare("SELECT id, title FROM documents WHERE id = ?").get(f.norma) as { id: string; title: string } | undefined)
+      : undefined;
   const courts = listCourts(db);
   const filtered = Boolean(f.tipo || f.norma || f.desde || f.hasta || f.tribunal);
 
@@ -181,6 +187,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
               <label htmlFor="f-norma" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">Norma</label>
               <select id="f-norma" name="norma" defaultValue={f.norma} className={inputCls}>
                 <option value="">Todas</option>
+                {chosen && <option value={chosen.id}>{chosen.title}</option>}
                 {docs.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.shortTitle && d.kind !== "sentencia" ? `${d.shortTitle} – ${d.title}` : d.title}

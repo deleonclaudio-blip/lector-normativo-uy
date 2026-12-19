@@ -106,30 +106,30 @@ export default function LiquidacionPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Tipo de egreso</label>
-            <select className={inp} value={s.tipo} onChange={e => set("tipo", e.target.value as Egreso)}>
+            <label htmlFor="liquidacion-1" className={lbl}>Tipo de egreso</label>
+            <select id="liquidacion-1" className={inp} value={s.tipo} onChange={e => set("tipo", e.target.value as Egreso)}>
               {(Object.keys(LABEL) as Egreso[]).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}
             </select>
           </div>
           <div>
-            <label className={lbl}>Salario mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.salario} onChange={e => set("salario", e.target.value)} />
+            <label htmlFor="liquidacion-2" className={lbl}>Salario mensual ($)</label>
+            <input id="liquidacion-2" className={inp} type="number" min="0" placeholder="0" value={s.salario} onChange={e => set("salario", e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Fecha de ingreso</label>
-            <input className={inp} type="date" value={s.ingreso} onChange={e => set("ingreso", e.target.value)} />
+            <label htmlFor="liquidacion-3" className={lbl}>Fecha de ingreso</label>
+            <input id="liquidacion-3" className={inp} type="date" value={s.ingreso} onChange={e => set("ingreso", e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Fecha de egreso</label>
-            <input className={inp} type="date" value={s.egreso} onChange={e => set("egreso", e.target.value)} />
+            <label htmlFor="liquidacion-4" className={lbl}>Fecha de egreso</label>
+            <input id="liquidacion-4" className={inp} type="date" value={s.egreso} onChange={e => set("egreso", e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Días de licencia gozados (año corriente)</label>
-            <input className={inp} type="number" min="0" max="20" placeholder="0" value={s.diasLicGozados} onChange={e => set("diasLicGozados", e.target.value)} />
+            <label htmlFor="liquidacion-5" className={lbl}>Días de licencia gozados (año corriente)</label>
+            <input id="liquidacion-5" className={inp} type="number" min="0" max="20" placeholder="0" value={s.diasLicGozados} onChange={e => set("diasLicGozados", e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => set("bpc", e.target.value)} />
+            <label htmlFor="liquidacion-6" className={lbl}>BPC vigente ($)</label>
+            <input id="liquidacion-6" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => set("bpc", e.target.value)} />
           </div>
         </div>
 

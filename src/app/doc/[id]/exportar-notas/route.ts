@@ -1,3 +1,4 @@
+import { hasSession } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { getDocument } from "@/lib/documents";
@@ -8,11 +9,13 @@ import { anchorFor } from "@/lib/search";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  // el filtro general ya lo exige; se vuelve a comprobar por si el filtro cambia
+  if (!(await hasSession())) return new NextResponse("Necesitás entrar con la contraseña.", { status: 401 });
   const { id } = await params;
   const db = getDb();
   const data = getDocument(db, id);
   if (!data)
-    return new NextResponse("Norma no encontrada.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    return new NextResponse("Documento no encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
   const { doc, sections } = data;
   const sectionMap = new Map(sections.map((s) => [s.id, s]));

@@ -52,12 +52,12 @@ export default function ItpPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Precio de venta ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.precio} onChange={e => setS(p => ({ ...p, precio: e.target.value }))} />
+            <label htmlFor="itp-1" className={lbl}>Precio de venta ($)</label>
+            <input id="itp-1" className={inp} type="number" min="0" placeholder="0" value={s.precio} onChange={e => setS(p => ({ ...p, precio: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Valor UI ($ por UI)</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="6.26" value={s.ui} onChange={e => setS(p => ({ ...p, ui: e.target.value }))} />
+            <label htmlFor="itp-2" className={lbl}>Valor UI ($ por UI)</label>
+            <input id="itp-2" className={inp} type="number" min="0" step="0.01" placeholder="6.26" value={s.ui} onChange={e => setS(p => ({ ...p, ui: e.target.value }))} />
           </div>
         </div>
       </div>

@@ -38,17 +38,17 @@ export default function ActualizacionDL14500Page() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos de la obligación</p>
         <div>
-          <label className={lbl}>Capital original ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
+          <label htmlFor="actualizacion-dl14500-1" className={lbl}>Capital original ($)</label>
+          <input id="actualizacion-dl14500-1" className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>UI al momento de la obligación</label>
-            <input className={inp} type="text" placeholder="p.ej. 1,284" value={unidadOrigen} onChange={e => setUnidadOrigen(e.target.value)} />
+            <label htmlFor="actualizacion-dl14500-2" className={lbl}>UI al momento de la obligación</label>
+            <input id="actualizacion-dl14500-2" className={inp} type="text" placeholder="p.ej. 1,284" value={unidadOrigen} onChange={e => setUnidadOrigen(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>UI actual (12/12/2026: 6,7337)</label>
-            <input className={inp} type="text" value={unidadActual} onChange={e => setUnidadActual(e.target.value)} />
+            <label htmlFor="actualizacion-dl14500-3" className={lbl}>UI actual (12/12/2026: 6,7337)</label>
+            <input id="actualizacion-dl14500-3" className={inp} type="text" value={unidadActual} onChange={e => setUnidadActual(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs text-ink-muted">

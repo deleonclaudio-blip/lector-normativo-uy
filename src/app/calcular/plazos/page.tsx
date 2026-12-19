@@ -109,13 +109,13 @@ export default function PlazosPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
 
         <div>
-          <label className={lbl}>Fecha de notificación / acto procesal</label>
-          <input className={inp} type="date" value={fechaNotif} onChange={e => setFechaNotif(e.target.value)} />
+          <label htmlFor="plazos-1" className={lbl}>Fecha de notificación / acto procesal</label>
+          <input id="plazos-1" className={inp} type="date" value={fechaNotif} onChange={e => setFechaNotif(e.target.value)} />
         </div>
 
         <div>
-          <label className={lbl}>Tipo de plazo</label>
-          <select
+          <label htmlFor="plazos-2" className={lbl}>Tipo de plazo</label>
+          <select id="plazos-2"
             className={inp}
             value={plazoIdx}
             onChange={e => setPlazoIdx(Number(e.target.value))}

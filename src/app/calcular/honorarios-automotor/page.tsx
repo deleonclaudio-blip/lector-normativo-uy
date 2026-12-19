@@ -57,13 +57,13 @@ export default function HonorariosAutomotorPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div>
-          <label className={lbl}>Valor del vehículo ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={valor} onChange={e => setValor(e.target.value)} />
+          <label htmlFor="honorarios-automotor-1" className={lbl}>Valor del vehículo ($)</label>
+          <input id="honorarios-automotor-1" className={inp} type="number" min="0" placeholder="0" value={valor} onChange={e => setValor(e.target.value)} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <label htmlFor="honorarios-automotor-2" className={lbl}>BPC vigente ($)</label>
+            <input id="honorarios-automotor-2" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
           <div className="flex items-end pb-0.5">
             <label className="flex items-center gap-2 cursor-pointer">

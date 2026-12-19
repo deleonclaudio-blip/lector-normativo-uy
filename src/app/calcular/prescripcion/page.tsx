@@ -28,13 +28,13 @@ const ACCIONES: Accion[] = [
   // Laboral
   { grupo: "Laboral",            label: "Créditos laborales (Ley 18.572)",     anios: 2,  desde: "fecha de cese",             fuente: "Ley 18.572 art. 29" },
   { grupo: "Laboral",            label: "Accidentes de trabajo (BPS)",          anios: 2,  desde: "fecha del accidente",       fuente: "Ley 16.074 art. 55" },
-  // Penal (tramos por referencia rápida)
-  { grupo: "Penal",              label: "Pena ≤ 2 años de penitenciaría",      anios: 2,  desde: "fecha del delito",          fuente: "CP art. 117 ord. 2" },
-  { grupo: "Penal",              label: "Pena 2–5 años de penitenciaría",      anios: 4,  desde: "fecha del delito",          fuente: "CP art. 117 ord. 3" },
-  { grupo: "Penal",              label: "Pena 5–10 años de penitenciaría",     anios: 6,  desde: "fecha del delito",          fuente: "CP art. 117 ord. 4" },
-  { grupo: "Penal",              label: "Pena 10–20 años de penitenciaría",    anios: 8,  desde: "fecha del delito",          fuente: "CP art. 117 ord. 5" },
-  { grupo: "Penal",              label: "Pena > 20 años de penitenciaría",     anios: 10, desde: "fecha del delito",          fuente: "CP art. 117 ord. 6" },
-  { grupo: "Penal",              label: "Contravención (prisión ≤ 180 días)",  anios: 1,  desde: "fecha del hecho",           fuente: "CP art. 117 ord. 1" },
+  // Penal (CP arts. 117 y 118, texto verificado en IMPO)
+  { grupo: "Penal",              label: "Penitenciaría, máximo de más de 20 años", anios: 20, desde: "fecha del delito", fuente: "CP art. 117 num. 1 lit. a" },
+  { grupo: "Penal",              label: "Penitenciaría, máximo de más de 10 hasta 20 años", anios: 15, desde: "fecha del delito", fuente: "CP art. 117 num. 1 lit. b" },
+  { grupo: "Penal",              label: "Penitenciaría, máximo de más de 2 hasta 10 años", anios: 10, desde: "fecha del delito", fuente: "CP art. 117 num. 1 lit. c" },
+  { grupo: "Penal",              label: "Prisión, multa o inhabilitación absoluta", anios: 4, desde: "fecha del delito", fuente: "CP art. 117 num. 2" },
+  { grupo: "Penal",              label: "Inhabilitación especial o suspensión", anios: 2, desde: "fecha del delito", fuente: "CP art. 117 num. 3" },
+  { grupo: "Penal",              label: "Faltas", meses: 6, desde: "fecha del hecho", fuente: "CP art. 118 (red. Ley 19.120)" },
   // Contencioso-administrativo
   { grupo: "Contencioso-adm.",   label: "Acción de nulidad ante TCA",          anios: 1,  desde: "notificación del acto",     fuente: "Ley 15.869 art. 9 (previa gestión 60 días)" },
 ];
@@ -44,20 +44,30 @@ const GRUPOS = [...new Set(ACCIONES.map(a => a.grupo))];
 // ── Calculadora art. 117 CP ─────────────────────────────────────────────────
 
 interface TramoCP117 {
-  anios: number;
-  ordinal: string;
+  anios?: number;
+  meses?: number;
+  /** cómo se cita: "art. 117 num. 1 lit. c" */
+  cita: string;
   desc: string;
 }
 
-/** Determina el plazo de prescripción según CP art. 117 en base a la pena máxima del tipo penal. */
-function tramoArt117(esContravension: boolean, penaMaxAnios: number): TramoCP117 | null {
-  if (esContravension) return { anios: 1,  ordinal: "1°", desc: "Contravención (prisión ≤ 180 días)" };
-  if (penaMaxAnios <= 0)  return null;
-  if (penaMaxAnios <= 2)  return { anios: 2,  ordinal: "2°", desc: "Pena ≤ 2 años de penitenciaría" };
-  if (penaMaxAnios <= 5)  return { anios: 4,  ordinal: "3°", desc: "Pena de 2 a 5 años de penitenciaría" };
-  if (penaMaxAnios <= 10) return { anios: 6,  ordinal: "4°", desc: "Pena de 5 a 10 años de penitenciaría" };
-  if (penaMaxAnios <= 20) return { anios: 8,  ordinal: "5°", desc: "Pena de 10 a 20 años de penitenciaría" };
-  return                   { anios: 10, ordinal: "6°", desc: "Pena superior a 20 años de penitenciaría" };
+/**
+ * Plazo de prescripción según los arts. 117 y 118 CP (texto verificado en IMPO), por la pena máxima del tipo.
+ * La penitenciaría va de 2 a 30 años; con un máximo de 2 años o menos la pena es de prisión (o multa): 4 años.
+ * La inhabilitación especial (2 años) no se deduce de los años de pena: está en la tabla de referencia.
+ */
+function tramoArt117(esFalta: boolean, penaMaxAnios: number): TramoCP117 | null {
+  if (esFalta) return { meses: 6, cita: "art. 118", desc: "Faltas" };
+  if (penaMaxAnios <= 0) return null;
+  if (penaMaxAnios > 20) return { anios: 20, cita: "art. 117 num. 1 lit. a", desc: "Penitenciaría con máximo de más de 20 años (hasta 30)" };
+  if (penaMaxAnios > 10) return { anios: 15, cita: "art. 117 num. 1 lit. b", desc: "Penitenciaría con máximo de más de 10 hasta 20 años" };
+  if (penaMaxAnios > 2) return { anios: 10, cita: "art. 117 num. 1 lit. c", desc: "Penitenciaría con máximo de más de 2 hasta 10 años" };
+  return { anios: 4, cita: "art. 117 num. 2", desc: "Prisión o multa (máximo de 2 años o menos)" };
+}
+
+function plazoTexto(t: TramoCP117): string {
+  if (t.meses) return `${t.meses} meses`;
+  return `${t.anios} ${t.anios === 1 ? "año" : "años"}`;
 }
 
 // ── Helpers comunes ─────────────────────────────────────────────────────────
@@ -112,7 +122,7 @@ export default function PrescripcionPage() {
     const tramo = tramoArt117(esContravension, esContravension ? 0 : maxN);
     if (!tramo) return null;
     const base     = new Date(fechaDelito + "T12:00:00");
-    const prescribe = addPeriod(base, tramo.anios);
+    const prescribe = addPeriod(base, tramo.anios, tramo.meses);
     const dias     = diasRestantes(prescribe);
     return { prescribe, dias, prescrita: dias < 0, tramo };
   }, [fechaDelito, esContravension, penaMax]);
@@ -148,8 +158,8 @@ export default function PrescripcionPage() {
           <div className="rounded border border-line bg-surface p-4 space-y-4">
             <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// acción</p>
             <div>
-              <label className={lbl}>Tipo de acción</label>
-              <select className={inp} value={accionIdx} onChange={e => setAccionIdx(Number(e.target.value))}>
+              <label htmlFor="prescripcion-1" className={lbl}>Tipo de acción</label>
+              <select id="prescripcion-1" className={inp} value={accionIdx} onChange={e => setAccionIdx(Number(e.target.value))}>
                 {GRUPOS.map(g => (
                   <optgroup key={g} label={g}>
                     {ACCIONES.map((a, i) => a.grupo === g ? (
@@ -162,8 +172,8 @@ export default function PrescripcionPage() {
               </select>
             </div>
             <div>
-              <label className={lbl}>Fecha del {accion.desde}</label>
-              <input className={inp} type="date" value={fechaHecho} onChange={e => setFechaHecho(e.target.value)} />
+              <label htmlFor="prescripcion-2" className={lbl}>Fecha del {accion.desde}</label>
+              <input id="prescripcion-2" className={inp} type="date" value={fechaHecho} onChange={e => setFechaHecho(e.target.value)} />
             </div>
             <div className="rounded p-3" style={{ background: "rgba(var(--cyan-c),0.04)", border: "1px solid rgba(var(--cyan-c),0.15)" }}>
               <p className="font-mono text-xs text-ink-muted">{accion.fuente}</p>
@@ -205,7 +215,7 @@ export default function PrescripcionPage() {
                     style={{ marginLeft: esContravension ? "22px" : "2px" }}
                   />
                 </span>
-                <span className="font-mono text-xs text-ink-muted">Es contravención (prisión ≤ 180 días)</span>
+                <span className="font-mono text-xs text-ink-muted">Es una falta (Libro III del CP)</span>
               </label>
             </div>
 
@@ -215,8 +225,8 @@ export default function PrescripcionPage() {
                 <p className={lbl}>Pena prevista por el tipo penal</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono text-xs text-ink-muted mb-1">Mínimo (años)</label>
-                    <input
+                    <label htmlFor="prescripcion-3" className="block font-mono text-xs text-ink-muted mb-1">Mínimo (años)</label>
+                    <input id="prescripcion-3"
                       className={inp}
                       type="number"
                       min="0"
@@ -227,8 +237,8 @@ export default function PrescripcionPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-xs text-ink-muted mb-1">Máximo (años) *</label>
-                    <input
+                    <label htmlFor="prescripcion-4" className="block font-mono text-xs text-ink-muted mb-1">Máximo (años) *</label>
+                    <input id="prescripcion-4"
                       className={inp}
                       type="number"
                       min="0"
@@ -252,36 +262,35 @@ export default function PrescripcionPage() {
               return (
                 <div className="rounded p-3 space-y-1" style={{ background: "rgba(var(--accent-c),0.04)", border: "1px solid rgba(var(--accent-c),0.2)" }}>
                   <p className="font-mono text-xs" style={{ color: "var(--color-accent)" }}>
-                    Tramo aplicable: ordinal {t.ordinal}
+                    Tramo aplicable: CP {t.cita}
                   </p>
                   <p className="font-mono text-xs text-ink-muted">{t.desc}</p>
                   <p className="font-mono text-sm font-bold" style={{ color: "var(--color-accent)" }}>
-                    Plazo: {t.anios} {t.anios === 1 ? "año" : "años"}
+                    Plazo: {plazoTexto(t)}
                   </p>
-                  <p className="font-mono text-xs text-ink-muted mt-1">CP art. 117 ord. {t.ordinal}</p>
                 </div>
               );
             })()}
 
             {/* Fecha del delito */}
             <div>
-              <label className={lbl}>Fecha del delito</label>
-              <input className={inp} type="date" value={fechaDelito} onChange={e => setFechaDelito(e.target.value)} />
+              <label htmlFor="prescripcion-5" className={lbl}>Fecha del delito</label>
+              <input id="prescripcion-5" className={inp} type="date" value={fechaDelito} onChange={e => setFechaDelito(e.target.value)} />
             </div>
 
             {/* Referencia art. 117 */}
             <div className="rounded p-3" style={{ background: "rgba(var(--cyan-c),0.04)", border: "1px solid rgba(var(--cyan-c),0.15)" }}>
-              <p className="font-mono text-xs text-ink-muted font-semibold mb-1" style={{ color: "var(--color-cyan)" }}>Código Penal art. 117 — plazos</p>
+              <p className="font-mono text-xs text-ink-muted font-semibold mb-1" style={{ color: "var(--color-cyan)" }}>Código Penal arts. 117 y 118 — plazos</p>
               {[
-                ["1°", "Contravención",           "1 año"],
-                ["2°", "Pena ≤ 2 años",           "2 años"],
-                ["3°", "Pena 2–5 años",           "4 años"],
-                ["4°", "Pena 5–10 años",          "6 años"],
-                ["5°", "Pena 10–20 años",         "8 años"],
-                ["6°", "Pena > 20 años",          "10 años"],
+                ["117 1 a", "Penitenciaría, máx. más de 20 años", "20 años"],
+                ["117 1 b", "Penitenciaría, máx. más de 10 hasta 20", "15 años"],
+                ["117 1 c", "Penitenciaría, máx. más de 2 hasta 10", "10 años"],
+                ["117 2", "Prisión, multa, inhabilitación absoluta", "4 años"],
+                ["117 3", "Inhabilitación especial, suspensión", "2 años"],
+                ["118", "Faltas", "6 meses"],
               ].map(([ord, desc, plazo]) => (
                 <div key={ord} className="flex justify-between font-mono text-xs text-ink-muted border-b border-line last:border-0 py-1">
-                  <span><span className="text-ink opacity-60">ord. {ord}</span> — {desc}</span>
+                  <span><span className="text-ink">art. {ord}</span> — {desc}</span>
                   <span className="text-accent font-semibold">{plazo}</span>
                 </div>
               ))}
@@ -290,12 +299,15 @@ export default function PrescripcionPage() {
 
           <ResultBlock
             r={rDelito && (esContravension || parseFloat(penaMax) > 0) ? rDelito : null}
-            plazoLabel={rDelito?.tramo ? `${rDelito.tramo.anios} años (ord. ${rDelito.tramo.ordinal})` : ""}
+            plazoLabel={rDelito?.tramo ? `${plazoTexto(rDelito.tramo)} (CP ${rDelito.tramo.cita})` : ""}
           />
 
           <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-            El plazo corre desde la medianoche del día de comisión del delito (CP art. 118). No incluye causas de suspensión
-            (procesado ausente, art. 120 CP) ni de interrupción (actos procesales, art. 123 CPP 2017 / art. 128 CPP 1980).
+            Se cuenta desde la fecha indicada. El punto de partida lo fija el art. 119 CP: consumación; en la tentativa, el día en que
+            se suspendió la ejecución; en los delitos continuados, el último hecho; en los permanentes, el cese (con regla especial
+            para los delitos del art. 272 y siguientes). No considera la interrupción por orden de arresto o denuncia (art. 120) ni por
+            nuevo delito (art. 121), ni los términos especiales que fije la ley. Con acusación o condena no ejecutoriada se toma la pena
+            pedida o impuesta (art. 117, inciso final).
           </p>
         </>
       )}

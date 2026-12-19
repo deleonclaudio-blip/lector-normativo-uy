@@ -9,7 +9,7 @@ const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1
 export default function ActualizacionURPage() {
   const [capital, setCapital] = useState("");
   const [urOrigen, setUrOrigen] = useState("");
-  const [urActual, setUrActual] = useState("1951.01"); // UR enero 2026
+  const [urActual, setUrActual] = useState("1948.97"); // UR noviembre 2026 (IMPO, decreto 299/026)
 
   const r = useMemo(() => {
     const c = parseFloat(capital);
@@ -38,21 +38,21 @@ export default function ActualizacionURPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div>
-          <label className={lbl}>Capital original ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
+          <label htmlFor="actualizacion-ur-1" className={lbl}>Capital original ($)</label>
+          <input id="actualizacion-ur-1" className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>UR al momento de la obligación ($)</label>
-            <input className={inp} type="text" placeholder="p.ej. 1000" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
+            <label htmlFor="actualizacion-ur-2" className={lbl}>UR al momento de la obligación ($)</label>
+            <input id="actualizacion-ur-2" className={inp} type="text" placeholder="p.ej. 1000" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>UR actual (enero 2026: $1.951,01)</label>
-            <input className={inp} type="text" value={urActual} onChange={e => setUrActual(e.target.value)} />
+            <label htmlFor="actualizacion-ur-3" className={lbl}>UR actual (noviembre 2026: $1.948,97 — último valor publicado en impo.com.uy/valores)</label>
+            <input id="actualizacion-ur-3" className={inp} type="text" value={urActual} onChange={e => setUrActual(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs text-ink-muted">
-          Valores históricos de UR disponibles en mtss.gub.uy y bps.gub.uy. La UR se ajusta anualmente por variación de salarios.
+          Valores oficiales mes a mes en impo.com.uy/valores. La UR se fija cada mes por decreto, según la variación del índice medio de salarios.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default function ActualizacionURPage() {
       </div>
 
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        La UR se ajusta una vez por año según la variación del índice medio de salarios (IMS). Se usa para actualizar obligaciones laborales, arrendamientos y cuotas de organismos públicos.
+        La UR se fija cada mes por decreto del Poder Ejecutivo, según la variación del índice medio de salarios (IMS). Se usa para actualizar obligaciones laborales, arrendamientos y cuotas de organismos públicos.
       </p>
     </div>
   );

@@ -1,12 +1,23 @@
 .git
 node_modules
 .next
-data/
-*.db
-*.db-shm
-*.db-wal
 .env*
 npm-debug.log*
 README.md
-replica/
 .claude/
+
+# datos y respaldos: nunca dentro de la imagen (la base vive en el volumen /data)
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.db-journal
+data/
+respaldos/
+export/
+.e2e/
+
+# pruebas y material de trabajo
+test-results/
+playwright-report/
+replica/
+shots/

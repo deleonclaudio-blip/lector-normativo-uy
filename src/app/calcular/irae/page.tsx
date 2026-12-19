@@ -47,21 +47,21 @@ export default function IraePage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos del ejercicio</p>
         <div>
-          <label className={lbl}>Ingresos gravados del ejercicio ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={ingresos} onChange={e => setIngresos(e.target.value)} />
+          <label htmlFor="irae-1" className={lbl}>Ingresos gravados del ejercicio ($)</label>
+          <input id="irae-1" className={inp} type="number" min="0" placeholder="0" value={ingresos} onChange={e => setIngresos(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Gastos y costos deducibles ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={gastos} onChange={e => setGastos(e.target.value)} />
+          <label htmlFor="irae-2" className={lbl}>Gastos y costos deducibles ($)</label>
+          <input id="irae-2" className={inp} type="number" min="0" placeholder="0" value={gastos} onChange={e => setGastos(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Patrimonio fiscal al cierre ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
+          <label htmlFor="irae-3" className={lbl}>Patrimonio fiscal al cierre ($)</label>
+          <input id="irae-3" className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
           <p className="font-mono text-xs text-ink-muted mt-1">Para cálculo del IRAE mínimo (0.1% del patrimonio fiscal).</p>
         </div>
         <div>
-          <label className={lbl}>BPC vigente ($)</label>
-          <input className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
+          <label htmlFor="irae-4" className={lbl}>BPC vigente ($)</label>
+          <input id="irae-4" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
         </div>
       </div>
 

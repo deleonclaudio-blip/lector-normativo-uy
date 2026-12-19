@@ -50,25 +50,25 @@ export default function AlquilerPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Alquiler actual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.alquilerBase} onChange={e => setS(p => ({ ...p, alquilerBase: e.target.value }))} />
+            <label htmlFor="alquiler-1" className={lbl}>Alquiler actual ($)</label>
+            <input id="alquiler-1" className={inp} type="number" min="0" placeholder="0" value={s.alquilerBase} onChange={e => setS(p => ({ ...p, alquilerBase: e.target.value }))} />
           </div>
           <div />
           <div>
-            <label className={lbl}>IPC al inicio del período</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="Ej: 231.50" value={s.ipcInicio} onChange={e => setS(p => ({ ...p, ipcInicio: e.target.value }))} />
+            <label htmlFor="alquiler-2" className={lbl}>IPC al inicio del período</label>
+            <input id="alquiler-2" className={inp} type="number" min="0" step="0.01" placeholder="Ej: 231.50" value={s.ipcInicio} onChange={e => setS(p => ({ ...p, ipcInicio: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>IPC al cierre del período</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="Ej: 243.20" value={s.ipcActual} onChange={e => setS(p => ({ ...p, ipcActual: e.target.value }))} />
+            <label htmlFor="alquiler-3" className={lbl}>IPC al cierre del período</label>
+            <input id="alquiler-3" className={inp} type="number" min="0" step="0.01" placeholder="Ej: 243.20" value={s.ipcActual} onChange={e => setS(p => ({ ...p, ipcActual: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>URA al inicio del período</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="Ej: 11800" value={s.uraInicio} onChange={e => setS(p => ({ ...p, uraInicio: e.target.value }))} />
+            <label htmlFor="alquiler-4" className={lbl}>URA al inicio del período</label>
+            <input id="alquiler-4" className={inp} type="number" min="0" step="0.01" placeholder="Ej: 11800" value={s.uraInicio} onChange={e => setS(p => ({ ...p, uraInicio: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>URA al cierre del período</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="Ej: 12400" value={s.uraActual} onChange={e => setS(p => ({ ...p, uraActual: e.target.value }))} />
+            <label htmlFor="alquiler-5" className={lbl}>URA al cierre del período</label>
+            <input id="alquiler-5" className={inp} type="number" min="0" step="0.01" placeholder="Ej: 12400" value={s.uraActual} onChange={e => setS(p => ({ ...p, uraActual: e.target.value }))} />
           </div>
         </div>
         <p className="font-mono text-xs text-ink-muted">Los índices IPC y URA los publica el INE y el BCU respectivamente.</p>

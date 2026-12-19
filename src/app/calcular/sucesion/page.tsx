@@ -56,12 +56,12 @@ export default function SucesionPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Patrimonio hereditario ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.patrimonio} onChange={e => setS(p => ({ ...p, patrimonio: e.target.value }))} />
+            <label htmlFor="sucesion-1" className={lbl}>Patrimonio hereditario ($)</label>
+            <input id="sucesion-1" className={inp} type="number" min="0" placeholder="0" value={s.patrimonio} onChange={e => setS(p => ({ ...p, patrimonio: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Número de hijos</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
+            <label htmlFor="sucesion-2" className={lbl}>Número de hijos</label>
+            <input id="sucesion-2" className={inp} type="number" min="0" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
           </div>
         </div>
         <label className="flex items-center gap-2 cursor-pointer">

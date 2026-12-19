@@ -41,7 +41,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
   const byYear = orden === "anio";
   const vigFilter: VigFilter = VIG_FILTER_VALUES.includes(vigParam as VigFilter) ? (vigParam as VigFilter) : "";
   const db = getDb();
-  const docs = listDocuments(db, { withJudgments: true });
+  // solo normas: las sentencias tienen su propia página (con 13.000, esta pesaba 18 MB)
+  const docs = listDocuments(db);
+  const totalSents = (db.$client.prepare("SELECT COUNT(*) AS n FROM documents WHERE kind = 'sentencia'").get() as { n: number }).n;
 
   const vigRows = db.$client
     .prepare(
@@ -89,7 +91,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
   const groups = new Map<string, typeof docs>();
   for (const d of visibleDocs) {
     const k = byYear ? String(d.promulgatedAt?.slice(0, 4) ?? d.year ?? "Sin fecha") : d.kind;
-    groups.set(k, [...(groups.get(k) ?? []), d]);
+    const list = groups.get(k);
+    if (list) list.push(d);
+    else groups.set(k, [d]);
   }
   const keys = [...groups.keys()].sort(
     byYear ? (a, b) => b.localeCompare(a) : (a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b),
@@ -133,6 +137,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
             </span>
           )}
         </div>
+        {totalSents > 0 && (
+          <p className="mt-2 font-mono text-xs text-ink-muted">
+            Las sentencias ({totalSents.toLocaleString("es-UY")}) están en{" "}
+            <Link href="/sentencias" className="text-accent underline hover:no-underline">
+              Sentencias
+            </Link>
+            , con búsqueda y filtros por tribunal y año.
+          </p>
+        )}
       </div>
 
       {/* Agrupar */}

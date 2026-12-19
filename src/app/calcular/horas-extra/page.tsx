@@ -48,12 +48,12 @@ export default function HorasExtraPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos base</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Salario mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={salario} onChange={e => setSalario(e.target.value)} />
+            <label htmlFor="horas-extra-1" className={lbl}>Salario mensual ($)</label>
+            <input id="horas-extra-1" className={inp} type="number" min="0" placeholder="0" value={salario} onChange={e => setSalario(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Horas ordinarias al mes</label>
-            <input className={inp} type="number" min="1" placeholder="200" value={horasMes} onChange={e => setHorasMes(e.target.value)} />
+            <label htmlFor="horas-extra-2" className={lbl}>Horas ordinarias al mes</label>
+            <input id="horas-extra-2" className={inp} type="number" min="1" placeholder="200" value={horasMes} onChange={e => setHorasMes(e.target.value)} />
           </div>
         </div>
         {r && (
@@ -67,20 +67,20 @@ export default function HorasExtraPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// horas a liquidar</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Horas extra diurnas (+50%)</label>
-            <input className={inp} type="number" min="0" step="0.5" placeholder="0" value={exDiurnas} onChange={e => setExDiurnas(e.target.value)} />
+            <label htmlFor="horas-extra-3" className={lbl}>Horas extra diurnas (+50%)</label>
+            <input id="horas-extra-3" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exDiurnas} onChange={e => setExDiurnas(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Horas extra nocturnas (+75%)</label>
-            <input className={inp} type="number" min="0" step="0.5" placeholder="0" value={exNocturnas} onChange={e => setExNocturnas(e.target.value)} />
+            <label htmlFor="horas-extra-4" className={lbl}>Horas extra nocturnas (+75%)</label>
+            <input id="horas-extra-4" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exNocturnas} onChange={e => setExNocturnas(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Horas en feriado (+100%)</label>
-            <input className={inp} type="number" min="0" step="0.5" placeholder="0" value={feriado} onChange={e => setFeriado(e.target.value)} />
+            <label htmlFor="horas-extra-5" className={lbl}>Horas en feriado (+100%)</label>
+            <input id="horas-extra-5" className={inp} type="number" min="0" step="0.5" placeholder="0" value={feriado} onChange={e => setFeriado(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Horas extra en feriado (+150%)</label>
-            <input className={inp} type="number" min="0" step="0.5" placeholder="0" value={exFeriado} onChange={e => setExFeriado(e.target.value)} />
+            <label htmlFor="horas-extra-6" className={lbl}>Horas extra en feriado (+150%)</label>
+            <input id="horas-extra-6" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exFeriado} onChange={e => setExFeriado(e.target.value)} />
           </div>
         </div>
       </div>

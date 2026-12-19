@@ -81,33 +81,33 @@ export default function ReajustePage() {
         </div>
 
         <div>
-          <label className={lbl}>Monto original ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={monto} onChange={e => setMonto(e.target.value)} />
+          <label htmlFor="reajuste-1" className={lbl}>Monto original ($)</label>
+          <input id="reajuste-1" className={inp} type="number" min="0" placeholder="0" value={monto} onChange={e => setMonto(e.target.value)} />
         </div>
 
         {modo === "ipc" ? (
           <>
             <div>
-              <label className={lbl}>IPC acumulado de referencia</label>
-              <select className={inp} value={presetIpc} onChange={e => handlePreset(e.target.value)}>
+              <label htmlFor="reajuste-2" className={lbl}>IPC acumulado de referencia</label>
+              <select id="reajuste-2" className={inp} value={presetIpc} onChange={e => handlePreset(e.target.value)}>
                 <option value="">— elegir año o ingresar manual —</option>
                 {IPC_REF.map(r => <option key={r.label} value={r.value}>{r.label}</option>)}
               </select>
             </div>
             <div>
-              <label className={lbl}>Variación IPC acumulada (%)</label>
-              <input className={inp} type="number" step="0.01" placeholder="0.00" value={variacion} onChange={e => { setPresetIpc(""); setVariacion(e.target.value); }} />
+              <label htmlFor="reajuste-3" className={lbl}>Variación IPC acumulada (%)</label>
+              <input id="reajuste-3" className={inp} type="number" step="0.01" placeholder="0.00" value={variacion} onChange={e => { setPresetIpc(""); setVariacion(e.target.value); }} />
             </div>
           </>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={lbl}>UI a la fecha original ($)</label>
-              <input className={inp} type="number" step="0.01" placeholder="0.00" value={uiOrig} onChange={e => setUiOrig(e.target.value)} />
+              <label htmlFor="reajuste-4" className={lbl}>UI a la fecha original ($)</label>
+              <input id="reajuste-4" className={inp} type="number" step="0.01" placeholder="0.00" value={uiOrig} onChange={e => setUiOrig(e.target.value)} />
             </div>
             <div>
-              <label className={lbl}>UI actual ($)</label>
-              <input className={inp} type="number" step="0.01" placeholder="6.30" value={uiActual} onChange={e => setUiActual(e.target.value)} />
+              <label htmlFor="reajuste-5" className={lbl}>UI actual ($)</label>
+              <input id="reajuste-5" className={inp} type="number" step="0.01" placeholder="6.30" value={uiActual} onChange={e => setUiActual(e.target.value)} />
             </div>
           </div>
         )}

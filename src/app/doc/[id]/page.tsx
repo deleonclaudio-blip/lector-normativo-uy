@@ -53,7 +53,7 @@ const CPP_NAME = { "2017": "CPP de 2017 (Ley 19.293)", "1980": "CPP de 1980 (Dec
 export async function generateMetadata({ params }: PageProps<"/doc/[id]">): Promise<Metadata> {
   const { id } = await params;
   const data = getDocument(getDb(), id);
-  return { title: data ? (data.doc.shortTitle ?? data.doc.title) : "Norma no encontrada" };
+  return { title: data ? (data.doc.shortTitle ?? data.doc.title) : "Documento no encontrado" };
 }
 
 function headingClass(level: string) {

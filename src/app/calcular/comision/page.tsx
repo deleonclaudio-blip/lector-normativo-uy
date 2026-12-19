@@ -44,21 +44,21 @@ export default function ComisionPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Tipo de operación</label>
-            <select className={inp} value={s.tipo} onChange={e => setTipo(e.target.value as "venta" | "arrendamiento")}>
+            <label htmlFor="comision-1" className={lbl}>Tipo de operación</label>
+            <select id="comision-1" className={inp} value={s.tipo} onChange={e => setTipo(e.target.value as "venta" | "arrendamiento")}>
               <option value="venta">Compraventa</option>
               <option value="arrendamiento">Arrendamiento</option>
             </select>
           </div>
           <div>
-            <label className={lbl}>{s.tipo === "venta" ? "Precio de venta ($)" : "Alquiler mensual ($)"}</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.precio} onChange={e => setS(p => ({ ...p, precio: e.target.value }))} />
+            <label htmlFor="comision-2" className={lbl}>{s.tipo === "venta" ? "Precio de venta ($)" : "Alquiler mensual ($)"}</label>
+            <input id="comision-2" className={inp} type="number" min="0" placeholder="0" value={s.precio} onChange={e => setS(p => ({ ...p, precio: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>
+            <label htmlFor="comision-3" className={lbl}>
               {s.tipo === "venta" ? "Comisión por parte (%)" : "Comisión (% sobre primer año)"}
             </label>
-            <input className={inp} type="number" min="0" max="20" step="0.5" placeholder={s.tipo === "venta" ? "3" : "5"} value={s.pct} onChange={e => setS(p => ({ ...p, pct: e.target.value }))} />
+            <input id="comision-3" className={inp} type="number" min="0" max="20" step="0.5" placeholder={s.tipo === "venta" ? "3" : "5"} value={s.pct} onChange={e => setS(p => ({ ...p, pct: e.target.value }))} />
           </div>
         </div>
       </div>

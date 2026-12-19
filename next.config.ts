@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // subir el PDF de una sentencia (tope propio: 15 MB)
   // el filtro de acceso (proxy.ts) guarda el cuerpo de cada pedido: sin subir el tope, un PDF de más de 10 MB llegaría cortado
   experimental: { serverActions: { bodySizeLimit: "16mb" }, proxyClientMaxBodySize: "16mb" },
+  // no anunciar con qué está hecha la app
+  poweredByHeader: false,
   async headers() {
     return [
       {
@@ -31,6 +33,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: CSP },
           // obliga al navegador a usar siempre https en este dominio durante un año
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          // app personal: que ningún buscador la indexe (ni siquiera la pantalla de ingreso)
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
     ];

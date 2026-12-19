@@ -47,12 +47,12 @@ export default function IassPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Jubilación / pensión bruta mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.jubilacion} onChange={e => setS(p => ({ ...p, jubilacion: e.target.value }))} />
+            <label htmlFor="iass-1" className={lbl}>Jubilación / pensión bruta mensual ($)</label>
+            <input id="iass-1" className={inp} type="number" min="0" placeholder="0" value={s.jubilacion} onChange={e => setS(p => ({ ...p, jubilacion: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="iass-2" className={lbl}>BPC vigente ($)</label>
+            <input id="iass-2" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

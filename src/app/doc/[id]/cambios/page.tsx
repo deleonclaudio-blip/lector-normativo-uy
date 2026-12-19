@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const data = getDocument(getDb(), id);
-  return { title: data ? `Cambios — ${data.doc.shortTitle ?? data.doc.title}` : "Norma no encontrada" };
+  return { title: data ? `Cambios — ${data.doc.shortTitle ?? data.doc.title}` : "Documento no encontrado" };
 }
 
 interface ChangeRow {

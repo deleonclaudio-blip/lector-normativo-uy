@@ -10,7 +10,9 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() ?? "";
   const court = searchParams.get("court")?.trim() ?? "";
-  const limit = Math.min(parseInt(searchParams.get("limit") ?? "20", 10), 100);
+  const asked = parseInt(searchParams.get("limit") ?? "20", 10);
+  // entre 1 y 100: un número inválido o negativo (en SQLite, LIMIT -1 es «sin límite») vuelve al valor por defecto
+  const limit = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 100) : 20;
 
   const db = getDb();
 

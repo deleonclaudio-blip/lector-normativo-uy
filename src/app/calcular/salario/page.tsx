@@ -60,16 +60,16 @@ export default function SalarioPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Salario nominal mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.salario} onChange={e => setS(p => ({ ...p, salario: e.target.value }))} />
+            <label htmlFor="salario-1" className={lbl}>Salario nominal mensual ($)</label>
+            <input id="salario-1" className={inp} type="number" min="0" placeholder="0" value={s.salario} onChange={e => setS(p => ({ ...p, salario: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Hijos menores a cargo</label>
-            <input className={inp} type="number" min="0" max="20" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
+            <label htmlFor="salario-2" className={lbl}>Hijos menores a cargo</label>
+            <input id="salario-2" className={inp} type="number" min="0" max="20" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="salario-3" className={lbl}>BPC vigente ($)</label>
+            <input id="salario-3" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
         <label className="flex items-center gap-2 cursor-pointer">

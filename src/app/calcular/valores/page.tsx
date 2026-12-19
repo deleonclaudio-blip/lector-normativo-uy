@@ -3,12 +3,12 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Valores tributarios" };
 
-// Valores 2026 — BPC enero 2026, SMN desde 1/7/2026, UI 12/12/2026, UR enero 2026
+// Valores 2026 — BPC enero 2026, SMN desde 1/7/2026, UI 12/12/2026, UR noviembre 2026
 const VALORES = [
   { label: "BPC (Base de Prestaciones y Contribuciones)", valor: "$ 6.864", norma: "Decreto MTSS — enero 2026" },
   { label: "Salario Mínimo Nacional", valor: "$ 25.383", norma: "Decreto — desde 1/7/2026" },
   { label: "UI (Unidad Indexada) — referencia", valor: "$ 6,7337", norma: "BCU 12/12/2026 — varía diariamente" },
-  { label: "UR (Unidad Reajustable)", valor: "$ 1.951,01", norma: "MTSS — enero 2026" },
+  { label: "UR (Unidad Reajustable)", valor: "$ 1.948,97", norma: "Decreto 299/026 — noviembre 2026 (varía cada mes)" },
   { label: "IVA tasa básica", valor: "22%", norma: "Título 10 T.O." },
   { label: "IVA tasa mínima", valor: "10%", norma: "Título 10 T.O." },
   { label: "IRAE tasa", valor: "25%", norma: "Título 4 T.O." },

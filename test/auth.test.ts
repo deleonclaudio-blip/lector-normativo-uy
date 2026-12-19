@@ -38,7 +38,7 @@ describe("acceso con contraseña", () => {
 
   it("después de entrar solo se va a rutas propias", () => {
     expect(safeNext("/doc/1#art-3")).toBe("/doc/1#art-3");
-    for (const bad of ["https://otro.com", "//otro.com", "/\\otro.com", "/login", 3, undefined]) expect(safeNext(bad)).toBe("/");
+    for (const bad of ["https://otro.com", "//otro.com", "/\\otro.com", "/\t/otro.com", "/\n/otro.com", "/\r//otro.com", "/login", 3, undefined]) expect(safeNext(bad)).toBe("/");
   });
 
   it("10 intentos fallidos por cliente en 15 minutos; después hay que esperar", () => {

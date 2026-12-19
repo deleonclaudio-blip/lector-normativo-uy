@@ -59,24 +59,24 @@ export default function InteresesPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
 
         <div>
-          <label className={lbl}>Capital ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
+          <label htmlFor="intereses-1" className={lbl}>Capital ($)</label>
+          <input id="intereses-1" className={inp} type="number" min="0" placeholder="0" value={capital} onChange={e => setCapital(e.target.value)} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Desde</label>
-            <input className={inp} type="date" value={desde} onChange={e => setDesde(e.target.value)} />
+            <label htmlFor="intereses-2" className={lbl}>Desde</label>
+            <input id="intereses-2" className={inp} type="date" value={desde} onChange={e => setDesde(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Hasta</label>
-            <input className={inp} type="date" value={hasta} onChange={e => setHasta(e.target.value)} />
+            <label htmlFor="intereses-3" className={lbl}>Hasta</label>
+            <input id="intereses-3" className={inp} type="date" value={hasta} onChange={e => setHasta(e.target.value)} />
           </div>
         </div>
 
         <div>
-          <label className={lbl}>Referencia de tasa</label>
-          <select
+          <label htmlFor="intereses-4" className={lbl}>Referencia de tasa</label>
+          <select id="intereses-4"
             className={inp}
             value={preset}
             onChange={e => handlePreset(e.target.value)}
@@ -87,12 +87,12 @@ export default function InteresesPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Tasa anual nominal (%)</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={tasaAnual} onChange={e => setTasaAnual(e.target.value)} />
+            <label htmlFor="intereses-5" className={lbl}>Tasa anual nominal (%)</label>
+            <input id="intereses-5" className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={tasaAnual} onChange={e => setTasaAnual(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Modalidad</label>
-            <select className={inp} value={modalidad} onChange={e => setModalidad(e.target.value as "simple" | "compuesto")}>
+            <label htmlFor="intereses-6" className={lbl}>Modalidad</label>
+            <select id="intereses-6" className={inp} value={modalidad} onChange={e => setModalidad(e.target.value as "simple" | "compuesto")}>
               <option value="simple">Interés simple</option>
               <option value="compuesto">Interés compuesto</option>
             </select>

@@ -67,20 +67,20 @@ export default function IrpfIndependientePage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Ingresos brutos del bimestre ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.ingresosBimestre} onChange={e => setS(p => ({ ...p, ingresosBimestre: e.target.value }))} />
+            <label htmlFor="irpf-independiente-1" className={lbl}>Ingresos brutos del bimestre ($)</label>
+            <input id="irpf-independiente-1" className={inp} type="number" min="0" placeholder="0" value={s.ingresosBimestre} onChange={e => setS(p => ({ ...p, ingresosBimestre: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Retenciones ya acumuladas ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.retencionesAcumuladas} onChange={e => setS(p => ({ ...p, retencionesAcumuladas: e.target.value }))} />
+            <label htmlFor="irpf-independiente-2" className={lbl}>Retenciones ya acumuladas ($)</label>
+            <input id="irpf-independiente-2" className={inp} type="number" min="0" placeholder="0" value={s.retencionesAcumuladas} onChange={e => setS(p => ({ ...p, retencionesAcumuladas: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Hijos menores a cargo</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
+            <label htmlFor="irpf-independiente-3" className={lbl}>Hijos menores a cargo</label>
+            <input id="irpf-independiente-3" className={inp} type="number" min="0" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="irpf-independiente-4" className={lbl}>BPC vigente ($)</label>
+            <input id="irpf-independiente-4" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

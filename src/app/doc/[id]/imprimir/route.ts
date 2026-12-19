@@ -1,3 +1,4 @@
+import { hasSession } from "@/lib/session";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
@@ -22,9 +23,11 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // el filtro general ya lo exige; se vuelve a comprobar por si el filtro cambia
+  if (!(await hasSession())) return new NextResponse("Necesitás entrar con la contraseña.", { status: 401 });
   const { id } = await params;
   const data = getDocument(getDb(), id);
-  if (!data) return new NextResponse("Norma no encontrada", { status: 404 });
+  if (!data) return new NextResponse("Documento no encontrado", { status: 404 });
   const { doc, sections } = data;
 
   const today = new Date().toLocaleDateString("es-UY", { day: "2-digit", month: "2-digit", year: "numeric" });

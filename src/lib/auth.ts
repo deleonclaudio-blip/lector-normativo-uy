@@ -63,7 +63,14 @@ export function isAllowed(token: string | undefined, env: NodeJS.ProcessEnv = pr
 
 /** Destino seguro después de entrar: solo rutas propias. */
 export function safeNext(next: unknown): string {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !next.startsWith("/login")
-    ? next
-    : "/";
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("/login")) return "/";
+  // los navegadores ignoran tabulaciones y saltos de línea en una dirección: "/\t/otro.sitio" sería "//otro.sitio"
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return "/";
+  try {
+    const base = "https://cadef.invalid";
+    const u = new URL(next, base);
+    return u.origin === base ? u.pathname + u.search + u.hash : "/";
+  } catch {
+    return "/";
+  }
 }

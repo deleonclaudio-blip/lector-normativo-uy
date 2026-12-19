@@ -69,24 +69,24 @@ export default function BpsAutonomoPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div>
-          <label className={lbl}>BPC vigente ($)</label>
-          <input className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
+          <label htmlFor="bps-autonomo-1" className={lbl}>BPC vigente ($)</label>
+          <input id="bps-autonomo-1" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Categoría de ficto</label>
-          <select className={inp} value={catIdx} onChange={e => setCatIdx(Number(e.target.value))}>
+          <label htmlFor="bps-autonomo-2" className={lbl}>Categoría de ficto</label>
+          <select id="bps-autonomo-2" className={inp} value={catIdx} onChange={e => setCatIdx(Number(e.target.value))}>
             {CATEGORIAS.map((c, i) => <option key={i} value={i}>{c.label}</option>)}
           </select>
         </div>
         {cat.ficto === 0 && (
           <div>
-            <label className={lbl}>Ingreso declarado mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={ingresoReal} onChange={e => setIngresoReal(e.target.value)} />
+            <label htmlFor="bps-autonomo-3" className={lbl}>Ingreso declarado mensual ($)</label>
+            <input id="bps-autonomo-3" className={inp} type="number" min="0" placeholder="0" value={ingresoReal} onChange={e => setIngresoReal(e.target.value)} />
           </div>
         )}
         <div>
-          <label className={lbl}>Categoría FONASA</label>
-          <select className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
+          <label htmlFor="bps-autonomo-4" className={lbl}>Categoría FONASA</label>
+          <select id="bps-autonomo-4" className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
             {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label} ({f.tasa}%)</option>)}
           </select>
         </div>

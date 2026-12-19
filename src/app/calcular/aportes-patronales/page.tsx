@@ -82,23 +82,23 @@ export default function AportesPatronalesPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Salario nominal mensual ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={salario} onChange={e => setSalario(e.target.value)} />
+            <label htmlFor="aportes-patronales-1" className={lbl}>Salario nominal mensual ($)</label>
+            <input id="aportes-patronales-1" className={inp} type="number" min="0" placeholder="0" value={salario} onChange={e => setSalario(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <label htmlFor="aportes-patronales-2" className={lbl}>BPC vigente ($)</label>
+            <input id="aportes-patronales-2" className={inp} type="number" min="0" placeholder="6864" value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
         </div>
         <div>
-          <label className={lbl}>Sector de actividad (tasa BSE)</label>
-          <select className={inp} value={sectorIdx} onChange={e => setSectorIdx(Number(e.target.value))}>
+          <label htmlFor="aportes-patronales-3" className={lbl}>Sector de actividad (tasa BSE)</label>
+          <select id="aportes-patronales-3" className={inp} value={sectorIdx} onChange={e => setSectorIdx(Number(e.target.value))}>
             {SECTORES.map((s, i) => <option key={i} value={i}>{s.label} ({s.bse}%)</option>)}
           </select>
         </div>
         <div>
-          <label className={lbl}>Categoría FONASA del trabajador</label>
-          <select className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
+          <label htmlFor="aportes-patronales-4" className={lbl}>Categoría FONASA del trabajador</label>
+          <select id="aportes-patronales-4" className={inp} value={fonasaIdx} onChange={e => setFonasaIdx(Number(e.target.value))}>
             {FONASA_CATS.map((f, i) => <option key={i} value={i}>{f.label} ({f.tasa}%)</option>)}
           </select>
         </div>

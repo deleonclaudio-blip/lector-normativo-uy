@@ -199,6 +199,10 @@ export default function TranscriptorPage() {
         <p className="text-sm mt-1" style={{ color: "var(--color-ink)", opacity: 0.6 }}>
           Dictado en tiempo real · Web Speech API · Chrome / Edge
         </p>
+        <p role="note" className="mt-2 rounded border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
+          Aviso de privacidad: para transcribir, Chrome y Edge envían el audio a los servidores de Google o Microsoft.
+          No lo uses para audiencias, declaraciones ni datos reservados.
+        </p>
       </div>
 
       {!supported && (
@@ -232,7 +236,7 @@ export default function TranscriptorPage() {
           {segments.length === 0 && !partial && (
             <p
               className="font-mono text-sm italic"
-              style={{ color: "var(--color-ink)", opacity: 0.35 }}
+              style={{ color: "var(--color-ink-muted)" }}
             >
               El texto transcripto aparecerá aquí…
             </p>
@@ -262,14 +266,14 @@ export default function TranscriptorPage() {
               {showTs && (
                 <span
                   className="font-mono text-xs flex-shrink-0 pt-0.5"
-                  style={{ color: "var(--color-cyan)", opacity: 0.25, minWidth: 70 }}
+                  style={{ color: "var(--color-cyan)", opacity: 0.75, minWidth: 70 }}
                 >
                   [{partialTsRef.current || "…"}]
                 </span>
               )}
               <span
                 className="font-mono text-sm leading-relaxed italic"
-                style={{ color: "var(--color-ink)", opacity: 0.4 }}
+                style={{ color: "var(--color-ink-muted)" }}
               >
                 {partial}
               </span>
@@ -287,7 +291,7 @@ export default function TranscriptorPage() {
         >
           <span
             className="font-mono text-xs"
-            style={{ color: "var(--color-ink)", opacity: 0.4 }}
+            style={{ color: "var(--color-ink-muted)" }}
           >
             {wordCount} palabra{wordCount !== 1 ? "s" : ""} ·{" "}
             {charCount} carácter{charCount !== 1 ? "es" : ""}
@@ -296,7 +300,7 @@ export default function TranscriptorPage() {
             {/* Status dot */}
             <span
               className="font-mono text-xs"
-              style={{ color: listening ? "#ff4444" : "var(--color-ink)", opacity: listening ? 1 : 0.4 }}
+              style={{ color: listening ? "#ff6b6b" : "var(--color-ink-muted)" }}
             >
               {listening ? "● escuchando" : "○ inactivo"}
             </span>
@@ -325,6 +329,7 @@ export default function TranscriptorPage() {
 
         {/* Language */}
         <select
+          aria-label="Idioma de la transcripción"
           value={lang}
           onChange={(e) => setLang(e.target.value)}
           className="font-mono text-xs rounded px-2"
@@ -333,7 +338,7 @@ export default function TranscriptorPage() {
             background: "var(--color-surface)",
             border: "1px solid #2a2a2a",
             color: "var(--color-ink)",
-            opacity: 0.7,
+            opacity: 1,
             outline: "none",
           }}
         >
@@ -410,7 +415,7 @@ export default function TranscriptorPage() {
       {/* Nota */}
       <p
         className="font-mono text-xs text-center"
-        style={{ color: "var(--color-ink)", opacity: 0.3 }}
+        style={{ color: "var(--color-ink-muted)" }}
       >
         Requiere Chrome o Edge · El audio se procesa localmente por el navegador
       </p>

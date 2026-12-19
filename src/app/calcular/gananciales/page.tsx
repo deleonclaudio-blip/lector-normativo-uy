@@ -40,12 +40,12 @@ export default function GanancialePage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// masa ganancial</p>
         <div>
-          <label className={lbl}>Activos gananciales (adquiridos durante el matrimonio) ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={activosComunes} onChange={e => setActivosComunes(e.target.value)} />
+          <label htmlFor="gananciales-1" className={lbl}>Activos gananciales (adquiridos durante el matrimonio) ($)</label>
+          <input id="gananciales-1" className={inp} type="number" min="0" placeholder="0" value={activosComunes} onChange={e => setActivosComunes(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Deudas y cargas gananciales ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={deudas} onChange={e => setDeudas(e.target.value)} />
+          <label htmlFor="gananciales-2" className={lbl}>Deudas y cargas gananciales ($)</label>
+          <input id="gananciales-2" className={inp} type="number" min="0" placeholder="0" value={deudas} onChange={e => setDeudas(e.target.value)} />
         </div>
       </div>
 
@@ -53,12 +53,12 @@ export default function GanancialePage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// bienes propios (excluidos de la masa)</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Bienes propios del cónyuge A ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={bienPropioA} onChange={e => setBienPropioA(e.target.value)} />
+            <label htmlFor="gananciales-3" className={lbl}>Bienes propios del cónyuge A ($)</label>
+            <input id="gananciales-3" className={inp} type="number" min="0" placeholder="0" value={bienPropioA} onChange={e => setBienPropioA(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Bienes propios del cónyuge B ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={bienPropioB} onChange={e => setBienPropioB(e.target.value)} />
+            <label htmlFor="gananciales-4" className={lbl}>Bienes propios del cónyuge B ($)</label>
+            <input id="gananciales-4" className={inp} type="number" min="0" placeholder="0" value={bienPropioB} onChange={e => setBienPropioB(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs text-ink-muted">Bienes propios: preexistentes al matrimonio, recibidos por herencia o donación durante el matrimonio.</p>

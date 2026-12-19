@@ -48,8 +48,8 @@ export default function MilesimasPHPage() {
           {unidades.map((u, i) => (
             <div key={i} className="flex items-end gap-2">
               <div className="flex-1">
-                <label className={lbl}>Unidad {i + 1}</label>
-                <input className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={u} onChange={e => setUnidad(i, e.target.value)} />
+                <label htmlFor="milesimas-ph-1" className={lbl}>Unidad {i + 1}</label>
+                <input id="milesimas-ph-1" className={inp} type="number" min="0" step="0.01" placeholder="0.00" value={u} onChange={e => setUnidad(i, e.target.value)} />
               </div>
               {unidades.length > 2 && (
                 <button onClick={() => removeUnidad(i)}

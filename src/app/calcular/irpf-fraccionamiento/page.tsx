@@ -58,34 +58,34 @@ export default function IrpfFraccionamientoPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// inmueble original</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Costo de adquisición total ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={costoAdquisicion} onChange={e => setCostoAdquisicion(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-1" className={lbl}>Costo de adquisición total ($)</label>
+            <input id="irpf-fraccionamiento-1" className={inp} type="number" min="0" placeholder="0" value={costoAdquisicion} onChange={e => setCostoAdquisicion(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Superficie total original (m²)</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="0" value={superficieTotal} onChange={e => setSuperficieTotal(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-2" className={lbl}>Superficie total original (m²)</label>
+            <input id="irpf-fraccionamiento-2" className={inp} type="number" min="0" step="0.01" placeholder="0" value={superficieTotal} onChange={e => setSuperficieTotal(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// fracción a vender</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Superficie vendida (m²)</label>
-            <input className={inp} type="number" min="0" step="0.01" placeholder="0" value={superficieVendida} onChange={e => setSuperficieVendida(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-3" className={lbl}>Superficie vendida (m²)</label>
+            <input id="irpf-fraccionamiento-3" className={inp} type="number" min="0" step="0.01" placeholder="0" value={superficieVendida} onChange={e => setSuperficieVendida(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Precio de venta ($) — opcional</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={precioVenta} onChange={e => setPrecioVenta(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-4" className={lbl}>Precio de venta ($) — opcional</label>
+            <input id="irpf-fraccionamiento-4" className={inp} type="number" min="0" placeholder="0" value={precioVenta} onChange={e => setPrecioVenta(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// actualización por UI — opcional</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>UI a la fecha de adquisición</label>
-            <input className={inp} type="text" placeholder="p.ej. 1,284" value={uiAdquisicion} onChange={e => setUiAdquisicion(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-5" className={lbl}>UI a la fecha de adquisición</label>
+            <input id="irpf-fraccionamiento-5" className={inp} type="text" placeholder="p.ej. 1,284" value={uiAdquisicion} onChange={e => setUiAdquisicion(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>UI a la fecha de venta (actual: 6,7337)</label>
-            <input className={inp} type="text" value={uiVenta} onChange={e => setUiVenta(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-6" className={lbl}>UI a la fecha de venta (actual: 6,7337)</label>
+            <input id="irpf-fraccionamiento-6" className={inp} type="text" value={uiVenta} onChange={e => setUiVenta(e.target.value)} />
           </div>
         </div>
       </div>

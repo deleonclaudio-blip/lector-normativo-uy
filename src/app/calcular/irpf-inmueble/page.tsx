@@ -55,29 +55,29 @@ export default function IrpfInmueblePage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Criterio</label>
-            <select className={inp} value={s.criterio} onChange={e => setS(p => ({ ...p, criterio: e.target.value as "ficto" | "real" }))}>
+            <label htmlFor="irpf-inmueble-1" className={lbl}>Criterio</label>
+            <select id="irpf-inmueble-1" className={inp} value={s.criterio} onChange={e => setS(p => ({ ...p, criterio: e.target.value as "ficto" | "real" }))}>
               <option value="ficto">Ficto (2.5% del precio)</option>
               <option value="real">Real (precio − costo actualizado)</option>
             </select>
           </div>
           <div>
-            <label className={lbl}>Precio de venta ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.precioVenta} onChange={e => setS(p => ({ ...p, precioVenta: e.target.value }))} />
+            <label htmlFor="irpf-inmueble-2" className={lbl}>Precio de venta ($)</label>
+            <input id="irpf-inmueble-2" className={inp} type="number" min="0" placeholder="0" value={s.precioVenta} onChange={e => setS(p => ({ ...p, precioVenta: e.target.value }))} />
           </div>
           {s.criterio === "real" && (
             <>
               <div>
-                <label className={lbl}>Costo de adquisición ($)</label>
-                <input className={inp} type="number" min="0" placeholder="0" value={s.costoAdquisicion} onChange={e => setS(p => ({ ...p, costoAdquisicion: e.target.value }))} />
+                <label htmlFor="irpf-inmueble-3" className={lbl}>Costo de adquisición ($)</label>
+                <input id="irpf-inmueble-3" className={inp} type="number" min="0" placeholder="0" value={s.costoAdquisicion} onChange={e => setS(p => ({ ...p, costoAdquisicion: e.target.value }))} />
               </div>
               <div>
-                <label className={lbl}>UI a la fecha de adquisición</label>
-                <input className={inp} type="number" min="0" step="0.01" placeholder="1" value={s.uiAdquisicion} onChange={e => setS(p => ({ ...p, uiAdquisicion: e.target.value }))} />
+                <label htmlFor="irpf-inmueble-4" className={lbl}>UI a la fecha de adquisición</label>
+                <input id="irpf-inmueble-4" className={inp} type="number" min="0" step="0.01" placeholder="1" value={s.uiAdquisicion} onChange={e => setS(p => ({ ...p, uiAdquisicion: e.target.value }))} />
               </div>
               <div>
-                <label className={lbl}>UI actual</label>
-                <input className={inp} type="number" min="0" step="0.01" placeholder="6.26" value={s.uiActual} onChange={e => setS(p => ({ ...p, uiActual: e.target.value }))} />
+                <label htmlFor="irpf-inmueble-5" className={lbl}>UI actual</label>
+                <input id="irpf-inmueble-5" className={inp} type="number" min="0" step="0.01" placeholder="6.26" value={s.uiActual} onChange={e => setS(p => ({ ...p, uiActual: e.target.value }))} />
               </div>
             </>
           )}

@@ -60,24 +60,24 @@ export default function PatrimonioPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// activos (valor real)</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Inmuebles ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.inmuebles} onChange={e => setS(p => ({ ...p, inmuebles: e.target.value }))} />
+            <label htmlFor="patrimonio-1" className={lbl}>Inmuebles ($)</label>
+            <input id="patrimonio-1" className={inp} type="number" min="0" placeholder="0" value={s.inmuebles} onChange={e => setS(p => ({ ...p, inmuebles: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Vehículos ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.vehiculos} onChange={e => setS(p => ({ ...p, vehiculos: e.target.value }))} />
+            <label htmlFor="patrimonio-2" className={lbl}>Vehículos ($)</label>
+            <input id="patrimonio-2" className={inp} type="number" min="0" placeholder="0" value={s.vehiculos} onChange={e => setS(p => ({ ...p, vehiculos: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Otros activos ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.otros} onChange={e => setS(p => ({ ...p, otros: e.target.value }))} />
+            <label htmlFor="patrimonio-3" className={lbl}>Otros activos ($)</label>
+            <input id="patrimonio-3" className={inp} type="number" min="0" placeholder="0" value={s.otros} onChange={e => setS(p => ({ ...p, otros: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>Pasivos deducibles ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={s.pasivos} onChange={e => setS(p => ({ ...p, pasivos: e.target.value }))} />
+            <label htmlFor="patrimonio-4" className={lbl}>Pasivos deducibles ($)</label>
+            <input id="patrimonio-4" className={inp} type="number" min="0" placeholder="0" value={s.pasivos} onChange={e => setS(p => ({ ...p, pasivos: e.target.value }))} />
           </div>
           <div>
-            <label className={lbl}>BPC vigente ($)</label>
-            <input className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <label htmlFor="patrimonio-5" className={lbl}>BPC vigente ($)</label>
+            <input id="patrimonio-5" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

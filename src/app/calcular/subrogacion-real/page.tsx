@@ -46,23 +46,23 @@ export default function SubrogacionRealPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos del bien</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Precio de compra original ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={precioCompra} onChange={e => setPrecioCompra(e.target.value)} />
+            <label htmlFor="subrogacion-real-1" className={lbl}>Precio de compra original ($)</label>
+            <input id="subrogacion-real-1" className={inp} type="number" min="0" placeholder="0" value={precioCompra} onChange={e => setPrecioCompra(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Valor actual del bien ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={valorActual} onChange={e => setValorActual(e.target.value)} />
+            <label htmlFor="subrogacion-real-2" className={lbl}>Valor actual del bien ($)</label>
+            <input id="subrogacion-real-2" className={inp} type="number" min="0" placeholder="0" value={valorActual} onChange={e => setValorActual(e.target.value)} />
           </div>
         </div>
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// fondos propios aportados</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Aporte propio cónyuge A ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={aportePropioA} onChange={e => setAportePropioA(e.target.value)} />
+            <label htmlFor="subrogacion-real-3" className={lbl}>Aporte propio cónyuge A ($)</label>
+            <input id="subrogacion-real-3" className={inp} type="number" min="0" placeholder="0" value={aportePropioA} onChange={e => setAportePropioA(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Aporte propio cónyuge B ($)</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={aportePropioB} onChange={e => setAportePropioB(e.target.value)} />
+            <label htmlFor="subrogacion-real-4" className={lbl}>Aporte propio cónyuge B ($)</label>
+            <input id="subrogacion-real-4" className={inp} type="number" min="0" placeholder="0" value={aportePropioB} onChange={e => setAportePropioB(e.target.value)} />
           </div>
         </div>
       </div>

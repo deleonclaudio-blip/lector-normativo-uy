@@ -79,28 +79,28 @@ export default function ComputoPenaPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Cómputo de pena
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Prisión preventiva imputable · libertad condicional · salidas transitorias</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Prisión preventiva imputable · libertad anticipada · fracciones de la pena</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
         <div>
-          <label className={lbl}>Fecha de primera detención (prisión preventiva)</label>
-          <input className={inp} type="date" value={fechaDetencion} onChange={e => setFechaDetencion(e.target.value)} />
+          <label htmlFor="computo-pena-1" className={lbl}>Fecha de primera detención (prisión preventiva)</label>
+          <input id="computo-pena-1" className={inp} type="date" value={fechaDetencion} onChange={e => setFechaDetencion(e.target.value)} />
           <p className="font-mono text-xs text-ink-muted mt-1">Dejar vacío si no hubo preventiva imputable.</p>
         </div>
         <div>
-          <label className={lbl}>Fecha de sentencia condenatoria</label>
-          <input className={inp} type="date" value={fechaSentencia} onChange={e => setFechaSentencia(e.target.value)} />
+          <label htmlFor="computo-pena-2" className={lbl}>Fecha de sentencia condenatoria</label>
+          <input id="computo-pena-2" className={inp} type="date" value={fechaSentencia} onChange={e => setFechaSentencia(e.target.value)} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Pena — años</label>
-            <input className={inp} type="number" min="0" placeholder="0" value={penaAnios} onChange={e => setPenaAnios(e.target.value)} />
+            <label htmlFor="computo-pena-3" className={lbl}>Pena — años</label>
+            <input id="computo-pena-3" className={inp} type="number" min="0" placeholder="0" value={penaAnios} onChange={e => setPenaAnios(e.target.value)} />
           </div>
           <div>
-            <label className={lbl}>Pena — meses adicionales</label>
-            <input className={inp} type="number" min="0" max="11" placeholder="0" value={penaMeses} onChange={e => setPenaMeses(e.target.value)} />
+            <label htmlFor="computo-pena-4" className={lbl}>Pena — meses adicionales</label>
+            <input id="computo-pena-4" className={inp} type="number" min="0" max="11" placeholder="0" value={penaMeses} onChange={e => setPenaMeses(e.target.value)} />
           </div>
         </div>
       </div>
@@ -124,10 +124,10 @@ export default function ComputoPenaPage() {
 
             <div className="mt-4 space-y-2">
               {[
-                { label: "Salidas transitorias (1/3 — art. 10 Ley 17.897)", date: r.unTercio, color: "#0ea5e9" },
-                { label: "Libertad condicional (1/2 — art. 7 Ley 17.897)", date: r.mitad, color: "var(--color-accent)" },
-                { label: "Libertad anticipada (2/3 — CP art. 109)", date: r.dosTercios, color: "#a855f7" },
-                { label: "Fin total de pena", date: r.finTotal, color: "#ef4444" },
+                { label: "1/3 de la pena — referencia para salidas transitorias (verificar régimen)", date: r.unTercio, color: "#38bdf8" },
+                { label: "1/2 — libertad anticipada facultativa, penitenciaría (CPP 1980 art. 328 num. 1)", date: r.mitad, color: "#4ade80" },
+                { label: "2/3 — libertad anticipada, se concede salvo resolución fundada (CPP 1980 art. 328 num. 3)", date: r.dosTercios, color: "#c084fc" },
+                { label: "Fin total de pena", date: r.finTotal, color: "#f87171" },
               ].map(({ label, date, color }) => {
                 const pasado = date <= new Date();
                 return (
@@ -144,7 +144,9 @@ export default function ComputoPenaPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Cómputo aproximado (1 mes = 30 días). La libertad condicional requiere informe de conducta favorable. Verificar con expediente.
+        Cómputo aproximado (1 mes = 30 días). Las fracciones siguen el art. 328 del CPP de 1980 (texto verificado en IMPO); la
+        libertad condicional del art. 327 no depende de una fracción de la pena. Para causas del CPP 2017 y hechos alcanzados por la
+        Ley 19.889 rigen otras reglas, con exclusiones según el delito: verificar el régimen aplicable y el expediente.
       </p>
     </div>
   );

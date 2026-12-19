@@ -57,17 +57,17 @@ export default function DonacionInoficiosaPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos del donante</p>
         <div>
-          <label className={lbl}>Patrimonio neto del donante ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
+          <label htmlFor="donacion-inoficiosa-1" className={lbl}>Patrimonio neto del donante ($)</label>
+          <input id="donacion-inoficiosa-1" className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Valor de la donación ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={donacion} onChange={e => setDonacion(e.target.value)} />
+          <label htmlFor="donacion-inoficiosa-2" className={lbl}>Valor de la donación ($)</label>
+          <input id="donacion-inoficiosa-2" className={inp} type="number" min="0" placeholder="0" value={donacion} onChange={e => setDonacion(e.target.value)} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={lbl}>Número de hijos / descendientes</label>
-            <input className={inp} type="number" min="0" max="20" placeholder="0" value={hijos} onChange={e => setHijos(e.target.value)} />
+            <label htmlFor="donacion-inoficiosa-3" className={lbl}>Número de hijos / descendientes</label>
+            <input id="donacion-inoficiosa-3" className={inp} type="number" min="0" max="20" placeholder="0" value={hijos} onChange={e => setHijos(e.target.value)} />
           </div>
           <div className="flex items-end pb-0.5">
             <label className="flex items-center gap-2 cursor-pointer">

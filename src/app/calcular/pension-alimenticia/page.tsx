@@ -58,12 +58,12 @@ export default function PensionAlimenticiaPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos del obligado</p>
         <div>
-          <label className={lbl}>Ingresos netos mensuales del obligado ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={ingresos} onChange={e => setIngresos(e.target.value)} />
+          <label htmlFor="pension-alimenticia-1" className={lbl}>Ingresos netos mensuales del obligado ($)</label>
+          <input id="pension-alimenticia-1" className={inp} type="number" min="0" placeholder="0" value={ingresos} onChange={e => setIngresos(e.target.value)} />
         </div>
         <div>
-          <label className={lbl}>Número de hijos alimentarios</label>
-          <select className={inp} value={hijos} onChange={e => setHijos(e.target.value)}>
+          <label htmlFor="pension-alimenticia-2" className={lbl}>Número de hijos alimentarios</label>
+          <select id="pension-alimenticia-2" className={inp} value={hijos} onChange={e => setHijos(e.target.value)}>
             {[1, 2, 3].map(n => <option key={n} value={n}>{n} hijo{n > 1 ? "s" : ""}</option>)}
             <option value="4">4 o más hijos</option>
           </select>

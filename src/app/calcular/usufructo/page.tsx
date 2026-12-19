@@ -72,19 +72,19 @@ export default function UsufructoPage() {
         </div>
 
         <div>
-          <label className={lbl}>Valor total del bien ($)</label>
-          <input className={inp} type="number" min="0" placeholder="0" value={valor} onChange={e => setValor(e.target.value)} />
+          <label htmlFor="usufructo-1" className={lbl}>Valor total del bien ($)</label>
+          <input id="usufructo-1" className={inp} type="number" min="0" placeholder="0" value={valor} onChange={e => setValor(e.target.value)} />
         </div>
 
         {tipo === "vitalicio" ? (
           <div>
-            <label className={lbl}>Edad del usufructuario (años)</label>
-            <input className={inp} type="number" min="1" max="120" placeholder="45" value={edad} onChange={e => setEdad(e.target.value)} />
+            <label htmlFor="usufructo-2" className={lbl}>Edad del usufructuario (años)</label>
+            <input id="usufructo-2" className={inp} type="number" min="1" max="120" placeholder="45" value={edad} onChange={e => setEdad(e.target.value)} />
           </div>
         ) : (
           <div>
-            <label className={lbl}>Duración del usufructo (años)</label>
-            <input className={inp} type="number" min="1" placeholder="10" value={anos} onChange={e => setAnos(e.target.value)} />
+            <label htmlFor="usufructo-3" className={lbl}>Duración del usufructo (años)</label>
+            <input id="usufructo-3" className={inp} type="number" min="1" placeholder="10" value={anos} onChange={e => setAnos(e.target.value)} />
           </div>
         )}
       </div>
