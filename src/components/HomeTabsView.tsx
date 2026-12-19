@@ -107,7 +107,7 @@ const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteK
   { href: "/calcular/plazos",            label: "Plazos procesales",      sub: "CGP · CPP · Laboral",    palette: "indigo" },
   { href: "/calcular/irpf-cat1",         label: "IRPF Cat. I",            sub: "dividendos · intereses",  palette: "gold" },
   { href: "/calcular/aportes-patronales",label: "Aportes patronales",     sub: "costo empleador total",  palette: "orange" },
-  { href: "/calcular/horas-extra",       label: "Horas extra",            sub: "Ley 5.350",              palette: "orange" },
+  { href: "/calcular/horas-extra",       label: "Horas extra",            sub: "Ley 15.996",             palette: "orange" },
   { href: "/calcular/desempleo",         label: "Desempleo",              sub: "BPS subsidio",           palette: "blue" },
   { href: "/calcular/bps-autonomo",      label: "BPS unipersonal",        sub: "tabla oficial BPS",        palette: "teal" },
   { href: "/calcular/irae",              label: "IRAE",                   sub: "25% / mínimo patrimonio",palette: "cyan" },

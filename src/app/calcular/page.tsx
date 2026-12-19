@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Calculadoras" };
 
 const CALCS = [
   // Laboral
-  { href: "/calcular/liquidacion",        label: "Liquidación de egreso",        desc: "Indemnización, preaviso, aguinaldo, licencia y salario vacacional.", grupo: "Laboral" },
+  { href: "/calcular/liquidacion",        label: "Liquidación de egreso",        desc: "Indemnización por despido, aguinaldo, licencia y salario vacacional.", grupo: "Laboral" },
   { href: "/calcular/salario",            label: "Salario líquido",              desc: "Aportes BPS, IRPF Cat. II y costo total para el empleador.", grupo: "Laboral" },
   { href: "/calcular/aportes-patronales", label: "Aportes patronales",           desc: "Costo total empleador: BPS, FONASA, BSE, FRL, con detalle por trabajador.", grupo: "Laboral" },
   { href: "/calcular/multas-no-registro", label: "Trabajo no registrado",        desc: "Multas Ley 18.099 por trabajo no registrado o mal registrado.", grupo: "Laboral" },
@@ -24,8 +24,8 @@ const CALCS = [
   // Financiero / deuda
   { href: "/calcular/intereses",          label: "Intereses moratorios",         desc: "Interés simple o compuesto sobre capital adeudado. Tasas DGI, BCU, BPS.", grupo: "Deuda" },
   { href: "/calcular/reajuste",           label: "Reajuste histórico IPC / UI",  desc: "Actualización de montos históricos por variación del IPC o de la UI.", grupo: "Deuda" },
-  { href: "/calcular/horas-extra",         label: "Horas extra",                  desc: "Recargos Ley 5.350: extra diurna 50%, nocturna 75%, feriado 100%.", grupo: "Laboral" },
-  { href: "/calcular/desempleo",           label: "Subsidio por desempleo",       desc: "BPS Ley 15.180: 50% promedio 6 meses, tope 6 BPC, duración 6 meses.", grupo: "Laboral" },
+  { href: "/calcular/horas-extra",         label: "Horas extra",                  desc: "Ley 15.996: recargo 100% día hábil, 150% feriado o descanso; nocturnidad.", grupo: "Laboral" },
+  { href: "/calcular/desempleo",           label: "Subsidio por desempleo",       desc: "DL 15.180: escala 66% a 40% del promedio de 6 meses, topes en BPC.", grupo: "Laboral" },
   { href: "/calcular/bps-autonomo",        label: "BPS unipersonal",              desc: "Aporte mensual de una unipersonal sin dependientes, según la tabla oficial del BPS.", grupo: "Laboral" },
   // Tributario
   { href: "/calcular/irae",                label: "IRAE",                         desc: "25% sobre renta neta vs mínimo patrimonial 0.1%. El mayor de los dos.", grupo: "Tributario" },

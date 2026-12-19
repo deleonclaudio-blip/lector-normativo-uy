@@ -11,7 +11,7 @@ export default function HorasExtraPage() {
   const [horasMes, setHorasMes] = useState("200");
   const [exDiurnas, setExDiurnas] = useState("");
   const [exNocturnas, setExNocturnas] = useState("");
-  const [feriado, setFeriado] = useState("");
+  const [pctNoct, setPctNoct] = useState("20");
   const [exFeriado, setExFeriado] = useState("");
 
   const r = useMemo(() => {
@@ -22,17 +22,16 @@ export default function HorasExtraPage() {
     const vh = S / hm; // valor hora ordinaria
     const nExD = parseFloat(exDiurnas) || 0;
     const nExN = parseFloat(exNocturnas) || 0;
-    const nFer = parseFloat(feriado) || 0;
+    const pN = Math.max(20, parseFloat(pctNoct) || 20) / 100; // Ley 19.313 art. 3: mínimo 20%
     const nExF = parseFloat(exFeriado) || 0;
 
-    const montoExD = nExD * vh * 1.5;    // extra diurna: +50%
-    const montoExN = nExN * vh * 1.75;   // extra nocturna: +75%
-    const montoFer = nFer * vh * 2;      // feriado: +100%
-    const montoExF = nExF * vh * 2.5;    // extra en feriado: +150%
-    const total = montoExD + montoExN + montoFer + montoExF;
+    const montoExD = nExD * vh * 2;      // extra en día hábil: +100% (Ley 15.996 art. 1)
+    const montoExF = nExF * vh * 2.5;    // extra en feriado o descanso: +150% (Ley 15.996 art. 1)
+    const montoExN = nExN * vh * pN;     // sobretasa nocturna sobre horas nocturnas (Ley 19.313)
+    const total = montoExD + montoExN + montoExF;
 
-    return { vh, montoExD, montoExN, montoFer, montoExF, total, nExD, nExN, nFer, nExF };
-  }, [salario, horasMes, exDiurnas, exNocturnas, feriado, exFeriado]);
+    return { vh, montoExD, montoExN, montoExF, total, nExD, nExN, nExF, pN };
+  }, [salario, horasMes, exDiurnas, exNocturnas, pctNoct, exFeriado]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -41,7 +40,7 @@ export default function HorasExtraPage() {
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)", textShadow: "0 0 12px rgba(var(--accent-c),0.4)" }}>
           Horas extra
         </h1>
-        <p className="font-mono text-xs text-ink-muted mt-0.5">Recargos: diurnas 50% · nocturnas 75% · feriado 100% — Ley 5.350</p>
+        <p className="font-mono text-xs text-ink-muted mt-0.5">Recargos: día hábil 100% · feriado o descanso 150% — Ley 15.996 · nocturnidad mín. 20% — Ley 19.313</p>
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
@@ -67,19 +66,19 @@ export default function HorasExtraPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// horas a liquidar</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="horas-extra-3" className={lbl}>Horas extra diurnas (+50%)</label>
+            <label htmlFor="horas-extra-3" className={lbl}>Horas extra en día hábil (+100%)</label>
             <input id="horas-extra-3" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exDiurnas} onChange={e => setExDiurnas(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="horas-extra-4" className={lbl}>Horas extra nocturnas (+75%)</label>
+            <label htmlFor="horas-extra-4" className={lbl}>Horas nocturnas trabajadas</label>
             <input id="horas-extra-4" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exNocturnas} onChange={e => setExNocturnas(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="horas-extra-5" className={lbl}>Horas en feriado (+100%)</label>
-            <input id="horas-extra-5" className={inp} type="number" min="0" step="0.5" placeholder="0" value={feriado} onChange={e => setFeriado(e.target.value)} />
+            <label htmlFor="horas-extra-5" className={lbl}>Sobretasa nocturna (%)</label>
+            <input id="horas-extra-5" className={inp} type="number" min="20" step="1" value={pctNoct} onChange={e => setPctNoct(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="horas-extra-6" className={lbl}>Horas extra en feriado (+150%)</label>
+            <label htmlFor="horas-extra-6" className={lbl}>Horas extra en feriado o día de descanso (+150%)</label>
             <input id="horas-extra-6" className={inp} type="number" min="0" step="0.5" placeholder="0" value={exFeriado} onChange={e => setExFeriado(e.target.value)} />
           </div>
         </div>
@@ -92,10 +91,9 @@ export default function HorasExtraPage() {
         ) : (
           <>
             {[
-              r.nExD > 0 && [`${fmtN(r.nExD, 1)}h extra diurnas (×1.5)`, fmt(r.montoExD)],
-              r.nExN > 0 && [`${fmtN(r.nExN, 1)}h extra nocturnas (×1.75)`, fmt(r.montoExN)],
-              r.nFer > 0 && [`${fmtN(r.nFer, 1)}h feriado (×2)`, fmt(r.montoFer)],
-              r.nExF > 0 && [`${fmtN(r.nExF, 1)}h extra feriado (×2.5)`, fmt(r.montoExF)],
+              r.nExD > 0 && [`${fmtN(r.nExD, 1)} h extra en día hábil (×2)`, fmt(r.montoExD)],
+              r.nExF > 0 && [`${fmtN(r.nExF, 1)} h extra en feriado o descanso (×2,5)`, fmt(r.montoExF)],
+              r.nExN > 0 && [`Sobretasa nocturna ${fmtN(r.nExN, 1)} h (+${Math.round(r.pN * 100)}%)`, fmt(r.montoExN)],
             ].filter((x): x is string[] => !!x).map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">
                 <span className="font-mono text-xs text-ink-muted">{l}</span>
@@ -103,14 +101,14 @@ export default function HorasExtraPage() {
               </div>
             ))}
             <div className="flex justify-between items-baseline py-2 mt-1 border-t-2 border-accent">
-              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Total horas extra</span>
+              <span className="font-mono text-xs uppercase tracking-widest font-bold" style={{ color: "var(--color-accent)" }}>Total adicional</span>
               <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.3)" }}>{fmt(r.total)}</span>
             </div>
           </>
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Ley 5.350 y Decreto 550/009. Las 200h mensuales corresponden a jornada diurna 8h/día.
+        Ley 15.996 art. 1: recargo del 100% en días hábiles y del 150% en feriados o días de descanso, sobre el valor hora de los días laborales; fracciones menores de 30 minutos se computan como media hora y las mayores como una hora (art. 2). Ley 19.313 arts. 3-4: sobretasa nocturna mínima del 20% (o la mayor del laudo) cuando se trabajan más de cinco horas consecutivas en horario nocturno. El valor hora depende del laudo y de la jornada: 200 horas equivale a 25 jornadas de 8 horas. No incluye el pago por trabajar en feriados pagos.
       </p>
     </div>
   );
