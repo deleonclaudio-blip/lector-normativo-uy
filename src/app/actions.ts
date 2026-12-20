@@ -17,6 +17,7 @@ import { citeOptions, type CiteOption } from "@/lib/cite";
 import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFixes";
+import { startBjnBackfill } from "@/lib/bjnBackfill";
 
 export interface ActionState {
   ok: boolean;
@@ -370,4 +371,10 @@ export async function undoJudgmentDatesAction(form: FormData): Promise<void> {
   const n = batchId ? undoDateFixes(getDb(), batchId) : 0;
   revalidatePath("/sentencias");
   redirect(`/sentencias/fechas?deshechas=${n}`);
+}
+
+export async function startBjnBackfillAction(): Promise<void> {
+  await requireSession();
+  startBjnBackfill(getDb());
+  redirect("/sentencias/bjn");
 }

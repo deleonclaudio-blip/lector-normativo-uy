@@ -5,6 +5,7 @@ import { migrateDb } from "../src/db/migrate";
 import { saveJudgment } from "../src/lib/judgments";
 import { guessCpp } from "../src/lib/judgmentText";
 import { htmlToText } from "../src/lib/judgmentImport";
+import { bjnSummary, bjnType } from "../src/lib/bjn";
 
 const BASE = "https://bjn.poderjudicial.gub.uy";
 const PAGE_SIZE = 50;
@@ -175,7 +176,7 @@ async function main() {
         const sourceUrl = `https://bjn.poderjudicial.gub.uy/?sentencia=${encodeURIComponent(hit._id)}`;
 
         try {
-          saveJudgment(db, { court, judgmentNumber, decidedAt, matter, iue, judges, cpp, sourceUrl, text });
+          saveJudgment(db, { court, judgmentNumber, decidedAt, matter, iue, judges, cpp, sourceUrl, text, judgmentType: bjnType(s) ?? undefined, summary: bjnSummary(s) ?? undefined });
           saved++;
           if (saved % 100 === 0) console.log(`  ${saved} guardadas...`);
         } catch (err) {

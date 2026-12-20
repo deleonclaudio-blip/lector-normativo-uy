@@ -118,6 +118,10 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
               Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto) ·{" "}
               <Link href="/sentencias/fechas" className="underline hover:text-accent">
                 revisar y corregir
+              </Link>{" "}
+              ·{" "}
+              <Link href="/sentencias/bjn" className="underline hover:text-accent">
+                tipo y resumen desde la BJN
               </Link>
             </label>
             <div className="flex items-center gap-3">

@@ -325,7 +325,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           <section aria-labelledby="resumen" className="rounded border border-line bg-surface px-4 py-3">
             <h2 id="resumen" className="font-mono text-xs uppercase tracking-widest text-ink-muted">Resumen</h2>
             <div className="mt-2 space-y-2 font-serif text-sm leading-relaxed text-ink">
-              {judgment.summary.split("\n").map((p, k) => (
+              {judgment.summary.split(/\n+/).map((p, k) => (
                 <p key={k}>{p}</p>
               ))}
             </div>

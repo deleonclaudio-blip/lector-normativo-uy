@@ -120,6 +120,8 @@ export const judgments = sqliteTable(
     // Sirve para encontrar al instante las sentencias cuya fecha registrada no coincide con la del texto.
     headerDate: text("header_date"),
     headerPlaced: integer("header_placed", { mode: "boolean" }),
+    // cuándo se buscaron el tipo y el resumen en la BJN (null = todavía no)
+    bjnCheckedAt: text("bjn_checked_at"),
     ...timestamps,
   },
   // sin CHECK para cpp: agregarlo obliga a reconstruir la tabla; el valor se valida en saveJudgment

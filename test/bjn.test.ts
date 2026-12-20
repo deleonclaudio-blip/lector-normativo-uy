@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { openDb } from "@/db/client";
+import { migrateDb } from "@/db/migrate";
+import { judgments } from "@/db/schema";
+import { saveJudgment } from "@/lib/judgments";
+import { BjnRateLimit, bjnSummary, bjnType, type BjnHit, type BjnSearch } from "@/lib/bjn";
+import { bjnPending, runBjnBackfill } from "@/lib/bjnBackfill";
+
+const fuente = (n: number, tipo: string, tem: unknown): BjnHit => ({
+  _id: String(n),
+  _source: { numero: `${n}/2025`, tipo, tematizaciones: tem },
+});
+
+describe("datos de la BJN", () => {
+  it("lee el tipo y arma el resumen con las tematizaciones", () => {
+    expect(bjnType({ tipo: "INTERLOCUTORIA" })).toBe("interlocutoria");
+    expect(bjnType({ tipo: "otra" })).toBeNull();
+    expect(
+      bjnSummary({
+        tematizaciones: [
+          { ruta: "DERECHO PENAL → VIOLENCIA DOMESTICA", abstract: "" },
+          { ruta: "DERECHO PROCESAL PENAL →  PRISIÓN PREVENTIVA", abstract: "PRISIÓN DOMICILIARIA" },
+          { ruta: "DERECHO PENAL → VIOLENCIA DOMESTICA", abstract: "" },
+        ],
+      }),
+    ).toBe("DERECHO PENAL → VIOLENCIA DOMESTICA\nDERECHO PROCESAL PENAL → PRISIÓN PREVENTIVA: PRISIÓN DOMICILIARIA");
+    expect(bjnSummary({ tematizaciones: [] })).toBeNull();
+    expect(bjnSummary({})).toBeNull();
+  });
+});
+
+describe("completar desde la BJN", () => {
+  function setup() {
+    const db = openDb(":memory:");
+    migrateDb(db);
+    const save = (n: number, extra: object = {}) =>
+      saveJudgment(db, {
+        court: "TAP 2",
+        judgmentNumber: `${n}/2025`,
+        decidedAt: "2025-09-10",
+        text: `Sentencia Nº ${n}\n\nMontevideo, 10 de setiembre de 2025.`,
+        sourceUrl: `https://bjn.poderjudicial.gub.uy/?sentencia=${n}`,
+        ...extra,
+      });
+    const a = save(1);
+    const b = save(2, { judgmentType: "definitiva", summary: "Mi resumen" });
+    const c = save(3);
+    const otra = saveJudgment(db, { court: "SCJ", judgmentNumber: "9/2025", decidedAt: "2025-01-01", text: "x", sourceUrl: "https://www.poderjudicial.gub.uy/x" });
+    const get = (id: string) => db.select({ t: judgments.judgmentType, s: judgments.summary, c: judgments.bjnCheckedAt }).from(judgments).where(eq(judgments.documentId, id)).get()!;
+    return { db, a, b, c, otra, get };
+  }
+
+  it("completa lo que falta, no pisa lo cargado y recorre por páginas", async () => {
+    const { db, a, b, c, otra, get } = setup();
+    expect(bjnPending(db)).toBe(3);
+    const pedidos: string[] = [];
+    const search: BjnSearch = async (materia, page, _size, numero) => {
+      pedidos.push(numero ? `número ${numero}` : `${materia}:${page}`);
+      if (numero === "3/2025") return { hits: [fuente(33, "DEFINITIVA", []), fuente(3, "DEFINITIVA", [{ ruta: "VIEJA", abstract: "" }])], total: 2 };
+      if (materia !== "DERECHO PENAL") return { hits: [], total: 0 };
+      const pages = [[fuente(1, "INTERLOCUTORIA", [{ ruta: "DERECHO PENAL → HURTO", abstract: "" }]), fuente(99, "DEFINITIVA", [])], [fuente(2, "INTERLOCUTORIA", [{ ruta: "OTRA", abstract: "" }])]];
+      return { hits: pages[page - 1] ?? [], total: 4 };
+    };
+    const st = await runBjnBackfill(db, { search, size: 2, delayMs: 0, sleep: async () => {} });
+    expect(st.error).toBeUndefined();
+    expect(get(a)).toMatchObject({ t: "interlocutoria", s: "DERECHO PENAL → HURTO" });
+    expect(get(a).c).toBeTruthy();
+    expect(get(b)).toMatchObject({ t: "definitiva", s: "Mi resumen" }); // no se pisa
+    expect(get(c)).toMatchObject({ t: "definitiva", s: "VIEJA" }); // fuera del recorrido: se encontró por número
+    expect(get(otra).c).toBeNull();
+    expect(st).toMatchObject({ matched: 3, types: 2, summaries: 2 });
+    expect(bjnPending(db)).toBe(0);
+    expect(pedidos).toEqual(["DERECHO PENAL:1", "DERECHO PENAL:2", "DERECHO PROCESAL PENAL:1", "número 3/2025"]);
+  });
+
+  it("ante «demasiadas consultas» espera y reintenta; si pide captcha, se detiene sin perder lo hecho", async () => {
+    const { db, a, get } = setup();
+    let n = 0;
+    const esperas: number[] = [];
+    const search: BjnSearch = async (_m, page) => {
+      n++;
+      if (n === 1) throw new BjnRateLimit(false);
+      if (page === 1) return { hits: [fuente(1, "DEFINITIVA", [])], total: 2 };
+      throw new BjnRateLimit(true);
+    };
+    const st = await runBjnBackfill(db, { search, size: 1, delayMs: 5, retryMs: [7], sleep: async (ms) => void esperas.push(ms) });
+    expect(esperas).toEqual([7, 5]);
+    expect(st.error).toMatch(/robot/);
+    expect(get(a)).toMatchObject({ t: "definitiva", s: null });
+    expect(get(a).c).toBeTruthy();
+    expect(st.running).toBe(false);
+  });
+});

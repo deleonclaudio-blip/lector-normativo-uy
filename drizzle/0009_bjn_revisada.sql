@@ -1,0 +1,1 @@
+ALTER TABLE `judgments` ADD `bjn_checked_at` text;
