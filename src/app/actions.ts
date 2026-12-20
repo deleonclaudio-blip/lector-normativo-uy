@@ -16,6 +16,7 @@ import { requireSession } from "@/lib/session";
 import { citeOptions, type CiteOption } from "@/lib/cite";
 import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
+import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFixes";
 
 export interface ActionState {
   ok: boolean;
@@ -345,4 +346,26 @@ export async function deleteJudgmentAction(_prev: ActionState, form: FormData): 
   }
   revalidatePath("/sentencias");
   redirect("/sentencias");
+}
+
+// ---------- corrección de fechas de sentencias ----------
+
+export async function fixJudgmentDatesAction(form: FormData): Promise<void> {
+  await requireSession();
+  const db = getDb();
+  const ids =
+    str(form, "todos") === "claros"
+      ? findDateMismatches(db).filter((m) => m.clear).map((m) => m.documentId)
+      : form.getAll("id").filter((x): x is string => typeof x === "string");
+  const { fixed } = ids.length ? applyDateFixes(db, ids) : { fixed: 0 };
+  revalidatePath("/sentencias");
+  redirect(`/sentencias/fechas?corregidas=${fixed}`);
+}
+
+export async function undoJudgmentDatesAction(form: FormData): Promise<void> {
+  await requireSession();
+  const batchId = str(form, "batchId");
+  const n = batchId ? undoDateFixes(getDb(), batchId) : 0;
+  revalidatePath("/sentencias");
+  redirect(`/sentencias/fechas?deshechas=${n}`);
 }

@@ -270,3 +270,21 @@ export const citationIndexState = sqliteTable("citation_index_state", {
   version: integer("version").notNull(),
   indexedAt: integer("indexed_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+// Correcciones de fecha de sentencias (fecha registrada → fecha del encabezado del texto), por tandas,
+// para poder deshacer una tanda completa.
+export const judgmentDateFixes = sqliteTable(
+  "judgment_date_fixes",
+  {
+    id: id(),
+    batchId: text("batch_id").notNull(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => judgments.documentId, { onDelete: "cascade" }),
+    oldDate: text("old_date"),
+    newDate: text("new_date").notNull(),
+    fixedAt: integer("fixed_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+    undoneAt: integer("undone_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("judgment_date_fixes_batch").on(t.batchId), index("judgment_date_fixes_document").on(t.documentId)],
+);

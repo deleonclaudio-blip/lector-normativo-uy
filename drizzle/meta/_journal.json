@@ -43,6 +43,13 @@
       "when": 1797345454467,
       "tag": "0005_unique_cammi",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797803905910,
+      "tag": "0006_short_iron_monger",
+      "breakpoints": true
     }
   ]
 }

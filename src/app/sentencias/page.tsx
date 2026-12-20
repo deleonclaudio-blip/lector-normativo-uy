@@ -115,7 +115,10 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
             </label>
             <label className="flex items-center gap-2 sm:order-last sm:col-span-4 font-mono text-xs text-ink-muted">
               <input type="checkbox" name="fecha" value="revisar" defaultChecked={filter.dateCheck} className="accent-[var(--color-accent)]" />
-              Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto)
+              Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto) ·{" "}
+              <Link href="/sentencias/fechas" className="underline hover:text-accent">
+                revisar y corregir
+              </Link>
             </label>
             <div className="flex items-center gap-3">
               <button

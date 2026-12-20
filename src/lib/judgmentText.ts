@@ -282,6 +282,18 @@ export function looksLikeMaintenance(text: string): boolean {
  * Fecha del encabezado del fallo («Montevideo, 10 de setiembre de 2025») si no coincide con la registrada.
  * La BJN a veces informa otra fecha (de firma, de registro o de publicación): se avisa, no se corrige sola.
  */
+/** La fecha del encabezado con el pedazo de texto donde aparece, y si viene después de la ciudad («Montevideo, …»). */
+export function headerDate(text: string): { iso: string; placed: boolean; context: string } | null {
+  const head = text.slice(0, 1500);
+  const dates = findDates(head);
+  const placed = dates.find((d) => /\p{Lu}\p{Ll}+\s*,\s*(?:el\s+)?$/u.test(head.slice(Math.max(0, d.index - 40), d.index)));
+  const d = placed ?? dates[0];
+  if (!d) return null;
+  const from = Math.max(0, d.index - 60);
+  const context = head.slice(from, d.index + 70).replace(/\s+/g, " ").trim();
+  return { iso: d.iso, placed: Boolean(placed), context: (from > 0 ? "…" : "") + context + "…" };
+}
+
 export function headerDateMismatch(text: string | null | undefined, decidedAt: string | null | undefined): string | null {
   if (!text || !decidedAt) return null;
   const head = extractJudgmentMeta(text).decidedAt;
