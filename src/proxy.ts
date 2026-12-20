@@ -6,6 +6,9 @@ import { SESSION_COOKIE, authMode, isAllowed } from "@/lib/auth";
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   if (pathname === "/login") return NextResponse.next();
+  // TEMPORAL (pedido del dueño, dic. 2026): calculadoras abiertas para verificarlas en producción.
+  // Sólo lectura (GET) y sólo /calcular: no usan la base ni datos personales. Quitar al terminar.
+  if (req.method === "GET" && (pathname === "/calcular" || pathname.startsWith("/calcular/"))) return NextResponse.next();
 
   if (authMode() === "misconfigured") {
     return new NextResponse(
