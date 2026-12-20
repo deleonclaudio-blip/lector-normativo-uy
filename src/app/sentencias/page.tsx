@@ -80,8 +80,8 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
         <>
           <form method="get" action="/sentencias" role="search" aria-label="Filtrar sentencias" className="grid gap-2 sm:grid-cols-[minmax(11rem,1fr)_minmax(0,13rem)_auto_auto] sm:items-end">
             <label className="flex flex-col gap-1">
-              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">IUE, número o materia</span>
-              <input type="search" name="q" defaultValue={filter.q} placeholder="Ej.: 88-22/2017" className={fieldClass} />
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Número, IUE, sede, redactor o palabras</span>
+              <input type="search" name="q" defaultValue={filter.q} placeholder="Ej.: 1234/2023 · IUE 88-22/2017 · SCJ homicidio" className={fieldClass} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Tribunal</span>

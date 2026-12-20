@@ -2,6 +2,7 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 import { formatCivilDate } from "@/lib/format";
 import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
+import { courtKey, pliegue } from "@/lib/courts";
 
 export interface JudgmentInput {
   documentId?: string; // para editar
@@ -83,12 +84,16 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
       tx.update(sections).set({ text }).where(and(eq(sections.documentId, input.documentId), eq(sections.key, "sentencia"))).run();
       return input.documentId;
     }
+    // la misma sentencia puede venir con la sede larga (BJN) o abreviada (enlace o carga a mano): se compara por su clave
+    const key = courtKey(court);
     const dup = tx
-      .select({ id: documents.id })
-      .from(documents)
-      .where(and(eq(documents.kind, "sentencia"), eq(documents.number, docValues.number), eq(documents.year, year)))
-      .get();
-    if (dup) throw new Error(`Ya cargaste la sentencia N° ${num}/${year} de ${court}.`);
+      .select({ court: judgments.court })
+      .from(judgments)
+      .innerJoin(documents, eq(judgments.documentId, documents.id))
+      .where(and(eq(judgments.judgmentNumber, num), eq(documents.year, year)))
+      .all()
+      .find((r) => courtKey(r.court) === key);
+    if (dup) throw new Error(`Ya cargaste la sentencia N° ${num}/${year} de ${dup.court}.`);
     const { id } = tx.insert(documents).values(docValues).returning({ id: documents.id }).get();
     tx.insert(judgments).values({ documentId: id, ...judgmentValues }).run();
     tx.insert(sections)
@@ -148,16 +153,103 @@ export interface JudgmentFilter {
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
+// ---------- qué escribió quien busca una sentencia ----------
+
+export interface JudgmentQuery {
+  /** «1234/2023» (o «1234/23»): número de sentencia con año, o el final de una IUE */
+  numbers: { num: string; year: string }[];
+  /** número suelto: de sentencia (con o sin año), parte de la IUE o un año */
+  bare: string[];
+  /** IUE completa, normalizada: «88-22-2017» */
+  iues: string[];
+  /** comienzo de una IUE: «88-22» */
+  iueParts: string[];
+  /** clave de sede («scj», «tap 2», «tap») */
+  courts: { key: string; exact: boolean }[];
+  /** palabras: materia, sede, redactor o texto de la sentencia */
+  words: string[];
+}
+
+const NOISE = new Set(["sentencia", "sentencias", "sent", "n", "no", "nro", "num", "numero", "iue", "ficha", "expediente", "exp", "de", "del", "la", "el", "en", "y", "lo", "justicia"]);
+const COURT_ABBR = new Set(["scj", "tap", "tac", "tat", "taf", "tca", "jlp", "jlco"]);
+const year4 = (y: string) => (y.length === 2 ? (Number(y) > 50 ? `19${y}` : `20${y}`) : y);
+
+export function parseJudgmentQuery(input: string): JudgmentQuery {
+  const q: JudgmentQuery = { numbers: [], bare: [], iues: [], iueParts: [], courts: [], words: [] };
+  const text = pliegue(input.slice(0, 100))
+    .replace(/\bn\s*[°º.]\s*/g, " ") // «N° 87», «nº87», «n. 87»
+    .replace(/\s*([-/])\s*/g, "$1") // «88 - 22 / 2017» → «88-22/2017»
+    .replace(/[°º]/g, "");
+  const tokens = text.split(/[\s,;:()«»"']+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].replace(/^[.]+|[.]+$/g, "");
+    if (!t || NOISE.has(t)) continue;
+    let m: RegExpMatchArray | null;
+    if ((m = t.match(/^(\d{1,6})-(\d{1,7})[-/](\d{2}|\d{4})$/))) {
+      q.iues.push(`${Number(m[1])}-${Number(m[2])}-${year4(m[3])}`);
+    } else if ((m = t.match(/^(\d{1,6})-(\d{1,7})$/))) {
+      q.iueParts.push(`${Number(m[1])}-${Number(m[2])}`);
+    } else if ((m = t.match(/^(\d{1,7})\/(\d{2}|\d{4})$/))) {
+      q.numbers.push({ num: String(Number(m[1])), year: year4(m[2]) });
+    } else if (/^\d{1,7}$/.test(t)) {
+      q.bare.push(String(Number(t)));
+    } else if (t === "suprema" && tokens[i + 1] === "corte") {
+      q.courts.push({ key: "scj", exact: true });
+      i++;
+    } else if (COURT_ABBR.has(t)) {
+      const next = tokens[i + 1]?.match(/^(\d{1,2})(?:er|do|ro|to|vo|no)?$/);
+      if (t === "scj") q.courts.push({ key: "scj", exact: true });
+      else if (next) {
+        q.courts.push({ key: `${t} ${Number(next[1])}`, exact: true });
+        i++;
+      } else q.courts.push({ key: t, exact: false });
+    } else if (t.length >= 2) {
+      q.words.push(t.replace(/[^\p{L}\p{N}]+/gu, " ").trim());
+    }
+  }
+  q.words = q.words.filter(Boolean).slice(0, 6);
+  return q;
+}
+
+/** Sentencias cuyo texto tiene la palabra (o algo que empieza con ella). */
+const inText = (w: string) =>
+  sql`${judgments.documentId} in (select s.document_id from sections_fts join sections s on s.rowid = sections_fts.rowid where sections_fts match ${`"${w}"*`} and s.key = 'sentencia')`;
+
+/** Condiciones SQL para lo que se escribió (número, IUE, sede, palabras); vacío si no hay nada reconocible. */
+export function judgmentQuerySql(input: string) {
+  const q = parseJudgmentQuery(input);
+  const parts = [];
+  const iueNorm = sql`replace(replace(coalesce(${judgments.iue}, ''), ' ', ''), '/', '-')`;
+  const year = sql`substr(${judgments.decidedAt}, 1, 4)`;
+  for (const { num, year: y } of q.numbers) {
+    parts.push(
+      sql`(${judgments.judgmentNumber} = ${`${num}/${y}`} or (${judgments.judgmentNumber} = ${num} and ${year} = ${y}) or ${iueNorm} like ${`%-${num}-${y}`})`,
+    );
+  }
+  for (const n of q.bare) {
+    parts.push(
+      sql`(${judgments.judgmentNumber} = ${n} or ${judgments.judgmentNumber} like ${`${n}/%`} or ${iueNorm} like ${`%${n}%`}${/^(19|20)\d\d$/.test(n) ? sql` or ${year} = ${n}` : sql``})`,
+    );
+  }
+  for (const iue of q.iues) parts.push(sql`${iueNorm} = ${iue}`);
+  for (const p of q.iueParts) parts.push(sql`${iueNorm} like ${`${p}-%`}`);
+  for (const c of q.courts) parts.push(c.exact ? sql`clave_sede(${judgments.court}) = ${c.key}` : sql`clave_sede(${judgments.court}) like ${`${c.key}%`}`);
+  for (const w of q.words) {
+    const meta = sql`pliegue(coalesce(${judgments.matter}, '') || ' ' || ${judgments.court} || ' ' || coalesce(${judgments.judges}, '') || ' ' || coalesce(${judgments.iue}, ''))`;
+    parts.push(sql`(${meta} like ${likeTerm(w)} escape '\\' or ${inText(w)})`);
+  }
+  return parts;
+}
+
 function filterSql(f: JudgmentFilter) {
   const parts = [];
   if (f.court) parts.push(sql`${judgments.court} = ${f.court}`);
   if (f.year && /^\d{4}$/.test(f.year)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) = ${f.year}`);
   const q = f.q?.trim().slice(0, 100);
   if (q) {
-    const t = likeTerm(q);
-    parts.push(
-      sql`(${judgments.iue} like ${t} escape '\\' or ${judgments.judgmentNumber} like ${t} escape '\\' or ${judgments.matter} like ${t} escape '\\' or ${judgments.court} like ${t} escape '\\')`,
-    );
+    const qp = judgmentQuerySql(q);
+    // nada reconocible (solo «sentencia», signos…): ninguna coincide, en vez de mostrarlas todas
+    parts.push(...(qp.length ? qp : [sql`0`]));
   }
   return parts.length ? sql.join(parts, sql` and `) : undefined;
 }
@@ -210,10 +302,8 @@ export const judgmentLabel = (j: { shortTitle: string | null; decidedAt: string 
 export function suggestJudgments(db: DB, q: string, opts: { exclude?: string; until?: string | null; limit?: number } = {}): JudgmentSuggestion[] {
   const text = q.replace(/^sentencia:\s*/i, "").trim().slice(0, 100);
   if (text.length < 2) return [];
-  const t = likeTerm(text);
-  const parts = [
-    sql`(${documents.title} like ${t} escape '\\' or ${judgments.iue} like ${t} escape '\\' or ${judgments.judgmentNumber} like ${t} escape '\\')`,
-  ];
+  const parts = judgmentQuerySql(text);
+  if (!parts.length) return [];
   if (opts.exclude) parts.push(sql`${documents.id} <> ${opts.exclude}`);
   if (opts.until) parts.push(sql`(${judgments.decidedAt} is null or ${judgments.decidedAt} <= ${opts.until})`);
   return db

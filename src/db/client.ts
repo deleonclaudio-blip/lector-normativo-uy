@@ -5,6 +5,7 @@ import path from "node:path";
 import { migrateDb } from "./migrate";
 import * as schema from "./schema";
 import { vigencia } from "../lib/vigencia";
+import { courtKey, pliegue } from "../lib/courts";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -17,6 +18,9 @@ export function openDb(file = process.env.DB_PATH ?? "data/lector.db"): DB {
   sqlite.function("vigencia", { deterministic: true }, (text: unknown, notes: unknown) =>
     vigencia(typeof text === "string" ? text : null, typeof notes === "string" ? notes : null).status,
   );
+  // búsqueda de sentencias: sin tildes ni mayúsculas, y la sede por su clave («TAP 2°» = «Tribunal Apelaciones Penal 2º Tº»)
+  sqlite.function("pliegue", { deterministic: true }, (s: unknown) => (typeof s === "string" ? pliegue(s) : null));
+  sqlite.function("clave_sede", { deterministic: true }, (s: unknown) => (typeof s === "string" ? courtKey(s) : null));
   return drizzle(sqlite, { schema }) as DB;
 }
 

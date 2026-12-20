@@ -1,7 +1,8 @@
 import { hasSession } from "@/lib/session";
 import { getDb } from "@/db/client";
 import { documents, judgments } from "@/db/schema";
-import { desc, eq, like, or, and, SQL } from "drizzle-orm";
+import { desc, eq, and, sql, type SQL } from "drizzle-orm";
+import { judgmentQuerySql } from "@/lib/judgments";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +17,12 @@ export async function GET(req: Request) {
 
   const db = getDb();
 
+  // misma lógica que la página Sentencias: número, IUE, sede (larga o abreviada), redactor, materia o texto
   const filters: SQL[] = [];
-  if (court) filters.push(like(judgments.court, `%${court}%`));
-  if (q) {
-    filters.push(
-      or(
-        like(judgments.matter, `%${q}%`),
-        like(judgments.iue, `%${q}%`),
-        like(judgments.judgmentNumber, `%${q}%`),
-        like(documents.title, `%${q}%`),
-      )!
-    );
+  const text = [q, court].filter(Boolean).join(" ");
+  if (text) {
+    const parts = judgmentQuerySql(text);
+    filters.push(...(parts.length ? parts : [sql`0`]));
   }
 
   const rows = db

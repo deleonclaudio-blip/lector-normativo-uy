@@ -8,7 +8,7 @@ import { formatCivilDate } from "@/lib/format";
 import { KIND_LABEL, docLabel } from "@/lib/labels";
 
 import { Snippet } from "@/components/Snippet";
-import { listCourts } from "@/lib/judgments";
+import { listCourts, parseJudgmentQuery, searchJudgments } from "@/lib/judgments";
 import {
   anchorFor,
   parseDirectRef,
@@ -146,6 +146,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
   }
   const pages = result && !grouped ? Math.ceil(result.total / PAGE_SIZE) : 0;
 
+  // «1234/2023», «IUE 88-22/2017», «SCJ 1234»: el número, la IUE y la sede no están en el texto del fallo,
+  // así que se buscan aparte entre los datos de las sentencias
+  const jq = q && page === 1 && (!f.tipo || f.tipo === "sentencia") && !f.norma ? parseJudgmentQuery(q) : null;
+  const judgmentHits =
+    jq && (jq.numbers.length || jq.iues.length || jq.iueParts.length || jq.courts.length)
+      ? searchJudgments(db, { q, court: f.tribunal || undefined })
+      : null;
+
   // clases reutilizables para inputs/selects oscuros
   const inputCls = "w-full rounded border border-line bg-paper px-2 py-1.5 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 
@@ -259,6 +267,35 @@ export default async function SearchPage({ searchParams }: PageProps<"/buscar">)
         <p role="alert" className="rounded border px-4 py-3 font-mono text-xs" style={{ borderColor: "rgba(var(--accent-c),0.3)", background: "var(--color-accent-soft)", color: "var(--color-accent)" }}>
           // No pude interpretar la búsqueda. Probá con palabras sueltas o una frase entre comillas.
         </p>
+      )}
+
+      {judgmentHits && judgmentHits.total > 0 && (
+        <section aria-labelledby="res-sentencias" className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs opacity-50" style={{ color: "var(--color-accent)" }}>//</span>
+            <h2 id="res-sentencias" className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>
+              Sentencias por número, IUE o sede
+            </h2>
+            <span className="font-mono text-xs text-ink-muted">({judgmentHits.total.toLocaleString("es-UY")})</span>
+          </div>
+          <ul className="space-y-2">
+            {judgmentHits.rows.slice(0, 5).map((j) => (
+              <li key={j.documentId}>
+                <Link href={`/doc/${j.documentId}`} className="calc-card block rounded border-l-2 bg-surface px-3 py-2 hover:bg-accent-soft" style={{ borderColor: "var(--color-accent)" }}>
+                  <p className="font-mono text-xs">
+                    <span className="font-bold" style={{ color: "var(--color-accent)" }}>Sentencia N° {j.judgmentNumber}</span>
+                    <span className="text-ink-muted"> · {j.court}{j.decidedAt ? ` · ${formatCivilDate(j.decidedAt)}` : ""}{j.iue ? ` · IUE ${j.iue}` : ""}</span>
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {judgmentHits.total > 5 && (
+            <Link href={`/sentencias?q=${encodeURIComponent(q)}`} className="font-mono text-xs text-ink-muted underline hover:text-accent">
+              Ver las {judgmentHits.total.toLocaleString("es-UY")} en Sentencias
+            </Link>
+          )}
+        </section>
       )}
 
       {noteHits.length > 0 && (
