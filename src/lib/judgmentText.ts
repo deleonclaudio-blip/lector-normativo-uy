@@ -296,8 +296,14 @@ export function headerDate(text: string): { iso: string; placed: boolean; contex
 
 /** «Sentencia interlocutoria Nº 12», «SENTENCIA DEFINITIVA N.° 45/2025»: el tipo, si la cabecera lo dice. */
 export function judgmentTypeFromText(text: string): "definitiva" | "interlocutoria" | null {
-  const m = text.slice(0, 500).match(/sentencia\s+(definitiva|interlocutoria)|(definitiva|interlocutoria)\s+n(?:[º°o]|\.\s*[º°]?|ro\.?|úmero)/iu);
-  const t = (m?.[1] ?? m?.[2])?.toLowerCase();
+  // «Para sentencia definitiva/interlocutoria» en los VISTOS es lo más fiable; si no está, un título al
+  // principio de un renglón de la cabecera. No sirve cualquier mención: «contra la sentencia
+  // interlocutoria Nº …» habla de la resolución apelada, no de esta.
+  const m =
+    text.slice(0, 1500).match(/para\s+sentencia\s+(definitiva|interlocutoria)/iu) ??
+    text.slice(0, 300).match(/^[ \t]*(?:sentencia\s+)?(definitiva|interlocutoria)\s+n(?:[º°o]|\.\s*[º°]?|ro\.?|úmero)/imu) ??
+    text.slice(0, 300).match(/^[ \t]*sentencia\s+(definitiva|interlocutoria)\b/imu);
+  const t = m?.[1]?.toLowerCase();
   return t === "definitiva" || t === "interlocutoria" ? t : null;
 }
 

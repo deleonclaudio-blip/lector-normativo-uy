@@ -57,6 +57,13 @@
       "when": 1797806295310,
       "tag": "0007_needy_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797809091142,
+      "tag": "0008_tipo_desde_texto",
+      "breakpoints": true
     }
   ]
 }

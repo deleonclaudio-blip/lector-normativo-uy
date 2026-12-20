@@ -97,4 +97,28 @@ describe("tipo y resumen de la sentencia", () => {
     expect(get(b)).toEqual({ t: "definitiva", s: "Casación rechazada." });
     expect(get(c)).toEqual({ t: null, s: null });
   });
+  it("el tipo sale de «Para sentencia…» o de un título, no de la resolución apelada", async () => {
+    const { judgmentTypeFromText } = await import("@/lib/judgmentText");
+    expect(judgmentTypeFromText("Sentencia Nº 473\n\nMontevideo, 10 de setiembre de 2025.\n\nVISTOS:\n\nPara sentencia interlocutoria de segunda instancia esta causa")).toBe("interlocutoria");
+    expect(judgmentTypeFromText("Sentencia Nº 9\n\nVISTOS: el recurso contra la sentencia interlocutoria Nro. 2014/2025 dictada")).toBeNull();
+    expect(judgmentTypeFromText("SENTENCIA DEFINITIVA Nº 12\nMontevideo")).toBe("definitiva");
+    expect(judgmentTypeFromText("Interlocutoria N° 55/2024\nMontevideo")).toBe("interlocutoria");
+    expect(judgmentTypeFromText("Para sentencia definitiva, autos contra la\ndefinitiva Nº 12/2024 del Tribunal")).toBe("definitiva");
+  });
+
+  it("las ya cargadas toman el tipo del texto en segundo plano, sin pisar el elegido", () => {
+    const db = openDb(":memory:");
+    migrateDb(db);
+    const texto = "Sentencia Nº 1\n\nMontevideo, 1 de marzo de 2024.\n\nVISTOS: Para sentencia interlocutoria.";
+    const a = saveJudgment(db, { court: "SCJ", judgmentNumber: "1/2024", decidedAt: "2024-03-01", text: texto });
+    const b = saveJudgment(db, { court: "SCJ", judgmentNumber: "2/2024", decidedAt: "2024-03-01", text: texto, judgmentType: "definitiva" });
+    // como quedaron las cargadas antes de esta versión
+    db.$client.exec("update judgments set judgment_type = null, header_date = null where document_id = '" + a + "'");
+    db.$client.exec("update judgments set header_date = null where document_id = '" + b + "'");
+    while (backfillHeaderDates(db, 1) > 0);
+    const tipo = (id: string) => db.select({ t: judgments.judgmentType }).from(judgments).where(eq(judgments.documentId, id)).get()?.t;
+    expect(tipo(a)).toBe("interlocutoria");
+    expect(tipo(b)).toBe("definitiva");
+  });
+
 });

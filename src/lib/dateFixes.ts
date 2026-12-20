@@ -3,7 +3,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { documents, judgmentDateFixes, judgments } from "@/db/schema";
-import { headerDate } from "./judgmentText";
+import { headerDate, judgmentTypeFromText } from "./judgmentText";
 
 export interface DateMismatch {
   documentId: string;
@@ -70,11 +70,14 @@ export function backfillHeaderDates(db: DB, limit = 200): number {
        from judgments j where j.header_date is null limit ?`,
     )
     .all(limit) as { id: string; t: string | null }[];
-  const upd = db.$client.prepare(`update judgments set header_date = ?, header_placed = ? where document_id = ?`);
+  // el tipo solo se completa si falta: nunca pisa el que se eligió a mano
+  const upd = db.$client.prepare(
+    `update judgments set header_date = ?, header_placed = ?, judgment_type = coalesce(judgment_type, ?) where document_id = ?`,
+  );
   db.$client.transaction(() => {
     for (const r of rows) {
       const h = r.t ? headerDate(r.t) : null;
-      upd.run(h?.iso ?? "", h?.placed ? 1 : 0, r.id);
+      upd.run(h?.iso ?? "", h?.placed ? 1 : 0, r.t ? judgmentTypeFromText(r.t) : null, r.id);
     }
   })();
   return rows.length;
