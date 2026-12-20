@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
@@ -12,7 +13,7 @@ interface Inputs {
 
 function calc(i: Inputs) {
   const sal = pos(i.salario) || 0;
-  const bpc = pos(i.bpc) || 6864;
+  const bpc = pos(i.bpc) || BPC();
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
   if (!sal) return null;
 
@@ -38,7 +39,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function SalarioPage() {
-  const [s, setS] = useState<Inputs>({ salario: "", conyuge: false, hijos: "0", bpc: "6864" });
+  const [s, setS] = useState<Inputs>({ salario: "", conyuge: false, hijos: "0", bpc: paraInput(BPC()) });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -64,7 +65,7 @@ export default function SalarioPage() {
           </div>
           <div>
             <label htmlFor="salario-3" className={lbl}>BPC vigente ($)</label>
-            <input id="salario-3" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input id="salario-3" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
         <label className="flex items-center gap-2 cursor-pointer">

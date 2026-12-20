@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { UR, VALORES, paraInput, fmtValor, mesTexto } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
@@ -9,7 +10,7 @@ const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1
 export default function ActualizacionURPage() {
   const [capital, setCapital] = useState("");
   const [urOrigen, setUrOrigen] = useState("");
-  const [urActual, setUrActual] = useState("1948.97"); // UR noviembre 2026 (IMPO, decreto 299/026)
+  const [urActual, setUrActual] = useState(paraInput(UR())); // último valor publicado: src/data/valores.json
 
   const r = useMemo(() => {
     const c = pos(capital);
@@ -47,7 +48,7 @@ export default function ActualizacionURPage() {
             <input id="actualizacion-ur-2" className={inp} type="text" placeholder="p.ej. 1000" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="actualizacion-ur-3" className={lbl}>UR actual (noviembre 2026: $1.948,97 — último valor publicado en impo.com.uy/valores)</label>
+            <label htmlFor="actualizacion-ur-3" className={lbl}>UR actual ({mesTexto(VALORES.ur.mes!)}: ${fmtValor(UR(), 2)} — último valor publicado en impo.com.uy/valores)</label>
             <input id="actualizacion-ur-3" className={inp} type="text" value={urActual} onChange={e => setUrActual(e.target.value)} />
           </div>
         </div>

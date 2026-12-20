@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, pos } from "@/lib/calc";
 
@@ -19,14 +20,14 @@ type Causal = "despido" | "suspension";
 
 export default function DesempleoPage() {
   const [sal, setSal] = useState<string[]>(["", "", "", "", "", ""]);
-  const [bpc, setBpc] = useState("6864");
+  const [bpc, setBpc] = useState(paraInput(BPC()));
   const [causal, setCausal] = useState<Causal>("despido");
   const [familia, setFamilia] = useState(false);
 
   const r = useMemo(() => {
     const vals = sal.map(v => pos(v) || 0);
     if (!vals.some(v => v > 0)) return null;
-    const bpcN = pos(bpc) || 6864;
+    const bpcN = pos(bpc) || BPC();
     const promedio = vals.reduce((a, b) => a + b, 0) / 6;
     const sup = familia ? 1.2 : 1; // art. 7.10
     const minimo = bpcN; // art. 7.7 (25 jornadas de 8 horas)

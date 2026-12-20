@@ -23,6 +23,7 @@ function pageHref(f: JudgmentFilter, page: number) {
   if (f.q) p.set("q", f.q);
   if (f.court) p.set("tribunal", f.court);
   if (f.year) p.set("anio", f.year);
+  if (f.dateCheck) p.set("fecha", "revisar");
   if (page > 1) p.set("pagina", String(page));
   const s = p.toString();
   return s ? `/sentencias?${s}` : "/sentencias";
@@ -38,12 +39,13 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
     court: one(sp.tribunal),
     year: /^\d{4}$/.test(one(sp.anio)) ? one(sp.anio) : "",
     page: Number(one(sp.pagina)) || 1,
+    dateCheck: one(sp.fecha) === "revisar",
   };
   const db = getDb();
   const facets = judgmentFacets(db);
   const all = facets.courts.reduce((a, c) => a + c.n, 0);
   const { rows, total, page, pages } = searchJudgments(db, filter);
-  const filtered = Boolean(filter.q || filter.court || filter.year);
+  const filtered = Boolean(filter.q || filter.court || filter.year || filter.dateCheck);
   // palabras buscadas: se muestran en contexto y se resaltan al abrir la sentencia
   const words = filter.q ? parseJudgmentQuery(filter.q).words : [];
   const snippets = judgmentSnippets(db, rows.map((r) => r.documentId), filter.q ?? "", MARK_START, MARK_END);
@@ -110,6 +112,10 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="flex items-center gap-2 sm:order-last sm:col-span-4 font-mono text-xs text-ink-muted">
+              <input type="checkbox" name="fecha" value="revisar" defaultChecked={filter.dateCheck} className="accent-[var(--color-accent)]" />
+              Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto)
             </label>
             <div className="flex items-center gap-3">
               <button

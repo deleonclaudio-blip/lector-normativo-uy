@@ -6,6 +6,7 @@ import { migrateDb } from "./migrate";
 import * as schema from "./schema";
 import { vigencia } from "../lib/vigencia";
 import { courtKey, pliegue } from "../lib/courts";
+import { headerDateMismatch } from "../lib/judgmentText";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -21,6 +22,10 @@ export function openDb(file = process.env.DB_PATH ?? "data/lector.db"): DB {
   // búsqueda de sentencias: sin tildes ni mayúsculas, y la sede por su clave («TAP 2°» = «Tribunal Apelaciones Penal 2º Tº»)
   sqlite.function("pliegue", { deterministic: true }, (s: unknown) => (typeof s === "string" ? pliegue(s) : null));
   sqlite.function("clave_sede", { deterministic: true }, (s: unknown) => (typeof s === "string" ? courtKey(s) : null));
+  // fecha registrada distinta de la del encabezado de la sentencia (importaciones con la fecha corrida)
+  sqlite.function("fecha_dudosa", { deterministic: true }, (t: unknown, d: unknown) =>
+    typeof t === "string" && typeof d === "string" && headerDateMismatch(t, d) ? 1 : 0,
+  );
   return drizzle(sqlite, { schema }) as DB;
 }
 

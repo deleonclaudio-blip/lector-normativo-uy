@@ -118,6 +118,14 @@ describe("conector de Claude", () => {
     expect(call("leer_sentencia", { id: x }).content[0].text).toContain("ATENCIÓN: la fecha registrada (17 de setiembre de 2025) no coincide con la del encabezado del texto (10 de setiembre de 2025)");
     const y = saveJudgment(db, { court: "TAP 2°", judgmentNumber: "474/2025", decidedAt: "2025-09-10", text: "Sentencia Nº 474\n\nMontevideo, 10 de setiembre de 2025.\n\nVISTOS: ..." });
     expect(call("leer_sentencia", { id: y }).content[0].text).not.toContain("ATENCIÓN");
+    // y se pueden listar las que tienen la fecha a verificar, con o sin consulta
+    const lista = call("buscar_sentencias", { fecha_dudosa: true }).content[0].text;
+    expect(lista).toMatch(/^1 sentencia\(s\) coinciden/);
+    expect(lista).toContain(x);
+    expect(lista).not.toContain(y);
+    expect(call("buscar_sentencias", { consulta: "TAP 2", fecha_dudosa: true }).content[0].text).toContain(x);
+    expect(call("buscar_sentencias", { consulta: "VISTOS", fecha_dudosa: true }).content[0].text).not.toContain(y);
+    expect(call("buscar_sentencias", {}).isError).toBe(true);
   });
 });
 

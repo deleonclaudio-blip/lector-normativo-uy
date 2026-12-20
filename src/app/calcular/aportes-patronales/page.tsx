@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, fmtN, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
@@ -26,14 +27,14 @@ const FONASA_CATS = [
 
 export default function AportesPatronalesPage() {
   const [salario, setSalario] = useState("");
-  const [bpc, setBpc] = useState("6864");
+  const [bpc, setBpc] = useState(paraInput(BPC()));
   const [sectorIdx, setSectorIdx] = useState(0);
   const [fonasaIdx, setFonasaIdx] = useState(0);
   const [verDetalle, setVerDetalle] = useState(false);
 
   const r = useMemo(() => {
     const S = pos(salario) || 0;
-    const bpcN = pos(bpc) || 6864;
+    const bpcN = pos(bpc) || BPC();
     if (!S) return null;
 
     const sector = SECTORES[sectorIdx];
@@ -89,7 +90,7 @@ export default function AportesPatronalesPage() {
           </div>
           <div>
             <label htmlFor="aportes-patronales-2" className={lbl}>BPC vigente ($)</label>
-            <input id="aportes-patronales-2" className={inp} type="number" min="0" placeholder="6864" value={bpc} onChange={e => setBpc(e.target.value)} />
+            <input id="aportes-patronales-2" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
         </div>
         <div>

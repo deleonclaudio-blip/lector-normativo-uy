@@ -152,6 +152,8 @@ export interface JudgmentFilter {
   /** años mínimo y máximo (AAAA) */
   fromYear?: string;
   toYear?: string;
+  /** solo las que tienen una fecha registrada distinta de la del encabezado del texto */
+  dateCheck?: boolean;
 }
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -250,6 +252,10 @@ function filterSql(f: JudgmentFilter) {
   if (f.year && /^\d{4}$/.test(f.year)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) = ${f.year}`);
   if (f.fromYear && /^\d{4}$/.test(f.fromYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) >= ${f.fromYear}`);
   if (f.toYear && /^\d{4}$/.test(f.toYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) <= ${f.toYear}`);
+  if (f.dateCheck)
+    parts.push(
+      sql`exists (select 1 from sections s where s.document_id = ${judgments.documentId} and s.key = 'sentencia' and fecha_dudosa(substr(s.text, 1, 2000), ${judgments.decidedAt}))`,
+    );
   const q = f.q?.trim().slice(0, 100);
   if (q) {
     const qp = judgmentQuerySql(q);

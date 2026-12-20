@@ -56,12 +56,15 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        consulta: { type: "string", description: "Qué buscar" },
+        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si fecha_dudosa es true)" },
+        fecha_dudosa: {
+          type: "boolean",
+          description: "true: solo sentencias cuya fecha registrada no coincide con la del encabezado del texto (para revisarlas)",
+        },
         desde: { type: "string", description: "Año mínimo (AAAA), opcional" },
         hasta: { type: "string", description: "Año máximo (AAAA), opcional" },
         limite: { type: "integer", description: "Cuántos resultados (1 a 25, por defecto 10)" },
       },
-      required: ["consulta"],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -90,7 +93,11 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        consulta: { type: "string", description: "Qué buscar" },
+        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si fecha_dudosa es true)" },
+        fecha_dudosa: {
+          type: "boolean",
+          description: "true: solo sentencias cuya fecha registrada no coincide con la del encabezado del texto (para revisarlas)",
+        },
         limite: { type: "integer", description: "Cuántos resultados (1 a 25, por defecto 10)" },
       },
       required: ["consulta"],
@@ -136,7 +143,8 @@ function structuredPart(pq: ReturnType<typeof parseJudgmentQuery>): string {
 
 function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const q = str(args.consulta);
-  if (!q) return fail("Falta la consulta.");
+  const dateCheck = args.fecha_dudosa === true;
+  if (!q && !dateCheck) return fail("Falta la consulta.");
   const limit = int(args.limite, 10, 1, 25);
   const { from, to } = yearRange(args);
   const pq = parseJudgmentQuery(q);
@@ -157,7 +165,8 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   let total = 0;
   if (pq.words.length) {
     // hay palabras: por relevancia en el texto (con fragmento), dentro de la sede/número/IUE/años pedidos
-    const allowed = structured || from || to ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to }) : null;
+    const allowed =
+      structured || from || to || dateCheck ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to, dateCheck }) : null;
     const fts = pq.words.map((w) => `"${w}"*`).join(" ");
     // primero solo el orden (barato); el fragmento, solo para las que se muestran
     const hits = sqlite
@@ -175,19 +184,21 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
     // y las que coinciden solo por redactor, materia o sede (no están en el texto)
     if (lines.length < limit) {
       const seen = new Set(ranked.map((h) => h.id));
-      const extra = searchJudgments(db, { q, fromYear: from, toYear: to }).rows.filter((x) => !seen.has(x.documentId));
+      const extra = searchJudgments(db, { q, fromYear: from, toYear: to, dateCheck }).rows.filter((x) => !seen.has(x.documentId));
       for (const x of extra.slice(0, limit - lines.length)) fmt(x.documentId);
       total = Math.max(total, lines.length);
     }
   } else {
     // solo número, IUE o sede: filtro exacto, más recientes primero
-    const r = searchJudgments(db, { q, fromYear: from, toYear: to });
+    const r = searchJudgments(db, { q: q || undefined, fromYear: from, toYear: to, dateCheck });
     total = r.total;
     for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
   }
-  if (!lines.length) return ok(`Ninguna sentencia de la base coincide con «${q}».`);
+  const what = [q && `«${q}»`, dateCheck && "fecha a verificar"].filter(Boolean).join(" con ");
+  if (!lines.length) return ok(`Ninguna sentencia de la base coincide con ${what}.`);
   const order = pq.words.length ? "por pertinencia" : "más recientes primero";
-  return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}, ${order}.\n${lines.join("\n")}`);
+  const note = dateCheck ? " Su fecha registrada no coincide con la del encabezado del texto: verificar en la fuente." : "";
+  return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}, ${order}.${note}\n${lines.join("\n")}`);
 }
 
 function leerSentencia(db: DB, args: Record<string, unknown>): Text {

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { UI, VALORES, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, pos } from "@/lib/calc";
 
@@ -38,7 +39,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfInmueblePage() {
-  const [s, setS] = useState<Inputs>({ precioVenta: "", costoAdquisicion: "", uiAdquisicion: "1", uiActual: "6.7337", esViviendaPermanente: false, criterio: "ficto" });
+  const [s, setS] = useState<Inputs>({ precioVenta: "", costoAdquisicion: "", uiAdquisicion: "1", uiActual: paraInput(UI()), esViviendaPermanente: false, criterio: "ficto" });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -76,8 +77,8 @@ export default function IrpfInmueblePage() {
                 <input id="irpf-inmueble-4" className={inp} type="number" min="0" step="0.01" placeholder="1" value={s.uiAdquisicion} onChange={e => setS(p => ({ ...p, uiAdquisicion: e.target.value }))} />
               </div>
               <div>
-                <label htmlFor="irpf-inmueble-5" className={lbl}>UI actual</label>
-                <input id="irpf-inmueble-5" className={inp} type="number" min="0" step="0.01" placeholder="6.26" value={s.uiActual} onChange={e => setS(p => ({ ...p, uiActual: e.target.value }))} />
+                <label htmlFor="irpf-inmueble-5" className={lbl}>UI actual (al {fechaTexto(VALORES.ui.fecha!)}: {fmtValor(UI(), 4)})</label>
+                <input id="irpf-inmueble-5" className={inp} type="number" min="0" step="0.01" placeholder={paraInput(UI())} value={s.uiActual} onChange={e => setS(p => ({ ...p, uiActual: e.target.value }))} />
               </div>
             </>
           )}

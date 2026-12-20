@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { deduccionHijosMensual, fmt, irpfCat2, tasaDeducciones, pos } from "@/lib/calc";
 
@@ -16,7 +17,7 @@ function calc(i: Inputs) {
   const aportes = Math.max(0, pos(i.aportesMes) || 0);
   const ret = Math.max(0, pos(i.retencionesMes) || 0);
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
-  const bpc = pos(i.bpc) || 6864;
+  const bpc = pos(i.bpc) || BPC();
   if (!ing) return null;
 
   // Renta computable: ingresos menos 30% de gastos fictos (T.O. 2023, Título 7, art. 45)
@@ -37,7 +38,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfIndependientePage() {
-  const [s, setS] = useState<Inputs>({ ingresosMes: "", aportesMes: "", retencionesMes: "0", hijos: "0", bpc: "6864" });
+  const [s, setS] = useState<Inputs>({ ingresosMes: "", aportesMes: "", retencionesMes: "0", hijos: "0", bpc: paraInput(BPC()) });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -71,7 +72,7 @@ export default function IrpfIndependientePage() {
           </div>
           <div>
             <label htmlFor="irpf-independiente-4" className={lbl}>BPC vigente ($)</label>
-            <input id="irpf-independiente-4" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input id="irpf-independiente-4" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

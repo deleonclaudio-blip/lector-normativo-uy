@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, iassTramos, IASS_TRAMOS_MENSUALES, pos } from "@/lib/calc";
 
@@ -7,7 +8,7 @@ interface Inputs { jubilacion: string; bpc: string; }
 
 function calc(i: Inputs) {
   const jub = pos(i.jubilacion) || 0;
-  const bpc = pos(i.bpc) || 6864;
+  const bpc = pos(i.bpc) || BPC();
   if (!jub) return null;
 
   const iass = iassTramos(jub, bpc);
@@ -32,7 +33,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IassPage() {
-  const [s, setS] = useState<Inputs>({ jubilacion: "", bpc: "6864" });
+  const [s, setS] = useState<Inputs>({ jubilacion: "", bpc: paraInput(BPC()) });
   const r = useMemo(() => calc(s), [s]);
 
   return (
@@ -54,7 +55,7 @@ export default function IassPage() {
           </div>
           <div>
             <label htmlFor="iass-2" className={lbl}>BPC vigente ($)</label>
-            <input id="iass-2" className={inp} type="number" min="0" placeholder="6864" value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
+            <input id="iass-2" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
           </div>
         </div>
       </div>

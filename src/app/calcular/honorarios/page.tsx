@@ -1,5 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
+import { UR, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
@@ -49,7 +50,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function HonorariosPage() {
-  const [s, setS] = useState<Inputs>({ proceso: "ordinario", monto: "", ur: "1948.97", segunda: false, casacion: false });
+  const [s, setS] = useState<Inputs>({ proceso: "ordinario", monto: "", ur: paraInput(UR()), segunda: false, casacion: false });
   const r = useMemo(() => calc(s), [s]);
   const set = (k: keyof Inputs, v: string | boolean) => setS(p => ({ ...p, [k]: v }));
 
