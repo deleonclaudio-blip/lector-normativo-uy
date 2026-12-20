@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -40,7 +40,7 @@ jobs:
       - name: Falta la clave de Fly
         if: env.FLY_API_TOKEN == ''
         run: echo "::warning::No se publicó porque falta el secreto FLY_API_TOKEN en el repositorio."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: env.FLY_API_TOKEN != ''
       - uses: superfly/flyctl-actions/setup-flyctl@master
         if: env.FLY_API_TOKEN != ''

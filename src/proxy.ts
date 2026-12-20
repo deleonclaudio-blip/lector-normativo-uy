@@ -14,6 +14,8 @@ export function proxy(req: NextRequest) {
     );
   }
   if (isAllowed(req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
+  // conector de Claude: no usa la sesión sino su propia clave, que la ruta comprueba (lib/mcp.ts)
+  if (pathname === "/api/mcp") return NextResponse.next();
 
   // una página: a la pantalla de entrada, y de vuelta adonde iba
   if (req.method === "GET" && !pathname.startsWith("/api/")) {

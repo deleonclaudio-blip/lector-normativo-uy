@@ -1,0 +1,308 @@
+// Conector para Claude (MCP por HTTP, sin estado, respuestas JSON).
+// Solo lectura: sentencias y normas. Nunca notas, favoritos ni nada propio del dueño.
+import { createHash, timingSafeEqual } from "node:crypto";
+import type { DB } from "@/db/client";
+import { parseJudgmentQuery, searchJudgments } from "@/lib/judgments";
+import { MARK_END, MARK_START, parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
+import { vigencia } from "@/lib/vigencia";
+import { formatCivilDate } from "@/lib/format";
+
+export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const PAGE_CHARS = 40_000;
+
+/** La clave del conector (variable MCP_TOKEN, 32 caracteres o más). null si no está configurada: el conector queda apagado. */
+export function mcpToken(): string | null {
+  const t = process.env.MCP_TOKEN ?? "";
+  return t.length >= 32 ? t : null;
+}
+
+/** Compara la clave recibida con la del conector sin revelar por el tiempo cuánto coincide. */
+function sameKey(given: string, token: string): boolean {
+  const a = createHash("sha256").update(given.trim()).digest();
+  const b = createHash("sha256").update(token).digest();
+  return timingSafeEqual(a, b);
+}
+
+/** «Authorization: Bearer <clave>». */
+export function validBearer(header: string | null, token: string): boolean {
+  const m = header?.match(/^Bearer\s+(.+)$/i);
+  return Boolean(m) && sameKey(m![1], token);
+}
+
+/** La clave llega como «Authorization: Bearer …» o como «X-API-Key: …» (según elija quien agrega el conector en Claude). */
+export function validKey(headers: Headers, token: string): boolean {
+  if (validBearer(headers.get("authorization"), token)) return true;
+  const k = headers.get("x-api-key");
+  return Boolean(k) && sameKey(k!, token);
+}
+
+const clean = (s: string) => s.replaceAll(MARK_START, "«").replaceAll(MARK_END, "»");
+const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const int = (v: unknown, def: number, min: number, max: number) => {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : def;
+};
+
+export const TOOLS = [
+  {
+    name: "buscar_sentencias",
+    title: "Buscar sentencias",
+    description:
+      "Busca en la base de sentencias de CADEF (jurisprudencia uruguaya, sobre todo penal: SCJ, TAP, juzgados). " +
+      "Acepta número («1234/2023», «Sentencia N° 87/24»), IUE («88-22/2017»), sede abreviada o larga («SCJ», «TAP 2»), " +
+      "redactor, materia o palabras del texto («prisión preventiva riesgo de fuga»). Devuelve id, sede, número, fecha, IUE y un fragmento. " +
+      "Para citar, abrir la sentencia con leer_sentencia.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        consulta: { type: "string", description: "Qué buscar" },
+        desde: { type: "string", description: "Año mínimo (AAAA), opcional" },
+        hasta: { type: "string", description: "Año máximo (AAAA), opcional" },
+        limite: { type: "integer", description: "Cuántos resultados (1 a 25, por defecto 10)" },
+      },
+      required: ["consulta"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "leer_sentencia",
+    title: "Leer sentencia",
+    description:
+      "Texto completo de una sentencia por su id (el que devuelve buscar_sentencias), con sede, número, fecha, IUE, materia, " +
+      "redactor y código procesal de la causa. Los textos largos vienen en partes: pedir la siguiente con «parte».",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "id de la sentencia" },
+        parte: { type: "integer", description: "Parte del texto (desde 1). Por defecto 1" },
+      },
+      required: ["id"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "buscar_normas",
+    title: "Buscar en las normas",
+    description:
+      "Busca artículos en las normas cargadas en CADEF (Constitución, CP, CPP 2017 y 1980, CGP, CNA, leyes penales y procesales, copiadas de IMPO). " +
+      "Palabras sin tildes, \"frase exacta\" o prefijo*. Devuelve norma, artículo, vigencia y fragmento.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        consulta: { type: "string", description: "Qué buscar" },
+        limite: { type: "integer", description: "Cuántos resultados (1 a 25, por defecto 10)" },
+      },
+      required: ["consulta"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "leer_articulo",
+    title: "Leer artículo",
+    description:
+      "Texto de un artículo con sus notas de IMPO (redacción dada por, derogaciones) y su vigencia. " +
+      "Ejemplos de referencia: «CPP 266», «CPP 1980 127», «CP 310 bis», «ley 19.574 art. 34». " +
+      "«CPP» es el de 2017 (Ley 19.293); el de 1980 es otro código. Indicar siempre la fecha de la copia al citar.",
+    inputSchema: {
+      type: "object",
+      properties: { referencia: { type: "string", description: "Norma y artículo" } },
+      required: ["referencia"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+];
+
+type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
+const ok = (text: string): Text => ({ content: [{ type: "text", text }] });
+const fail = (text: string): Text => ({ content: [{ type: "text", text }], isError: true });
+
+function yearRange(args: Record<string, unknown>) {
+  const d = str(args.desde, 4);
+  const h = str(args.hasta, 4);
+  return { from: /^\d{4}$/.test(d) ? d : "", to: /^\d{4}$/.test(h) ? h : "" };
+}
+
+function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
+  const q = str(args.consulta);
+  if (!q) return fail("Falta la consulta.");
+  const limit = int(args.limite, 10, 1, 25);
+  const { from, to } = yearRange(args);
+  const pq = parseJudgmentQuery(q);
+  const structured = pq.numbers.length || pq.iues.length || pq.iueParts.length || pq.courts.length;
+  const lines: string[] = [];
+  const sqlite = db.$client;
+  const meta = sqlite.prepare(
+    "select court, judgment_number as num, decided_at as fecha, iue, matter from judgments where document_id = ?",
+  );
+  const fmt = (id: string, snippet?: string) => {
+    const j = meta.get(id) as { court: string; num: string; fecha: string; iue: string | null; matter: string | null } | undefined;
+    if (!j) return;
+    lines.push(
+      `- id ${id} · ${j.court} · Sentencia N° ${j.num} · ${formatCivilDate(j.fecha)}${j.iue ? ` · IUE ${j.iue}` : ""}${j.matter ? ` · ${j.matter}` : ""}` +
+        (snippet ? `\n  «${clean(snippet).replace(/\s+/g, " ").trim()}»` : ""),
+    );
+  };
+  let total = 0;
+  if (structured) {
+    // número, IUE o sede: filtro exacto, más recientes primero
+    const r = searchJudgments(db, { q, fromYear: from, toYear: to });
+    total = r.total;
+    for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
+  } else {
+    // palabras: por relevancia en el texto, con fragmento
+    let r;
+    try {
+      r = searchArticles(db, q, { kind: "sentencia", limit, fromYear: from ? Number(from) : undefined, toYear: to ? Number(to) : undefined });
+    } catch {
+      return fail("No pude interpretar la consulta. Probá con palabras sueltas o una frase entre comillas.");
+    }
+    if (r) {
+      total = r.total;
+      for (const h of r.hits) fmt(h.documentId, h.snippet);
+    }
+    // también redactor, sede o materia (no están en el texto)
+    if (lines.length < limit) {
+      const seen = new Set(r?.hits.map((h) => h.documentId));
+      const extra = searchJudgments(db, { q, fromYear: from, toYear: to }).rows.filter((x) => !seen.has(x.documentId));
+      for (const x of extra.slice(0, limit - lines.length)) fmt(x.documentId);
+      total = Math.max(total, lines.length);
+    }
+  }
+  if (!lines.length) return ok(`Ninguna sentencia de la base coincide con «${q}».`);
+  return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}.\n${lines.join("\n")}`);
+}
+
+function leerSentencia(db: DB, args: Record<string, unknown>): Text {
+  const id = str(args.id, 64);
+  if (!id) return fail("Falta el id.");
+  const j = db.$client
+    .prepare(
+      `select d.title, d.source_url as url, j.court, j.judgment_number as num, j.decided_at as fecha, j.iue, j.matter, j.judges, j.cpp, s.text
+       from judgments j join documents d on d.id = j.document_id
+       left join sections s on s.document_id = d.id and s.key = 'sentencia'
+       where j.document_id = ?`,
+    )
+    .get(id) as
+    | { title: string; url: string | null; court: string; num: string; fecha: string; iue: string | null; matter: string | null; judges: string | null; cpp: string | null; text: string | null }
+    | undefined;
+  if (!j) return fail("No hay ninguna sentencia con ese id. Buscala con buscar_sentencias.");
+  const text = j.text ?? "";
+  const pages = Math.max(1, Math.ceil(text.length / PAGE_CHARS));
+  const page = int(args.parte, 1, 1, pages);
+  const head = [
+    j.title,
+    `Sede: ${j.court} · Número: ${j.num} · Fecha: ${formatCivilDate(j.fecha)}`,
+    j.iue && `IUE: ${j.iue}`,
+    j.matter && `Materia: ${j.matter}`,
+    j.judges && `Ministros/redactor: ${j.judges}`,
+    j.cpp ? `Código procesal de la causa: CPP ${j.cpp === "2017" ? "2017 (Ley 19.293)" : "1980 (Decreto-Ley 15.032)"}` : "Código procesal de la causa: sin indicar",
+    j.url && `Fuente: ${j.url}`,
+    pages > 1 && `Parte ${page} de ${pages}${page < pages ? ` (pedir parte ${page + 1} para seguir)` : ""}`,
+  ].filter(Boolean);
+  return ok(`${head.join("\n")}\n\n${text.slice((page - 1) * PAGE_CHARS, page * PAGE_CHARS)}`);
+}
+
+function buscarNormas(db: DB, args: Record<string, unknown>): Text {
+  const q = str(args.consulta);
+  if (!q) return fail("Falta la consulta.");
+  const limit = int(args.limite, 10, 1, 25);
+  let r;
+  try {
+    // sin sentencias: se filtra por tipo después de pedir de más
+    r = searchArticles(db, q, { limit: 200 });
+  } catch {
+    return fail("No pude interpretar la consulta. Probá con palabras sueltas o una frase entre comillas.");
+  }
+  const hits = (r?.hits ?? []).filter((h) => h.documentKind !== "sentencia").slice(0, limit);
+  if (!hits.length) return ok(`Ningún artículo de las normas cargadas coincide con «${q}».`);
+  return ok(
+    hits
+      .map(
+        (h) =>
+          `- ${h.shortTitle ?? h.documentTitle}${h.number ? ` art. ${h.number}` : ""}${h.vigencia !== "vigente" ? ` [${h.vigencia === "derogado" ? "derogado" : "vigencia parcial"}]` : ""}\n  «${clean(h.snippet).replace(/\s+/g, " ").trim()}»`,
+      )
+      .join("\n") + "\n\nAbrir con leer_articulo antes de citar.",
+  );
+}
+
+function leerArticulo(db: DB, args: Record<string, unknown>): Text {
+  const raw = str(args.referencia, 80);
+  if (!raw) return fail("Falta la referencia.");
+  // «CPP 1980 127» → «cpp 1980 127» lo entiende parseDirectRef; «ley 19.574 34» → con «art.»
+  const ref = parseDirectRef(raw) ?? parseDirectRef(raw.replace(/^((?:ley|decreto[- ]ley)\s*[\d.]+)\s+(\d)/i, "$1 art. $2"));
+  if (!ref || ref.type === "document") return fail("Indicá norma y artículo, p. ej. «CPP 266», «CP 310 bis» o «ley 19.574 art. 34».");
+  const target = resolveDirectRef(db, ref);
+  if (!target?.sectionKey) return ok(`No encontré ${raw} entre las normas cargadas en CADEF. No completar de memoria: verificar en IMPO.`);
+  const row = db.$client
+    .prepare(
+      `select d.title, d.short_title as short, d.source_url as url, d.fetched_at as fetched, s.number, s.heading, s.text, s.source_notes as notes
+       from sections s join documents d on d.id = s.document_id where s.document_id = ? and s.key = ?`,
+    )
+    .get(target.documentId, target.sectionKey) as
+    | { title: string; short: string | null; url: string | null; fetched: number | null; number: string; heading: string | null; text: string | null; notes: string | null }
+    | undefined;
+  if (!row) return fail("No pude leer el artículo.");
+  const v = vigencia(row.text, row.notes);
+  const corte = row.fetched ? new Date(row.fetched * (row.fetched < 1e12 ? 1000 : 1)).toISOString().slice(0, 10) : null;
+  const parts = [
+    v.status !== "vigente" && `VIGENCIA: ${v.status === "derogado" ? "derogado según las notas de IMPO" : "vigencia parcial (se derogó parte)"}`,
+    `${row.short ?? row.title}, art. ${row.number}${row.heading ? ` ${row.heading}` : ""}`,
+    row.title,
+    "",
+    row.text ?? "(sin texto)",
+    row.notes && `\nNotas de IMPO:\n${row.notes}`,
+    `\nFuente: ${row.url ? `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}` : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}`,
+  ].filter((x) => x !== false && x !== null && x !== undefined);
+  return ok(parts.join("\n"));
+}
+
+export function callTool(db: DB, name: string, args: Record<string, unknown>): Text {
+  switch (name) {
+    case "buscar_sentencias":
+      return buscarSentencias(db, args);
+    case "leer_sentencia":
+      return leerSentencia(db, args);
+    case "buscar_normas":
+      return buscarNormas(db, args);
+    case "leer_articulo":
+      return leerArticulo(db, args);
+    default:
+      return fail(`Herramienta desconocida: ${name}`);
+  }
+}
+
+type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+
+/** Atiende un mensaje JSON-RPC. Devuelve null para notificaciones (sin respuesta). */
+export function handleRpc(db: DB, msg: Rpc): object | null {
+  const id = msg.id ?? null;
+  const reply = (result: object) => ({ jsonrpc: "2.0", id, result });
+  const error = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
+  if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return error(-32600, "Pedido inválido");
+  if (msg.id === undefined) return null; // notificación (p. ej. notifications/initialized)
+  switch (msg.method) {
+    case "initialize": {
+      const asked = str(msg.params?.protocolVersion, 20);
+      return reply({
+        protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "cadef", title: "CADEF — sentencias y normas", version: "1.0.0" },
+        instructions:
+          "Base personal de sentencias uruguayas y normas copiadas de IMPO. Solo lectura. Antes de citar, abrir el texto con leer_sentencia o leer_articulo; " +
+          "indicar la fecha de la copia de IMPO y verificar la vigencia en IMPO si hay herramienta web.",
+      });
+    }
+    case "ping":
+      return reply({});
+    case "tools/list":
+      return reply({ tools: TOOLS });
+    case "tools/call": {
+      const name = str(msg.params?.name, 60);
+      const args = (msg.params?.arguments && typeof msg.params.arguments === "object" ? msg.params.arguments : {}) as Record<string, unknown>;
+      if (!TOOLS.some((t) => t.name === name)) return error(-32602, `Herramienta desconocida: ${name}`);
+      return reply(callTool(db, name, args));
+    }
+    default:
+      return error(-32601, `Método no disponible: ${msg.method}`);
+  }
+}

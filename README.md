@@ -167,6 +167,17 @@ puede leer artículos con sus notas de IMPO, buscar por texto, ver índices y ar
 corte. Un artículo derogado (entero o en parte) empieza con una línea «VIGENCIA» y se marca en la búsqueda, con la
 misma regla que la app. Después de actualizar el corpus, volvé a generarla y subila de nuevo.
 
+## Conector para Claude (sentencias y normas)
+
+La app atiende un conector MCP de solo lectura en `https://lector-normativo-uy.fly.dev/api/mcp`, para que Claude
+busque y lea las sentencias y las normas de la base desde cualquier chat. Herramientas: `buscar_sentencias`,
+`leer_sentencia`, `buscar_normas`, `leer_articulo`. No expone notas, favoritos ni vínculos propios.
+
+- Está apagado mientras el servidor no tenga el secreto `MCP_TOKEN` (32 caracteres o más, distinto de la contraseña).
+- En claude.ai: Configuración → Conectores → Agregar conector personalizado, con esa URL y la clave como
+  «API key» enviada en `Authorization: Bearer` (también se acepta `X-API-Key`).
+- Para revocarlo: cambiar o borrar `MCP_TOKEN` en Fly.
+
 ## Fuente
 
 Normativa: IMPO – Centro de Información Oficial (https://www.impo.com.uy). Datos reutilizados bajo la Licencia de

@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { openDb } from "@/db/client";
+import { migrateDb } from "@/db/migrate";
+import { importNorm } from "@/lib/impo/import";
+import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
+import { saveJudgment } from "@/lib/judgments";
+import { handleRpc, validBearer, validKey } from "@/lib/mcp";
+import { saveNote } from "@/lib/annotations";
+
+const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "fixtures", name));
+
+function setup() {
+  const db = openDb(":memory:");
+  migrateDb(db);
+  importNorm(db, parseImpoNorm(decodeImpoJson(fixture("cpp-muestra.json"))), "https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014");
+  const id = saveJudgment(db, {
+    court: "Tribunal Apelaciones Penal 2º Tº",
+    judgmentNumber: "87/2024",
+    decidedAt: "2024-03-02",
+    iue: "88-22/2017",
+    matter: "DERECHO PROCESAL PENAL",
+    judges: "Dra. Elena Martínez",
+    cpp: "2017",
+    text: "La defensa apela la prisión preventiva. El riesgo de fuga no está acreditado. " + "x".repeat(50_000),
+  });
+  const call = (name: string, args: object) => {
+    const r = handleRpc(db, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) as {
+      result: { content: { text: string }[]; isError?: boolean };
+    };
+    return r.result;
+  };
+  return { db, id, call };
+}
+
+describe("conector de Claude", () => {
+  it("la clave se compara exacta y solo como Bearer", () => {
+    const t = "a".repeat(40);
+    expect(validBearer(`Bearer ${t}`, t)).toBe(true);
+    expect(validBearer(`bearer ${t}`, t)).toBe(true);
+    expect(validBearer(`Bearer ${t}x`, t)).toBe(false);
+    expect(validBearer(t, t)).toBe(false);
+    expect(validBearer(null, t)).toBe(false);
+    expect(validKey(new Headers({ "x-api-key": t }), t)).toBe(true);
+    expect(validKey(new Headers({ "x-api-key": "otra" }), t)).toBe(false);
+    expect(validKey(new Headers(), t)).toBe(false);
+  });
+
+  it("se presenta y lista solo herramientas de lectura", () => {
+    const { db } = setup();
+    const init = handleRpc(db, { jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18" } }) as {
+      result: { protocolVersion: string };
+    };
+    expect(init.result.protocolVersion).toBe("2025-06-18");
+    expect(handleRpc(db, { jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
+    const list = handleRpc(db, { jsonrpc: "2.0", id: 2, method: "tools/list" }) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
+    expect(list.result.tools.map((t) => t.name)).toEqual(["buscar_sentencias", "leer_sentencia", "buscar_normas", "leer_articulo"]);
+    expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+  });
+
+  it("busca sentencias por número, IUE, sede o texto", () => {
+    const { call, id } = setup();
+    for (const q of ["Sentencia N° 87/24", "IUE 88-22/2017", "TAP 2", "riesgo de fuga", "martinez"]) {
+      expect(call("buscar_sentencias", { consulta: q }).content[0].text, q).toContain(`id ${id}`);
+    }
+    expect(call("buscar_sentencias", { consulta: "riesgo de fuga" }).content[0].text).toContain("«");
+    expect(call("buscar_sentencias", { consulta: "TAP 2", desde: "2025" }).content[0].text).toContain("Ninguna");
+  });
+
+  it("lee la sentencia completa por partes", () => {
+    const { call, id } = setup();
+    const p1 = call("leer_sentencia", { id }).content[0].text;
+    expect(p1).toContain("IUE: 88-22/2017");
+    expect(p1).toContain("CPP 2017");
+    expect(p1).toContain("Parte 1 de 2");
+    expect(call("leer_sentencia", { id, parte: 2 }).content[0].text).toContain("Parte 2 de 2");
+    expect(call("leer_sentencia", { id: "no-existe" }).isError).toBe(true);
+  });
+
+  it("lee artículos con su fuente y fecha de copia, y no inventa los que faltan", () => {
+    const { call } = setup();
+    const a = call("leer_articulo", { referencia: "CPP 1" }).content[0].text;
+    expect(a).toContain("art. 1");
+    expect(a).toMatch(/texto según IMPO al \d{4}-\d{2}-\d{2}/);
+    expect(a).toContain("impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014/1");
+    expect(call("leer_articulo", { referencia: "CPP 9999" }).content[0].text).toContain("No encontré");
+    expect(call("buscar_normas", { consulta: "proceso" }).content[0].text).toContain("CPP");
+  });
+
+  it("no expone notas propias", () => {
+    const { db, call, id } = setup();
+    saveNote(db, { documentId: id, sectionKey: null, kind: "nota", body: "SECRETO-DEL-DUEÑO" } as never);
+    for (const [n, a] of [["buscar_sentencias", { consulta: "SECRETO" }], ["leer_sentencia", { id }], ["buscar_normas", { consulta: "SECRETO" }]] as const) {
+      expect(JSON.stringify(call(n, a))).not.toContain("SECRETO-DEL-DUEÑO");
+    }
+  });
+
+  it("rechaza métodos y herramientas desconocidas", () => {
+    const { db } = setup();
+    expect(handleRpc(db, { jsonrpc: "2.0", id: 3, method: "resources/list" })).toMatchObject({ error: { code: -32601 } });
+    expect(handleRpc(db, { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "borrar" } })).toMatchObject({ error: { code: -32602 } });
+  });
+});

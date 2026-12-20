@@ -149,6 +149,9 @@ export interface JudgmentFilter {
   /** IUE, número, materia o tribunal */
   q?: string;
   page?: number;
+  /** años mínimo y máximo (AAAA) */
+  fromYear?: string;
+  toYear?: string;
 }
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -245,6 +248,8 @@ function filterSql(f: JudgmentFilter) {
   const parts = [];
   if (f.court) parts.push(sql`${judgments.court} = ${f.court}`);
   if (f.year && /^\d{4}$/.test(f.year)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) = ${f.year}`);
+  if (f.fromYear && /^\d{4}$/.test(f.fromYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) >= ${f.fromYear}`);
+  if (f.toYear && /^\d{4}$/.test(f.toYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) <= ${f.toYear}`);
   const q = f.q?.trim().slice(0, 100);
   if (q) {
     const qp = judgmentQuerySql(q);
