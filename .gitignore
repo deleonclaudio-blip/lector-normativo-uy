@@ -1,6 +1,6 @@
 replica/screens/
 replica/reviews.csv
-data/
+/data/
 node_modules/
 .next/
 next-env.d.ts

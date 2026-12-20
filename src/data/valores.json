@@ -1,0 +1,33 @@
+{
+  "revisado": "2026-12-20",
+  "bpc": {
+    "valor": 6864,
+    "desde": "2026-01-01",
+    "norma": "Decreto 11/026",
+    "fuente": "https://www.impo.com.uy/bases/decretos/11-2026"
+  },
+  "smn": {
+    "valor": 25383,
+    "desde": "2026-07-01",
+    "norma": "Decreto del Poder Ejecutivo",
+    "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social",
+    "proximo": {
+      "valor": 26300,
+      "desde": "2027-01-01",
+      "norma": "Decreto presidencial 160 (MTSS)",
+      "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social/sites/ministerio-trabajo-seguridad-social/files/2026-12/160_Presidencial_SALARIO%20M%C3%8DNIMO%20NACIONAL.pdf"
+    }
+  },
+  "ui": {
+    "valor": 6.7389,
+    "fecha": "2026-12-20",
+    "norma": "INE, valor diario",
+    "fuente": "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/PDF/UI/2026/UI_Diciembre2026.pdf"
+  },
+  "ur": {
+    "valor": 1948.97,
+    "mes": "2026-11",
+    "norma": "Decreto 299/026",
+    "fuente": "https://www.impo.com.uy/valores"
+  }
+}
