@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { UI, VALORES, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
+import { UI, UI_FECHA, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, pos } from "@/lib/calc";
 
@@ -77,7 +77,7 @@ export default function IrpfInmueblePage() {
                 <input id="irpf-inmueble-4" className={inp} type="number" min="0" step="0.01" placeholder="1" value={s.uiAdquisicion} onChange={e => setS(p => ({ ...p, uiAdquisicion: e.target.value }))} />
               </div>
               <div>
-                <label htmlFor="irpf-inmueble-5" className={lbl}>UI actual (al {fechaTexto(VALORES.ui.fecha!)}: {fmtValor(UI(), 4)})</label>
+                <label htmlFor="irpf-inmueble-5" className={lbl}>UI actual (al {fechaTexto(UI_FECHA())}: {fmtValor(UI(), 4)})</label>
                 <input id="irpf-inmueble-5" className={inp} type="number" min="0" step="0.01" placeholder={paraInput(UI())} value={s.uiActual} onChange={e => setS(p => ({ ...p, uiActual: e.target.value }))} />
               </div>
             </>

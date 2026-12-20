@@ -10,7 +10,8 @@ export interface Valor {
   mes?: string; // AAAA-MM (UR, que cambia cada mes)
   norma: string;
   fuente: string;
-  proximo?: Valor; // valor ya fijado que rige más adelante (por ejemplo, el salario mínimo de enero)
+  proximos?: Valor[]; // valores ya fijados que rigen más adelante (por ejemplo, el salario mínimo de enero y el de julio)
+  serie?: Record<string, number>; // UI: valores de los próximos días (AAAA-MM-DD → valor), publicados de antemano por el INE
 }
 
 export interface Valores {
@@ -25,13 +26,23 @@ export const VALORES = datos as Valores;
 
 const hoyIso = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" });
 
-/** El valor que rige hoy: si ya llegó la fecha del próximo, ese. */
+/** El valor que rige hoy: el último de los próximos cuya fecha ya llegó, o el actual. */
 export function vigente(v: Valor, hoy = hoyIso()): Valor {
-  return v.proximo?.desde && v.proximo.desde <= hoy ? v.proximo : v;
+  let r = v;
+  for (const p of v.proximos ?? []) if (p.desde && p.desde <= hoy && (!r.desde || p.desde > r.desde)) r = p;
+  return r;
+}
+
+/** La UI del día: la de la serie del INE si llega hasta hoy; si no, el último valor guardado. */
+export function uiDelDia(v: Valor = VALORES.ui, hoy = hoyIso()): { valor: number; fecha: string } {
+  let r = { valor: v.valor, fecha: v.fecha ?? "" };
+  for (const [f, n] of Object.entries(v.serie ?? {})) if (f <= hoy && f > r.fecha) r = { valor: n, fecha: f };
+  return r;
 }
 
 export const BPC = () => vigente(VALORES.bpc).valor;
-export const UI = () => vigente(VALORES.ui).valor;
+export const UI = () => uiDelDia().valor;
+export const UI_FECHA = () => uiDelDia().fecha;
 export const UR = () => vigente(VALORES.ur).valor;
 export const SMN = () => vigente(VALORES.smn).valor;
 
@@ -89,14 +100,31 @@ function validarUno(nombre: keyof typeof RANGOS, v: Valor, revisado: string, err
     if (!v.mes || !MES.test(v.mes)) errores.push(`${p}: falta el mes AAAA-MM`);
     else if (dias(`${v.mes}-01`, revisado) > 120 || dias(`${v.mes}-01`, revisado) < -40) errores.push(`${p}: el mes ${v.mes} no es reciente`);
   } else if (!v.desde || !FECHA.test(v.desde)) errores.push(`${p}: falta la fecha desde AAAA-MM-DD`);
-  else if (!esProximo && v.desde > revisado) errores.push(`${p}: rige desde ${v.desde}, después de la revisión; va en "proximo"`);
-  if (v.proximo) {
-    if (esProximo) errores.push(`${p}: un próximo no puede tener otro próximo`);
+  else if (!esProximo && v.desde > revisado) errores.push(`${p}: rige desde ${v.desde}, después de la revisión; va en "proximos"`);
+  const proximos = v.proximos ?? [];
+  if (!Array.isArray(proximos)) errores.push(`${p}.proximos: tiene que ser una lista`);
+  else if (proximos.length) {
+    if (esProximo) errores.push(`${p}: un próximo no puede tener próximos`);
+    let previo = v;
+    for (const [i, x] of proximos.entries()) {
+      validarUno(nombre, x, revisado, errores, true);
+      if (x.desde && previo.desde && x.desde <= previo.desde) errores.push(`${p}.proximos[${i}]: tiene que regir después del anterior`);
+      const salto = Math.abs(x.valor / previo.valor - 1);
+      if (salto > 0.25) errores.push(`${p}.proximos[${i}]: cambia ${(salto * 100).toFixed(1)}% respecto del anterior, demasiado`);
+      previo = x;
+    }
+  }
+  if (v.serie !== undefined) {
+    if (nombre !== "ui") errores.push(`${p}: solo la UI lleva serie`);
     else {
-      validarUno(nombre, v.proximo, revisado, errores, true);
-      if (v.proximo.desde && v.desde && v.proximo.desde <= v.desde) errores.push(`${p}.proximo: debe regir después del actual`);
-      const salto = Math.abs(v.proximo.valor / v.valor - 1);
-      if (salto > 0.25) errores.push(`${p}.proximo: cambia ${(salto * 100).toFixed(1)}% respecto del actual, demasiado`);
+      let ant: [string, number] = [v.fecha ?? "", v.valor];
+      for (const [f, n] of Object.entries(v.serie).sort()) {
+        if (!FECHA.test(f) || f <= ant[0]) errores.push(`${p}.serie: fecha ${f} inválida o no posterior a ${ant[0]}`);
+        else if (typeof n !== "number" || n < min || n > max || Math.abs(Math.round(n * 1e4) - n * 1e4) > 1e-6) errores.push(`${p}.serie: valor ${n} del ${f} inválido`);
+        else if (Math.abs(n / ant[1] - 1) > 0.005 * Math.max(1, dias(ant[0], f))) errores.push(`${p}.serie: salto raro el ${f}`);
+        ant = [f, n];
+      }
+      if (ant[0] && v.fecha && dias(v.fecha, ant[0]) > 60) errores.push(`${p}.serie: llega demasiado lejos`);
     }
   }
 }

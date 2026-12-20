@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { UI, VALORES, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
+import { UI, UI_FECHA, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
@@ -85,7 +85,7 @@ export default function IrpfFraccionamientoPage() {
             <input id="irpf-fraccionamiento-5" className={inp} type="text" placeholder="p.ej. 1,284" value={uiAdquisicion} onChange={e => setUiAdquisicion(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="irpf-fraccionamiento-6" className={lbl}>UI a la fecha de venta (al {fechaTexto(VALORES.ui.fecha!)}: {fmtValor(UI(), 4)})</label>
+            <label htmlFor="irpf-fraccionamiento-6" className={lbl}>UI a la fecha de venta (al {fechaTexto(UI_FECHA())}: {fmtValor(UI(), 4)})</label>
             <input id="irpf-fraccionamiento-6" className={inp} type="text" value={uiVenta} onChange={e => setUiVenta(e.target.value)} />
           </div>
         </div>

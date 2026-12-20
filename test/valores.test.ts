@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { VALORES, validarValores, vigente, fuenteOficial, type Valores } from "@/lib/valores";
+import { VALORES, validarValores, vigente, uiDelDia, fuenteOficial, type Valores } from "@/lib/valores";
 
 const copia = (): Valores => JSON.parse(JSON.stringify(VALORES));
 
@@ -32,19 +32,30 @@ describe("valores de las calculadoras (src/data/valores.json)", () => {
     expect(e).toMatch(/bpc: falta la fecha desde/);
   });
 
-  it("un valor que rige más adelante va en «proximo» y entra solo cuando llega su fecha", () => {
+  it("un valor que rige más adelante va en «proximos» y entra solo cuando llega su fecha", () => {
     const v = copia();
     v.bpc.desde = "2099-01-01";
-    expect(validarValores(v).join()).toMatch(/va en "proximo"/);
-    const smn = { valor: 100, desde: "2026-07-01", norma: "x", fuente: "https://www.impo.com.uy/a", proximo: { valor: 110, desde: "2027-01-01", norma: "y", fuente: "https://www.impo.com.uy/b" } };
+    expect(validarValores(v).join()).toMatch(/va en "proximos"/);
+    const smn = { valor: 100, desde: "2026-07-01", norma: "x", fuente: "https://www.impo.com.uy/a", proximos: [{ valor: 110, desde: "2027-01-01", norma: "y", fuente: "https://www.impo.com.uy/b" }, { valor: 120, desde: "2027-07-01", norma: "z", fuente: "https://www.impo.com.uy/c" }] };
     expect(vigente(smn, "2026-12-31").valor).toBe(100);
     expect(vigente(smn, "2027-01-01").valor).toBe(110);
+    expect(vigente(smn, "2027-07-02").valor).toBe(120);
   });
 
   it("rechaza un próximo con un salto exagerado", () => {
     const v = copia();
-    v.smn.proximo = { ...v.smn.proximo!, valor: Math.round(v.smn.valor * 1.5) };
+    v.smn.proximos![0] = { ...v.smn.proximos![0], valor: Math.round(v.smn.valor * 1.5) };
     expect(validarValores(v).join()).toMatch(/demasiado/);
+  });
+
+  it("la UI del día sale de la serie del INE; una serie con saltos se rechaza", () => {
+    const ui = { valor: 6.7389, fecha: "2026-12-20", norma: "INE", fuente: "https://www5.ine.gub.uy/x.xls", serie: { "2026-12-21": 6.7395, "2026-12-22": 6.7402 } };
+    expect(uiDelDia(ui, "2026-12-21")).toEqual({ valor: 6.7395, fecha: "2026-12-21" });
+    expect(uiDelDia(ui, "2026-12-30")).toEqual({ valor: 6.7402, fecha: "2026-12-22" });
+    expect(uiDelDia(ui, "2026-12-20").valor).toBe(6.7389);
+    const v = copia();
+    v.ui = { ...ui, serie: { "2026-12-21": 7.5 } };
+    expect(validarValores(v).join()).toMatch(/salto raro/);
   });
 
   it("solo acepta sitios oficiales por https", () => {

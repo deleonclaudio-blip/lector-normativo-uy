@@ -1,0 +1,67 @@
+# Actualiza BPC, UI, UR y salario mínimo de las calculadoras desde las fuentes oficiales (INE e IMPO),
+# los controla, los guarda en src/data/valores.json y publica la app. Si algo no cierra, el valor queda
+# como estaba y la tarea termina en rojo: GitHub avisa por correo.
+name: Valores de las calculadoras
+
+on:
+  schedule:
+    - cron: "17 10 * * 1" # lunes 07:17 en Montevideo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: valores
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet xlrd==2.0.1 openpyxl==3.1.5
+
+      - name: Bajar y controlar los valores
+        id: valores
+        run: |
+          set +e
+          python3 scripts/actualizar_valores.py src/data/valores.json
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Control de la app sobre el archivo
+        run: npx vitest run test/valores.test.ts
+
+      - name: Guardar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/valores.json; then
+            echo "Sin cambios."
+            exit 0
+          fi
+          git config user.name "CADEF valores"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/valores.json
+          resumen="$(cat valores-cambios.txt)"
+          git commit -m "Valores: revisión del $(TZ=America/Montevideo date +%F)" -m "${resumen:-Solo la fecha de revisión y la serie diaria de la UI.}"
+          git push origin HEAD:main
+          # un push hecho con este token no dispara la publicación: se la pide aparte
+          gh workflow run publicar.yml --ref main
+
+      - name: Avisar si algo no cerró
+        if: steps.valores.outputs.codigo != '0'
+        run: |
+          echo "::error::Algún valor no pasó los controles y quedó como estaba:"
+          cat valores-errores.txt
+          exit 1

@@ -18,3 +18,7 @@ replica/diffs/
 *.db
 *.db-shm
 *.db-wal
+
+# salida de scripts/actualizar_valores.py
+valores-cambios.txt
+valores-errores.txt

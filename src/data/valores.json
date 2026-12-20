@@ -1,5 +1,5 @@
 {
-  "revisado": "2026-12-19",
+  "revisado": "2026-12-20",
   "bpc": {
     "valor": 6864,
     "desde": "2026-01-01",
@@ -9,14 +9,22 @@
   "smn": {
     "valor": 25383,
     "desde": "2026-07-01",
-    "norma": "Decreto del Poder Ejecutivo",
-    "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social",
-    "proximo": {
-      "valor": 26300,
-      "desde": "2027-01-01",
-      "norma": "Decreto presidencial 160 (MTSS)",
-      "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social/sites/ministerio-trabajo-seguridad-social/files/2026-12/160_Presidencial_SALARIO%20M%C3%8DNIMO%20NACIONAL.pdf"
-    }
+    "norma": "Decreto 319/025, art. 2",
+    "fuente": "https://www.impo.com.uy/bases/decretos/319-2025",
+    "proximos": [
+      {
+        "valor": 26300,
+        "desde": "2027-01-01",
+        "norma": "Decreto del Poder Ejecutivo de 16/12/2026, art. 1 (MTSS)",
+        "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social/sites/ministerio-trabajo-seguridad-social/files/2026-12/160_Presidencial_SALARIO%20M%C3%8DNIMO%20NACIONAL.pdf"
+      },
+      {
+        "valor": 27150,
+        "desde": "2027-07-01",
+        "norma": "Decreto del Poder Ejecutivo de 16/12/2026, art. 2 (MTSS)",
+        "fuente": "https://www.gub.uy/ministerio-trabajo-seguridad-social/sites/ministerio-trabajo-seguridad-social/files/2026-12/160_Presidencial_SALARIO%20M%C3%8DNIMO%20NACIONAL.pdf"
+      }
+    ]
   },
   "ui": {
     "valor": 6.7389,
