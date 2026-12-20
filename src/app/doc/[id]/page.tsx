@@ -20,7 +20,7 @@ import { NoteEditor } from "@/components/NoteEditor";
 import { NoteItem } from "@/components/NoteItem";
 import { NoteLineView, SourceNotes } from "@/components/SourceNotes";
 import { noteLines, vigencia } from "@/lib/vigencia";
-import { guessCpp } from "@/lib/judgmentText";
+import { guessCpp, headerDateMismatch } from "@/lib/judgmentText";
 import { staleDays } from "@/lib/stale";
 import { ArticleFilter } from "@/components/ArticleFilter";
 import { CollapseDerogated } from "@/components/CollapseDerogated";
@@ -113,6 +113,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
     : 0;
   const docNotes = notesBySection.get("") ?? [];
   const judgment = doc.kind === "sentencia" ? getJudgment(db, id) : null;
+  const headerDate = judgment ? headerDateMismatch(sections.find((s) => s.key === "sentencia")?.text, judgment.decidedAt) : null;
   const impoRefs = incomingImpoRefs(db, id);
   // en una norma, las citas del texto se muestran como enlaces y alimentan «Citado en el texto de»
   if (!judgment) ensureCitationIndex(db);
@@ -200,7 +201,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               {judgment.decidedAt && (
                 <>
                   <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Fecha</dt>
-                  <dd className="font-mono text-xs text-ink">{formatCivilDate(judgment.decidedAt)}</dd>
+                  <dd className="font-mono text-xs text-ink">
+                    {formatCivilDate(judgment.decidedAt)}
+                    {headerDate && (
+                      <span className="ml-2 text-ink-muted" title="La fecha cargada no coincide con la del encabezado del texto">
+                        · el texto dice {formatCivilDate(headerDate)}: verificar en la fuente
+                      </span>
+                    )}
+                  </dd>
                 </>
               )}
               {judgment.iue && (

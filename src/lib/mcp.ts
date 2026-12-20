@@ -2,7 +2,8 @@
 // Solo lectura: sentencias y normas. Nunca notas, favoritos ni nada propio del dueño.
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { DB } from "@/db/client";
-import { parseJudgmentQuery, searchJudgments } from "@/lib/judgments";
+import { judgmentIds, judgmentSnippets, parseJudgmentQuery, searchJudgments } from "@/lib/judgments";
+import { headerDateMismatch } from "@/lib/judgmentText";
 import { MARK_END, MARK_START, parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
 import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
@@ -122,6 +123,17 @@ function yearRange(args: Record<string, unknown>) {
   return { from: /^\d{4}$/.test(d) ? d : "", to: /^\d{4}$/.test(h) ? h : "" };
 }
 
+/** Lo que no son palabras (número, IUE, sede), reescrito para filtrar. */
+function structuredPart(pq: ReturnType<typeof parseJudgmentQuery>): string {
+  return [
+    ...pq.numbers.map((n) => `${n.num}/${n.year}`),
+    ...pq.iues,
+    ...pq.iueParts,
+    ...pq.bare,
+    ...pq.courts.map((c) => c.key),
+  ].join(" ");
+}
+
 function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const q = str(args.consulta);
   if (!q) return fail("Falta la consulta.");
@@ -143,33 +155,39 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
     );
   };
   let total = 0;
-  if (structured) {
-    // número, IUE o sede: filtro exacto, más recientes primero
-    const r = searchJudgments(db, { q, fromYear: from, toYear: to });
-    total = r.total;
-    for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
-  } else {
-    // palabras: por relevancia en el texto, con fragmento
-    let r;
-    try {
-      r = searchArticles(db, q, { kind: "sentencia", limit, fromYear: from ? Number(from) : undefined, toYear: to ? Number(to) : undefined });
-    } catch {
-      return fail("No pude interpretar la consulta. Probá con palabras sueltas o una frase entre comillas.");
-    }
-    if (r) {
-      total = r.total;
-      for (const h of r.hits) fmt(h.documentId, h.snippet);
-    }
-    // también redactor, sede o materia (no están en el texto)
+  if (pq.words.length) {
+    // hay palabras: por relevancia en el texto (con fragmento), dentro de la sede/número/IUE/años pedidos
+    const allowed = structured || from || to ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to }) : null;
+    const fts = pq.words.map((w) => `"${w}"*`).join(" ");
+    // primero solo el orden (barato); el fragmento, solo para las que se muestran
+    const hits = sqlite
+      .prepare(
+        `select s.document_id as id from sections_fts join sections s on s.rowid = sections_fts.rowid
+         where sections_fts match ? and s.key = 'sentencia'
+         order by bm25(sections_fts, 5.0, 1.0, 0.3)`,
+      )
+      .all(fts) as { id: string }[];
+    const ranked = allowed ? hits.filter((h) => allowed.has(h.id)) : hits;
+    total = ranked.length;
+    const top = ranked.slice(0, limit).map((h) => h.id);
+    const snips = judgmentSnippets(db, top, pq.words.join(" "), MARK_START, MARK_END);
+    for (const id of top) fmt(id, snips.get(id));
+    // y las que coinciden solo por redactor, materia o sede (no están en el texto)
     if (lines.length < limit) {
-      const seen = new Set(r?.hits.map((h) => h.documentId));
+      const seen = new Set(ranked.map((h) => h.id));
       const extra = searchJudgments(db, { q, fromYear: from, toYear: to }).rows.filter((x) => !seen.has(x.documentId));
       for (const x of extra.slice(0, limit - lines.length)) fmt(x.documentId);
       total = Math.max(total, lines.length);
     }
+  } else {
+    // solo número, IUE o sede: filtro exacto, más recientes primero
+    const r = searchJudgments(db, { q, fromYear: from, toYear: to });
+    total = r.total;
+    for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
   }
   if (!lines.length) return ok(`Ninguna sentencia de la base coincide con «${q}».`);
-  return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}.\n${lines.join("\n")}`);
+  const order = pq.words.length ? "por pertinencia" : "más recientes primero";
+  return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}, ${order}.\n${lines.join("\n")}`);
 }
 
 function leerSentencia(db: DB, args: Record<string, unknown>): Text {
@@ -195,6 +213,8 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
     j.iue && `IUE: ${j.iue}`,
     j.matter && `Materia: ${j.matter}`,
     j.judges && `Ministros/redactor: ${j.judges}`,
+    headerDateMismatch(j.text, j.fecha) &&
+      `ATENCIÓN: la fecha registrada (${formatCivilDate(j.fecha)}) no coincide con la del encabezado del texto (${formatCivilDate(headerDateMismatch(j.text, j.fecha))}). Verificar en la fuente antes de citar.`,
     j.cpp ? `Código procesal de la causa: CPP ${j.cpp === "2017" ? "2017 (Ley 19.293)" : "1980 (Decreto-Ley 15.032)"}` : "Código procesal de la causa: sin indicar",
     j.url && `Fuente: ${j.url}`,
     pages > 1 && `Parte ${page} de ${pages}${page < pages ? ` (pedir parte ${page + 1} para seguir)` : ""}`,

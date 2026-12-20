@@ -101,4 +101,23 @@ describe("conector de Claude", () => {
     expect(handleRpc(db, { jsonrpc: "2.0", id: 3, method: "resources/list" })).toMatchObject({ error: { code: -32601 } });
     expect(handleRpc(db, { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "borrar" } })).toMatchObject({ error: { code: -32602 } });
   });
+
+  it("con sede y palabras ordena por pertinencia dentro de esa sede, con fragmento", () => {
+    const { db, call, id } = setup();
+    const otro = saveJudgment(db, { court: "TAP 1°", judgmentNumber: "5/2024", decidedAt: "2024-06-01", text: "Prisión preventiva prisión preventiva prisión preventiva." });
+    const r = call("buscar_sentencias", { consulta: "TAP 2 prisión preventiva" }).content[0].text;
+    expect(r).toContain(`id ${id}`);
+    expect(r).not.toContain(`id ${otro}`);
+    expect(r).toContain("por pertinencia");
+    expect(r).toMatch(/«[^»]*prisión[^»]*»/);
+  });
+
+  it("avisa si la fecha cargada no coincide con la del encabezado", () => {
+    const { db, call } = setup();
+    const x = saveJudgment(db, { court: "TAP 2°", judgmentNumber: "473/2025", decidedAt: "2025-09-17", text: "Sentencia Nº 473\n\nMontevideo, 10 de setiembre de 2025.\n\nVISTOS: ..." });
+    expect(call("leer_sentencia", { id: x }).content[0].text).toContain("ATENCIÓN: la fecha registrada (17 de setiembre de 2025) no coincide con la del encabezado del texto (10 de setiembre de 2025)");
+    const y = saveJudgment(db, { court: "TAP 2°", judgmentNumber: "474/2025", decidedAt: "2025-09-10", text: "Sentencia Nº 474\n\nMontevideo, 10 de setiembre de 2025.\n\nVISTOS: ..." });
+    expect(call("leer_sentencia", { id: y }).content[0].text).not.toContain("ATENCIÓN");
+  });
 });
+

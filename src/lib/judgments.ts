@@ -339,3 +339,9 @@ export function judgmentSnippets(db: DB, ids: string[], input: string, start: st
   for (const r of rows) if (r.snip) out.set(r.id, r.snip);
   return out;
 }
+
+/** Ids de todas las sentencias que pasan el filtro (sin paginar). */
+export function judgmentIds(db: DB, f: JudgmentFilter): Set<string> {
+  const where = filterSql(f);
+  return new Set(db.select({ id: judgments.documentId }).from(judgments).where(where).all().map((r) => r.id));
+}

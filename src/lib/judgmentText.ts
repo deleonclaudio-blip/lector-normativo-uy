@@ -277,3 +277,13 @@ export function reflowPdfLines(text: string, opts: { force?: boolean } = {}): { 
 export function looksLikeMaintenance(text: string): boolean {
   return /se\s+est[aá]\s+trabajando\s+en\s+una\s+nueva\s+base\s+de\s+jurisprudencia/iu.test(text);
 }
+
+/**
+ * Fecha del encabezado del fallo («Montevideo, 10 de setiembre de 2025») si no coincide con la registrada.
+ * La BJN a veces informa otra fecha (de firma, de registro o de publicación): se avisa, no se corrige sola.
+ */
+export function headerDateMismatch(text: string | null | undefined, decidedAt: string | null | undefined): string | null {
+  if (!text || !decidedAt) return null;
+  const head = extractJudgmentMeta(text).decidedAt;
+  return head && head !== decidedAt ? head : null;
+}
