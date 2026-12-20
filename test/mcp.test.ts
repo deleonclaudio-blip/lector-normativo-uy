@@ -127,5 +127,23 @@ describe("conector de Claude", () => {
     expect(call("buscar_sentencias", { consulta: "VISTOS", fecha_dudosa: true }).content[0].text).not.toContain(y);
     expect(call("buscar_sentencias", {}).isError).toBe(true);
   });
+  it("muestra el tipo y el resumen, y busca por el resumen", () => {
+    const { db, call } = setup();
+    const id = saveJudgment(db, {
+      court: "Tribunal Apelaciones Penal 1º Tº",
+      judgmentNumber: "473/2025",
+      decidedAt: "2025-09-10",
+      judgmentType: "interlocutoria",
+      summary: "Se revoca la   prisión preventiva por falta de arraigo probado.",
+      text: "Montevideo, 10 de setiembre de 2025. VISTOS: estos autos.",
+    });
+    const leida = call("leer_sentencia", { id }).content[0].text;
+    expect(leida).toContain("Tipo: sentencia interlocutoria");
+    expect(leida).toContain("Resumen (no es parte del fallo):\nSe revoca la prisión preventiva por falta de arraigo probado.");
+    const lista = call("buscar_sentencias", { consulta: "arraigo" }).content[0].text;
+    expect(lista).toContain(`id ${id}`);
+    expect(lista).toContain("Sentencia interlocutoria N° 473/2025");
+  });
+
 });
 

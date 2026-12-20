@@ -198,6 +198,12 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             <>
               <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Sede</dt>
               <dd className="font-mono text-xs text-ink">{judgment.court}</dd>
+              {judgment.judgmentType && (
+                <>
+                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Tipo</dt>
+                  <dd className="font-mono text-xs text-ink">Sentencia {judgment.judgmentType}</dd>
+                </>
+              )}
               {judgment.decidedAt && (
                 <>
                   <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Fecha</dt>
@@ -314,6 +320,17 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             </>
           )}
         </dl>
+
+        {judgment?.summary && (
+          <section aria-labelledby="resumen" className="rounded border border-line bg-surface px-4 py-3">
+            <h2 id="resumen" className="font-mono text-xs uppercase tracking-widest text-ink-muted">Resumen</h2>
+            <div className="mt-2 space-y-2 font-serif text-sm leading-relaxed text-ink">
+              {judgment.summary.split("\n").map((p, k) => (
+                <p key={k}>{p}</p>
+              ))}
+            </div>
+          </section>
+        )}
         <SourceBox doc={doc} />
         {judgment && (
           <CaseHistory

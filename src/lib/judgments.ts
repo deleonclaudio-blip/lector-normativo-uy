@@ -3,6 +3,13 @@ import { formatCivilDate } from "@/lib/format";
 import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
 import { courtKey, pliegue } from "@/lib/courts";
+import { headerDate, judgmentTypeFromText } from "@/lib/judgmentText";
+
+/** Fecha del encabezado, para guardar junto a la sentencia ("" si el texto no trae fecha). */
+export function headerColumns(text: string): { headerDate: string; headerPlaced: boolean } {
+  const h = headerDate(text);
+  return { headerDate: h?.iso ?? "", headerPlaced: Boolean(h?.placed) };
+}
 
 export interface JudgmentInput {
   documentId?: string; // para editar
@@ -16,6 +23,9 @@ export interface JudgmentInput {
   cpp?: string;
   sourceUrl?: string;
   text: string;
+  /** "definitiva", "interlocutoria" o vacío; si falta, se toma de la cabecera del texto */
+  judgmentType?: string;
+  summary?: string;
 }
 
 const clean = (s: string | undefined) => s?.replace(/\s+/g, " ").trim() || null;
@@ -72,6 +82,12 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
     iue: clean(input.iue),
     judges: clean(input.judges),
     cpp: input.cpp === "2017" || input.cpp === "1980" ? (input.cpp as "2017" | "1980") : null,
+    judgmentType:
+      input.judgmentType === "definitiva" || input.judgmentType === "interlocutoria"
+        ? (input.judgmentType as "definitiva" | "interlocutoria")
+        : judgmentTypeFromText(input.text),
+    summary: input.summary?.trim() ? judgmentParagraphs(input.summary) : null,
+    ...headerColumns(input.text),
   };
   const text = judgmentParagraphs(input.text);
 
@@ -240,7 +256,7 @@ export function judgmentQuerySql(input: string) {
   for (const p of q.iueParts) parts.push(sql`${iueNorm} like ${`${p}-%`}`);
   for (const c of q.courts) parts.push(c.exact ? sql`clave_sede(${judgments.court}) = ${c.key}` : sql`clave_sede(${judgments.court}) like ${`${c.key}%`}`);
   for (const w of q.words) {
-    const meta = sql`pliegue(coalesce(${judgments.matter}, '') || ' ' || ${judgments.court} || ' ' || coalesce(${judgments.judges}, '') || ' ' || coalesce(${judgments.iue}, ''))`;
+    const meta = sql`pliegue(coalesce(${judgments.matter}, '') || ' ' || ${judgments.court} || ' ' || coalesce(${judgments.judges}, '') || ' ' || coalesce(${judgments.iue}, '') || ' ' || coalesce(${judgments.summary}, ''))`;
     parts.push(sql`(${meta} like ${likeTerm(w)} escape '\\' or ${inText(w)})`);
   }
   return parts;
@@ -253,9 +269,7 @@ function filterSql(f: JudgmentFilter) {
   if (f.fromYear && /^\d{4}$/.test(f.fromYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) >= ${f.fromYear}`);
   if (f.toYear && /^\d{4}$/.test(f.toYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) <= ${f.toYear}`);
   if (f.dateCheck)
-    parts.push(
-      sql`exists (select 1 from sections s where s.document_id = ${judgments.documentId} and s.key = 'sentencia' and fecha_dudosa(substr(s.text, 1, 2000), ${judgments.decidedAt}))`,
-    );
+    parts.push(sql`${judgments.headerDate} <> '' and ${judgments.headerDate} <> ${judgments.decidedAt}`);
   const q = f.q?.trim().slice(0, 100);
   if (q) {
     const qp = judgmentQuerySql(q);
@@ -275,6 +289,7 @@ export function searchJudgments(db: DB, f: JudgmentFilter) {
       documentId: documents.id,
       court: judgments.court,
       judgmentNumber: judgments.judgmentNumber,
+      judgmentType: judgments.judgmentType,
       decidedAt: judgments.decidedAt,
       matter: judgments.matter,
       iue: judgments.iue,

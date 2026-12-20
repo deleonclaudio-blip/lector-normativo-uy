@@ -112,6 +112,14 @@ export const judgments = sqliteTable(
     // código procesal de la causa: rigen los dos (el de 2017 para las causas desde ese año, el de 1980 para las anteriores).
     // null = sin indicar: «CPP» a secas se toma como el de 2017
     cpp: text("cpp", { enum: ["2017", "1980"] }),
+    // definitiva o interlocutoria (null = sin indicar)
+    judgmentType: text("judgment_type", { enum: ["definitiva", "interlocutoria"] }),
+    // resumen (el de la BJN o uno propio)
+    summary: text("summary"),
+    // fecha del encabezado del texto, calculada al guardar: null = sin calcular todavía, "" = el texto no trae fecha.
+    // Sirve para encontrar al instante las sentencias cuya fecha registrada no coincide con la del texto.
+    headerDate: text("header_date"),
+    headerPlaced: integer("header_placed", { mode: "boolean" }),
     ...timestamps,
   },
   // sin CHECK para cpp: agregarlo obliga a reconstruir la tabla; el valor se valida en saveJudgment

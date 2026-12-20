@@ -7,6 +7,7 @@ import * as schema from "./schema";
 import { vigencia } from "../lib/vigencia";
 import { courtKey, pliegue } from "../lib/courts";
 import { headerDateMismatch } from "../lib/judgmentText";
+import { startHeaderDateBackfill } from "../lib/dateFixes";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -36,6 +37,8 @@ export function getDb(): DB {
     const db = openDb();
     migrateDb(db); // primera vez (o tras actualizar el código): crea o actualiza las tablas
     g.__lectorDb = db;
+    // sentencias cargadas antes de guardar la fecha del encabezado: se completan solas en segundo plano
+    if (process.env.NEXT_PHASE !== "phase-production-build") startHeaderDateBackfill(db);
   }
   return g.__lectorDb;
 }

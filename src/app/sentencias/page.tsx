@@ -152,7 +152,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                       <span className="font-mono text-sm font-semibold text-ink group-hover:text-accent transition-colors">
                         {j.court}
-                        {j.judgmentNumber ? <span className="ml-2 font-normal text-ink-muted">Sent. {j.judgmentNumber}</span> : null}
+                        {j.judgmentNumber ? <span className="ml-2 font-normal text-ink-muted">Sent.{j.judgmentType === "interlocutoria" ? " interloc." : j.judgmentType === "definitiva" ? " def." : ""} {j.judgmentNumber}</span> : null}
                       </span>
                       <span className="font-mono text-xs text-ink-muted">{j.decidedAt ? formatCivilDate(j.decidedAt) : "sin fecha"}</span>
                     </span>

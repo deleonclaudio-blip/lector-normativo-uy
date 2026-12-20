@@ -32,23 +32,64 @@ function classify(header: { iso: string; placed: boolean }, registered: string, 
   return r;
 }
 
-/** Todas las sentencias con fecha a verificar, casos claros primero. */
+/** Todas las sentencias con fecha a verificar, casos claros primero (sin el pedazo de texto: ver withContext). */
 export function findDateMismatches(db: DB): DateMismatch[] {
   const rows = db.$client
     .prepare(
-      `select j.document_id as id, j.court, j.judgment_number as num, j.decided_at as fecha, substr(s.text, 1, 2000) as texto
-       from judgments j join sections s on s.document_id = j.document_id and s.key = 'sentencia'
-       where j.decided_at is not null and fecha_dudosa(substr(s.text, 1, 2000), j.decided_at)`,
+      `select document_id as id, court, judgment_number as num, decided_at as fecha, header_date as cabecera, header_placed as ciudad
+       from judgments where header_date <> '' and decided_at is not null and header_date <> decided_at`,
     )
-    .all() as { id: string; court: string; num: string | null; fecha: string; texto: string }[];
-  const out: DateMismatch[] = [];
-  for (const r of rows) {
-    const h = headerDate(r.texto);
-    if (!h || h.iso === r.fecha) continue;
-    const reasons = classify(h, r.fecha, r.num);
-    out.push({ documentId: r.id, court: r.court, judgmentNumber: r.num, registered: r.fecha, header: h.iso, context: h.context, clear: !reasons.length, reasons });
-  }
-  return out.sort((a, b) => Number(b.clear) - Number(a.clear) || b.registered.localeCompare(a.registered));
+    .all() as { id: string; court: string; num: string | null; fecha: string; cabecera: string; ciudad: number | null }[];
+  return rows
+    .map((r) => {
+      const reasons = classify({ iso: r.cabecera, placed: Boolean(r.ciudad) }, r.fecha, r.num);
+      return { documentId: r.id, court: r.court, judgmentNumber: r.num, registered: r.fecha, header: r.cabecera, context: "", clear: !reasons.length, reasons };
+    })
+    .sort((a, b) => Number(b.clear) - Number(a.clear) || b.registered.localeCompare(a.registered));
+}
+
+/** Agrega el pedazo de texto donde está la fecha (solo para las que se muestran). */
+export function withContext(db: DB, rows: DateMismatch[]): DateMismatch[] {
+  const q = db.$client.prepare(`select substr(text, 1, 2000) as t from sections where document_id = ? and key = 'sentencia'`);
+  return rows.map((m) => {
+    const t = (q.get(m.documentId) as { t: string } | undefined)?.t;
+    return { ...m, context: (t && headerDate(t)?.context) || "" };
+  });
+}
+
+/** Cuántas sentencias faltan para tener calculada la fecha del encabezado. */
+export function pendingHeaderDates(db: DB): number {
+  return (db.$client.prepare(`select count(*) as n from judgments where header_date is null`).get() as { n: number }).n;
+}
+
+/** Calcula la fecha del encabezado de hasta `limit` sentencias que no la tienen. Devuelve cuántas hizo. */
+export function backfillHeaderDates(db: DB, limit = 200): number {
+  const rows = db.$client
+    .prepare(
+      `select j.document_id as id, (select substr(s.text, 1, 2000) from sections s where s.document_id = j.document_id and s.key = 'sentencia') as t
+       from judgments j where j.header_date is null limit ?`,
+    )
+    .all(limit) as { id: string; t: string | null }[];
+  const upd = db.$client.prepare(`update judgments set header_date = ?, header_placed = ? where document_id = ?`);
+  db.$client.transaction(() => {
+    for (const r of rows) {
+      const h = r.t ? headerDate(r.t) : null;
+      upd.run(h?.iso ?? "", h?.placed ? 1 : 0, r.id);
+    }
+  })();
+  return rows.length;
+}
+
+/** En el servidor: completa en segundo plano, de a tandas cortas para no frenar las páginas. */
+export function startHeaderDateBackfill(db: DB) {
+  const tick = () => {
+    try {
+      if (backfillHeaderDates(db, 200) > 0) setTimeout(tick, 100);
+    } catch (e) {
+      console.error("No pude calcular las fechas de encabezado:", e);
+    }
+  };
+  setTimeout(tick, 2000);
 }
 
 /**

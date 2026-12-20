@@ -4,7 +4,7 @@ import { useActionState, useRef, useState, useTransition, type FormEvent } from 
 import { importJudgmentAction, importJudgmentPdfAction, saveJudgmentAction, type ActionState } from "@/app/actions";
 import type { ImportResult } from "@/lib/judgmentImport";
 import { submitWithoutReset } from "@/lib/forms";
-import { extractJudgmentMeta, reflowPdfLines } from "@/lib/judgmentText";
+import { extractJudgmentMeta, judgmentTypeFromText, reflowPdfLines } from "@/lib/judgmentText";
 
 export interface JudgmentFormValues {
   documentId?: string;
@@ -16,6 +16,10 @@ export interface JudgmentFormValues {
   judges: string;
   /** "2017", "1980" o "" (sin indicar) */
   cpp: string;
+  /** "definitiva", "interlocutoria" o "" (sin indicar) */
+  judgmentType: string;
+  /** resumen o sumario, p. ej. el de la BJN */
+  summary: string;
   sourceUrl: string;
   text: string;
 }
@@ -24,7 +28,7 @@ const input = "w-full rounded border border-line bg-surface px-3 py-2 font-mono 
 const label = "font-mono text-xs uppercase tracking-widest text-ink-muted";
 
 type Field = Exclude<keyof JudgmentFormValues, "documentId">;
-const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "cpp", "judges"];
+const META_FIELDS: Field[] = ["court", "judgmentNumber", "decidedAt", "iue", "matter", "judgmentType", "cpp", "judges"];
 const FIELD_NAMES: Record<Field, string> = {
   court: "sede",
   judgmentNumber: "número",
@@ -32,6 +36,8 @@ const FIELD_NAMES: Record<Field, string> = {
   iue: "IUE",
   matter: "materia",
   cpp: "código procesal",
+  judgmentType: "tipo",
+  summary: "resumen",
   judges: "redactor",
   sourceUrl: "enlace",
   text: "texto",
@@ -55,7 +61,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   // Controlados: si el guardado falla (p. ej., sentencia duplicada), React reinicia el formulario
   // y se perdería el texto pegado.
   const [v, setV] = useState<JudgmentFormValues>(
-    values ?? { court: "", judgmentNumber: "", decidedAt: "", matter: "", iue: "", judges: "", cpp: "", sourceUrl: "", text: "" },
+    values ?? { court: "", judgmentNumber: "", decidedAt: "", matter: "", iue: "", judges: "", cpp: "", judgmentType: "", summary: "", sourceUrl: "", text: "" },
   );
   // campos completados automáticamente y no tocados después: un análisis posterior puede corregirlos
   const [auto, setAuto] = useState<Set<Field>>(new Set());
@@ -105,7 +111,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       latest.current = { ...latest.current, v: { ...latest.current.v, text } };
       setV((old) => ({ ...old, text }));
     }
-    const changed = fill(meta);
+    const changed = fill({ ...meta, judgmentType: judgmentTypeFromText(text) ?? undefined });
     const metaChanged = META_FIELDS.filter((f) => changed.includes(f)); // en el orden del formulario
     const parts: string[] = [];
     if (metaChanged.length) parts.push(`Completé ${listOf(metaChanged.map((f) => FIELD_NAMES[f]))}.`);
@@ -125,7 +131,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     }
     const { text, cppWhy, ...meta } = r.values;
     const hadText = Boolean(latest.current.v.text.trim());
-    const changed = fill({ ...meta, text: hadText ? undefined : text });
+    const changed = fill({ ...meta, judgmentType: (text && judgmentTypeFromText(text)) || undefined, text: hadText ? undefined : text });
     const filled = META_FIELDS.filter((f) => changed.includes(f)).map((f) => FIELD_NAMES[f]);
     if (changed.includes("text")) filled.push("el texto");
     setReport({
@@ -265,6 +271,16 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             <input id="j-matter" {...bind("matter")} placeholder="Penal" className={input} />
           </div>
           <div className="space-y-1">
+            <label htmlFor="j-type" className={label}>
+              tipo
+            </label>
+            <select id="j-type" {...bind("judgmentType")} className={input}>
+              <option value="">Sin indicar</option>
+              <option value="definitiva">Definitiva</option>
+              <option value="interlocutoria">Interlocutoria</option>
+            </select>
+          </div>
+          <div className="space-y-1">
             <label htmlFor="j-cpp" className={label}>
               código procesal de la causa
             </label>
@@ -282,6 +298,15 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
               integración / redactor
             </label>
             <input id="j-judges" {...bind("judges")} className={input} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <label htmlFor="j-summary" className={label}>
+              resumen
+            </label>
+            <textarea id="j-summary" {...bind("summary")} rows={4} aria-describedby="j-summary-help" className={input} />
+            <p id="j-summary-help" className="font-mono text-xs text-ink-muted">
+              Opcional: el resumen o sumario de la BJN, o uno propio. Se muestra arriba del texto y entra en la búsqueda.
+            </p>
           </div>
           <div className="space-y-1 sm:col-span-2">
             <label htmlFor="j-url" className={label}>

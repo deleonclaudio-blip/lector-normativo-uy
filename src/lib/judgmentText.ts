@@ -294,6 +294,13 @@ export function headerDate(text: string): { iso: string; placed: boolean; contex
   return { iso: d.iso, placed: Boolean(placed), context: (from > 0 ? "…" : "") + context + "…" };
 }
 
+/** «Sentencia interlocutoria Nº 12», «SENTENCIA DEFINITIVA N.° 45/2025»: el tipo, si la cabecera lo dice. */
+export function judgmentTypeFromText(text: string): "definitiva" | "interlocutoria" | null {
+  const m = text.slice(0, 500).match(/sentencia\s+(definitiva|interlocutoria)|(definitiva|interlocutoria)\s+n(?:[º°o]|\.\s*[º°]?|ro\.?|úmero)/iu);
+  const t = (m?.[1] ?? m?.[2])?.toLowerCase();
+  return t === "definitiva" || t === "interlocutoria" ? t : null;
+}
+
 export function headerDateMismatch(text: string | null | undefined, decidedAt: string | null | undefined): string | null {
   if (!text || !decidedAt) return null;
   const head = extractJudgmentMeta(text).decidedAt;

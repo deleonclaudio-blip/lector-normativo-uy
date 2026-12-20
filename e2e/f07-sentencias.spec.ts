@@ -112,12 +112,13 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await page.getByLabel("Texto").fill(PDF_TEXT);
     await page.getByRole("button", { name: "Completar desde el texto" }).click();
     const status = page.getByRole("status");
-    await expect(status).toContainText("Completé número, fecha, IUE, materia, código procesal y redactor.");
+    await expect(status).toContainText("Completé número, fecha, IUE, materia, tipo, código procesal y redactor.");
     await expect(status).toContainText("Sugerí el CPP de 2017 por: IUE de 2023");
     await expect(status).toContainText(/Uní \d+ renglones/);
     // lo que escribió el usuario no se pisa
     await expect(page.getByLabel("Sede")).toHaveValue("Mi sede");
     await expect(page.getByLabel("Número")).toHaveValue("57/2025");
+    await expect(page.getByLabel("Tipo")).toHaveValue("definitiva");
     await expect(page.getByLabel("Fecha")).toHaveValue("2025-03-31");
     await expect(page.getByLabel("IUE")).toHaveValue("2-1234/2023");
     await expect(page.getByLabel("Texto")).toHaveValue(/caratulados: “AA – UN DELITO DE RAPIÑA - CASACIÓN PENAL”, IUE: 2-1234\/2023, venidos/);
@@ -187,9 +188,10 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("status")).toContainText("Elegí un archivo PDF.");
     await page.getByLabel("PDF de la sentencia").setInputFiles({ name: "sentencia.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
     await page.getByRole("button", { name: "Leer PDF" }).click();
-    await expect(page.getByRole("status")).toContainText("Completé sede, número, fecha, IUE, materia, código procesal, redactor y el texto.");
+    await expect(page.getByRole("status")).toContainText("Completé sede, número, fecha, IUE, materia, tipo, código procesal, redactor y el texto.");
     await expect(page.getByRole("status")).toContainText("Leí el PDF (1 página)");
     await expect(page.getByLabel("Número")).toHaveValue("57/2025");
+    await expect(page.getByLabel("Tipo")).toHaveValue("definitiva");
     await expect(page.getByLabel("Texto")).toHaveValue(/caratulados: AA - UN DELITO DE RAPIÑA - CASACIÓN PENAL, IUE: 2-1234\/2023, venidos/);
     await checkA11y(page, "formulario tras leer un PDF");
     await page.getByRole("button", { name: "Guardar sentencia" }).click();

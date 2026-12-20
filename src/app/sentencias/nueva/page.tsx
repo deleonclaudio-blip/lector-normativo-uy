@@ -27,6 +27,8 @@ export default async function NewJudgmentPage({ searchParams }: PageProps<"/sent
       matter: j.matter ?? "",
       iue: j.iue ?? "",
       cpp: j.cpp ?? "",
+      judgmentType: j.judgmentType ?? "",
+      summary: j.summary ?? "",
       judges: j.judges ?? "",
       sourceUrl: doc.sourceUrl ?? "",
       text: text.replace(/\n\n/g, "\n"),

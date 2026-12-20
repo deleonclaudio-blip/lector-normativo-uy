@@ -152,13 +152,13 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const lines: string[] = [];
   const sqlite = db.$client;
   const meta = sqlite.prepare(
-    "select court, judgment_number as num, decided_at as fecha, iue, matter from judgments where document_id = ?",
+    "select court, judgment_number as num, decided_at as fecha, iue, matter, judgment_type as tipo from judgments where document_id = ?",
   );
   const fmt = (id: string, snippet?: string) => {
-    const j = meta.get(id) as { court: string; num: string; fecha: string; iue: string | null; matter: string | null } | undefined;
+    const j = meta.get(id) as { court: string; num: string; fecha: string; iue: string | null; matter: string | null; tipo: string | null } | undefined;
     if (!j) return;
     lines.push(
-      `- id ${id} · ${j.court} · Sentencia N° ${j.num} · ${formatCivilDate(j.fecha)}${j.iue ? ` · IUE ${j.iue}` : ""}${j.matter ? ` · ${j.matter}` : ""}` +
+      `- id ${id} · ${j.court} · Sentencia${j.tipo ? ` ${j.tipo}` : ""} N° ${j.num} · ${formatCivilDate(j.fecha)}${j.iue ? ` · IUE ${j.iue}` : ""}${j.matter ? ` · ${j.matter}` : ""}` +
         (snippet ? `\n  «${clean(snippet).replace(/\s+/g, " ").trim()}»` : ""),
     );
   };
@@ -206,13 +206,13 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
   if (!id) return fail("Falta el id.");
   const j = db.$client
     .prepare(
-      `select d.title, d.source_url as url, j.court, j.judgment_number as num, j.decided_at as fecha, j.iue, j.matter, j.judges, j.cpp, s.text
+      `select d.title, d.source_url as url, j.court, j.judgment_number as num, j.decided_at as fecha, j.iue, j.matter, j.judges, j.cpp, j.judgment_type as tipo, j.summary, s.text
        from judgments j join documents d on d.id = j.document_id
        left join sections s on s.document_id = d.id and s.key = 'sentencia'
        where j.document_id = ?`,
     )
     .get(id) as
-    | { title: string; url: string | null; court: string; num: string; fecha: string; iue: string | null; matter: string | null; judges: string | null; cpp: string | null; text: string | null }
+    | { title: string; url: string | null; court: string; num: string; fecha: string; iue: string | null; matter: string | null; judges: string | null; cpp: string | null; tipo: string | null; summary: string | null; text: string | null }
     | undefined;
   if (!j) return fail("No hay ninguna sentencia con ese id. Buscala con buscar_sentencias.");
   const text = j.text ?? "";
@@ -221,6 +221,7 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
   const head = [
     j.title,
     `Sede: ${j.court} · Número: ${j.num} · Fecha: ${formatCivilDate(j.fecha)}`,
+    j.tipo && `Tipo: sentencia ${j.tipo}`,
     j.iue && `IUE: ${j.iue}`,
     j.matter && `Materia: ${j.matter}`,
     j.judges && `Ministros/redactor: ${j.judges}`,
@@ -228,6 +229,7 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
       `ATENCIÓN: la fecha registrada (${formatCivilDate(j.fecha)}) no coincide con la del encabezado del texto (${formatCivilDate(headerDateMismatch(j.text, j.fecha))}). Verificar en la fuente antes de citar.`,
     j.cpp ? `Código procesal de la causa: CPP ${j.cpp === "2017" ? "2017 (Ley 19.293)" : "1980 (Decreto-Ley 15.032)"}` : "Código procesal de la causa: sin indicar",
     j.url && `Fuente: ${j.url}`,
+    page === 1 && j.summary && `Resumen (no es parte del fallo):\n${j.summary}`,
     pages > 1 && `Parte ${page} de ${pages}${page < pages ? ` (pedir parte ${page + 1} para seguir)` : ""}`,
   ].filter(Boolean);
   return ok(`${head.join("\n")}\n\n${text.slice((page - 1) * PAGE_CHARS, page * PAGE_CHARS)}`);

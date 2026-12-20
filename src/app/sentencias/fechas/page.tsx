@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { formatCivilDate } from "@/lib/format";
-import { findDateMismatches, lastDateFixBatch } from "@/lib/dateFixes";
+import { findDateMismatches, lastDateFixBatch, pendingHeaderDates, withContext } from "@/lib/dateFixes";
 import { fixJudgmentDatesAction, undoJudgmentDatesAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,8 @@ export default async function DateFixesPage({ searchParams }: PageProps<"/senten
   const clear = all.filter((m) => m.clear).length;
   const pages = Math.max(1, Math.ceil(all.length / PAGE));
   const page = Math.min(Math.max(1, Number(one(sp.pagina)) || 1), pages);
-  const rows = all.slice((page - 1) * PAGE, page * PAGE);
+  const rows = withContext(db, all.slice((page - 1) * PAGE, page * PAGE));
+  const pending = pendingHeaderDates(db);
   const last = lastDateFixBatch(db);
   const fixed = one(sp.corregidas);
   const undone = one(sp.deshechas);
@@ -44,6 +45,12 @@ export default async function DateFixesPage({ searchParams }: PageProps<"/senten
       {(fixed || undone) && (
         <p role="status" className="rounded border border-accent bg-surface px-4 py-2 font-mono text-xs text-ink">
           {fixed ? `Listo: ${nf.format(Number(fixed))} fecha(s) corregida(s).` : `Listo: ${nf.format(Number(undone))} fecha(s) volvieron a la anterior.`}
+        </p>
+      )}
+
+      {pending > 0 && (
+        <p role="status" className="rounded border border-line bg-surface px-4 py-2 font-mono text-xs text-ink-muted">
+          Todavía estoy leyendo los encabezados de {nf.format(pending)} sentencia(s); la lista puede crecer. Recargá en un par de minutos.
         </p>
       )}
 

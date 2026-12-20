@@ -4,7 +4,8 @@ import { openDb } from "@/db/client";
 import { migrateDb } from "@/db/migrate";
 import { documents, judgments } from "@/db/schema";
 import { saveJudgment } from "@/lib/judgments";
-import { applyDateFixes, findDateMismatches, lastDateFixBatch, undoDateFixes } from "@/lib/dateFixes";
+import { applyDateFixes, backfillHeaderDates, findDateMismatches, lastDateFixBatch, pendingHeaderDates, undoDateFixes, withContext } from "@/lib/dateFixes";
+import { searchJudgments } from "@/lib/judgments";
 
 function base() {
   const db = openDb(":memory:");
@@ -36,7 +37,7 @@ describe("corrección de fechas de sentencias", () => {
     expect(ids).not.toContain(bien);
     expect(ids).toEqual(expect.arrayContaining([claro, dudoso, posterior]));
     expect(m[0]).toMatchObject({ documentId: claro, clear: true, header: "2025-09-10", registered: "2025-09-17" });
-    expect(m[0].context).toContain("Montevideo, 10 de setiembre de 2025");
+    expect(withContext(db, [m[0]])[0].context).toContain("Montevideo, 10 de setiembre de 2025");
     expect(m.find((x) => x.documentId === dudoso)!.reasons.join()).toMatch(/no sigue a la ciudad/);
     expect(m.find((x) => x.documentId === posterior)!.reasons.join()).toMatch(/posterior/);
   });
@@ -68,5 +69,32 @@ describe("corrección de fechas de sentencias", () => {
     db.update(judgments).set({ decidedAt: "2025-09-11" }).where(eq(judgments.documentId, claro)).run();
     expect(undoDateFixes(db, batchId)).toBe(0);
     expect(fecha(db, claro).j).toBe("2025-09-11");
+  });
+
+  it("las cargadas antes de este cambio se completan solas, de a tandas", () => {
+    const { db, claro } = base();
+    db.$client.exec("update judgments set header_date = null, header_placed = null");
+    expect(findDateMismatches(db)).toEqual([]);
+    expect(pendingHeaderDates(db)).toBe(4);
+    expect(backfillHeaderDates(db, 3)).toBe(3);
+    expect(backfillHeaderDates(db, 3)).toBe(1);
+    expect(backfillHeaderDates(db, 3)).toBe(0);
+    expect(pendingHeaderDates(db)).toBe(0);
+    expect(findDateMismatches(db).find((m) => m.documentId === claro)?.clear).toBe(true);
+    expect(searchJudgments(db, { dateCheck: true }).total).toBe(3);
+  });
+});
+
+describe("tipo y resumen de la sentencia", () => {
+  it("toma el tipo de la cabecera si no se indica, y guarda el resumen", () => {
+    const db = openDb(":memory:");
+    migrateDb(db);
+    const a = saveJudgment(db, { court: "SCJ", judgmentNumber: "10/2024", decidedAt: "2024-03-01", text: "SENTENCIA INTERLOCUTORIA Nº 10\n\nMontevideo, 1 de marzo de 2024." });
+    const b = saveJudgment(db, { court: "SCJ", judgmentNumber: "11/2024", decidedAt: "2024-03-01", text: "Sentencia Nº 11", judgmentType: "definitiva", summary: "  Casación  rechazada.  " });
+    const c = saveJudgment(db, { court: "SCJ", judgmentNumber: "12/2024", decidedAt: "2024-03-01", text: "Sentencia Nº 12" });
+    const get = (id: string) => db.select({ t: judgments.judgmentType, s: judgments.summary }).from(judgments).where(eq(judgments.documentId, id)).get();
+    expect(get(a)).toEqual({ t: "interlocutoria", s: null });
+    expect(get(b)).toEqual({ t: "definitiva", s: "Casación rechazada." });
+    expect(get(c)).toEqual({ t: null, s: null });
   });
 });
