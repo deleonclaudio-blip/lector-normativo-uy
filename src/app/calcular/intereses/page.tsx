@@ -1,7 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { fmt, fmtN, pos } from "@/lib/calc";
+import { fmt, fmtN, pos, hoyLocal } from "@/lib/calc";
 import type { Metadata } from "next";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -15,12 +15,13 @@ const TASAS = [
 ];
 
 export default function InteresesPage() {
-  const hoy = new Date().toISOString().slice(0, 10);
   const haceUn = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
 
   const [capital, setCapital] = useState("");
   const [desde, setDesde] = useState(haceUn);
-  const [hasta, setHasta] = useState(hoy);
+  const [hasta, setHasta] = useState("");
+  // la fecha de hoy se pone en el navegador: la página se genera de antemano y la del servidor quedaría vieja
+  useEffect(() => { const h = hoyLocal(); setHasta(v => v || h); }, []);
   const [tasaAnual, setTasaAnual] = useState("");
   const [preset, setPreset] = useState("");
   const [modalidad, setModalidad] = useState<"simple" | "compuesto">("simple");

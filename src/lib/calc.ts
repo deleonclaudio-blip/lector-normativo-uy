@@ -118,3 +118,9 @@ export function pos(v: string): number {
   const n = parseFloat(v);
   return n < 0 ? NaN : n;
 }
+
+/** Fecha de hoy (hora local del navegador) en formato AAAA-MM-DD. */
+export function hoyLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

@@ -1,7 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { pos } from "@/lib/calc";
+import { pos, hoyLocal } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -28,9 +28,10 @@ function mesesDias(totalDias: number) {
 }
 
 export default function ComputoPenaPage() {
-  const hoy = new Date().toISOString().slice(0, 10);
   const [fechaDetencion, setFechaDetencion] = useState("");
-  const [fechaSentencia, setFechaSentencia] = useState(hoy);
+  const [fechaSentencia, setFechaSentencia] = useState("");
+  // la fecha de hoy se pone en el navegador: la página se genera de antemano y la del servidor quedaría vieja
+  useEffect(() => { const h = hoyLocal(); setFechaSentencia(v => v || h); }, []);
   const [penaAnios, setPenaAnios] = useState("");
   const [penaMeses, setPenaMeses] = useState("");
 

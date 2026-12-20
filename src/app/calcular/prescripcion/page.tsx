@@ -1,7 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { pos } from "@/lib/calc";
+import { pos, hoyLocal } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -93,18 +93,19 @@ function diasRestantes(prescribe: Date): number {
 type Modo = "accion" | "delito";
 
 export default function PrescripcionPage() {
-  const hoy = new Date().toISOString().slice(0, 10);
   const [modo, setModo] = useState<Modo>("accion");
 
   // Modo acción
   const [accionIdx, setAccionIdx]   = useState(0);
-  const [fechaHecho, setFechaHecho] = useState(hoy);
+  const [fechaHecho, setFechaHecho] = useState("");
 
   // Modo delito — art. 117 CP
   const [esContravension, setEsContravension] = useState(false);
   const [penaMin, setPenaMin]       = useState("");
   const [penaMax, setPenaMax]       = useState("");
-  const [fechaDelito, setFechaDelito] = useState(hoy);
+  const [fechaDelito, setFechaDelito] = useState("");
+  // la fecha de hoy se pone en el navegador: la página se genera de antemano y la del servidor quedaría vieja
+  useEffect(() => { const h = hoyLocal(); setFechaHecho(v => v || h); setFechaDelito(v => v || h); }, []);
 
   // ── Resultado modo acción ──────────────────────────────────────────────
   const accion = ACCIONES[accionIdx];

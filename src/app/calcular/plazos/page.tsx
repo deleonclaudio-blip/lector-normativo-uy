@@ -1,6 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { hoyLocal } from "@/lib/calc";
 import { calcularVencimiento, parseISO, type UnidadPlazo } from "@/lib/plazos";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -42,8 +43,9 @@ function fmtDate(d: Date): string {
 const GRUPOS = [...new Set(PLAZOS.map(p => p.grupo))];
 
 export default function PlazosPage() {
-  const hoy = new Date().toISOString().slice(0, 10);
-  const [fechaNotif, setFechaNotif] = useState(hoy);
+  const [fechaNotif, setFechaNotif] = useState("");
+  // la fecha de hoy se pone en el navegador: la página se genera de antemano y la del servidor quedaría vieja
+  useEffect(() => { const h = hoyLocal(); setFechaNotif(v => v || h); }, []);
   const [plazoIdx, setPlazoIdx] = useState(0);
 
   const plazo = PLAZOS[plazoIdx];
