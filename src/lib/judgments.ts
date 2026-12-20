@@ -321,3 +321,21 @@ export function suggestJudgments(db: DB, q: string, opts: { exclude?: string; un
     .all()
     .map((j) => ({ documentId: j.documentId, title: j.title, label: judgmentLabel(j) }));
 }
+
+/** Fragmento del texto de cada sentencia donde aparecen las palabras buscadas (marcadas como en Buscar). */
+export function judgmentSnippets(db: DB, ids: string[], input: string, start: string, end: string): Map<string, string> {
+  const words = parseJudgmentQuery(input).words;
+  const out = new Map<string, string>();
+  if (!ids.length || !words.length) return out;
+  // cualquiera de las palabras: las que coincidieron solo en sede, redactor o materia no impiden mostrar las demás
+  const fts = words.map((w) => `"${w}"*`).join(" OR ");
+  const rows = db.$client
+    .prepare(
+      `select s.document_id as id, snippet(sections_fts, 1, ?, ?, '…', 24) as snip
+       from sections_fts join sections s on s.rowid = sections_fts.rowid
+       where sections_fts match ? and s.key = 'sentencia' and s.document_id in (${ids.map(() => "?").join(",")})`,
+    )
+    .all(start, end, fts, ...ids) as { id: string; snip: string }[];
+  for (const r of rows) if (r.snip) out.set(r.id, r.snip);
+  return out;
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "@/db/client";
 import { migrateDb } from "@/db/migrate";
 import { courtKey } from "@/lib/courts";
-import { parseJudgmentQuery, saveJudgment, searchJudgments, suggestJudgments } from "@/lib/judgments";
+import { judgmentSnippets, parseJudgmentQuery, saveJudgment, searchJudgments, suggestJudgments } from "@/lib/judgments";
 
 function setup() {
   const db = openDb(":memory:");
@@ -88,5 +88,13 @@ describe("búsqueda en Sentencias", () => {
     expect(() =>
       saveJudgment(db, { court: "Suprema Corte de Justicia", judgmentNumber: "1234/2021", decidedAt: "2021-02-01", text: "otra copia" }),
     ).toThrow(/Ya cargaste/);
+  });
+
+  it("muestra dónde aparecen las palabras buscadas", () => {
+    const { db } = setup();
+    const r = searchJudgments(db, { q: "TAP 2 prision preventiva" });
+    const snip = judgmentSnippets(db, r.rows.map((x) => x.documentId), "TAP 2 prision preventiva", "[", "]");
+    expect([...snip.values()][0]).toContain("[prisión] [preventiva]");
+    expect(judgmentSnippets(db, r.rows.map((x) => x.documentId), "TAP 2", "[", "]").size).toBe(0);
   });
 });

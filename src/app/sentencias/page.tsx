@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { formatCivilDate } from "@/lib/format";
-import { JUDGMENTS_PAGE_SIZE, judgmentFacets, searchJudgments, type JudgmentFilter } from "@/lib/judgments";
+import { JUDGMENTS_PAGE_SIZE, judgmentFacets, judgmentSnippets, parseJudgmentQuery, searchJudgments, type JudgmentFilter } from "@/lib/judgments";
+import { MARK_END, MARK_START } from "@/lib/search";
+import { Snippet } from "@/components/Snippet";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sentencias" };
@@ -42,6 +44,10 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
   const all = facets.courts.reduce((a, c) => a + c.n, 0);
   const { rows, total, page, pages } = searchJudgments(db, filter);
   const filtered = Boolean(filter.q || filter.court || filter.year);
+  // palabras buscadas: se muestran en contexto y se resaltan al abrir la sentencia
+  const words = filter.q ? parseJudgmentQuery(filter.q).words : [];
+  const snippets = judgmentSnippets(db, rows.map((r) => r.documentId), filter.q ?? "", MARK_START, MARK_END);
+  const docHref = (id: string) => (words.length ? `/doc/${id}?q=${encodeURIComponent(words.join(" "))}` : `/doc/${id}`);
   const from = (page - 1) * JUDGMENTS_PAGE_SIZE + 1;
   const to = from + rows.length - 1;
 
@@ -131,7 +137,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
               {rows.map((j) => (
                 <li key={j.documentId}>
                   <Link
-                    href={`/doc/${j.documentId}`}
+                    href={docHref(j.documentId)}
                     className="calc-card group block rounded border border-line bg-surface px-4 py-3 hover:border-accent hover:bg-accent-soft"
                   >
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -146,6 +152,11 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
                         {j.iue ? `IUE ${j.iue}` : ""}
                         {j.iue && j.matter ? " · " : ""}
                         {j.matter ? matterText(j.matter) : ""}
+                      </span>
+                    )}
+                    {snippets.get(j.documentId) && (
+                      <span className="mt-2 block text-sm leading-relaxed text-ink">
+                        <Snippet text={snippets.get(j.documentId)!} />
                       </span>
                     )}
                   </Link>
