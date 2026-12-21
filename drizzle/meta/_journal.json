@@ -71,6 +71,13 @@
       "when": 1797810060911,
       "tag": "0009_bjn_revisada",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797893828113,
+      "tag": "0010_bjn_no_encontrada",
+      "breakpoints": true
     }
   ]
 }

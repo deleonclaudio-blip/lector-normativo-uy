@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
-import { bjnBackfillState, bjnPending } from "@/lib/bjnBackfill";
+import { bjnBackfillState, bjnNotFoundList, bjnPending } from "@/lib/bjnBackfill";
+import { readWeekly } from "@/lib/bjnWeekly";
 import { bjnBusy, bjnNewState } from "@/lib/bjnNew";
 import { startBjnBackfillAction, startBjnNewAction } from "@/app/actions";
 
@@ -18,6 +19,8 @@ export default function BjnPage() {
   const s = bjnBackfillState();
   const n = bjnNewState();
   const busy = bjnBusy();
+  const missing = bjnNotFoundList(db);
+  const weekly = readWeekly(db);
   const btn =
     "rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-accent hover:text-paper";
 
@@ -50,6 +53,7 @@ export default function BjnPage() {
           {s.error ? `Se detuvo: ${s.error} ` : "Terminó. "}
           {nf.format(s.matched)} sentencia(s) encontradas en la BJN; se completaron {nf.format(s.summaries)} resumen(es) y{" "}
           {nf.format(s.types)} tipo(s) ({when(s.finishedAt)}).
+          {s.notFound ? ` ${nf.format(s.notFound)} no aparecen en la BJN ni buscándolas por número.` : ""}
           {s.error ? " Lo hecho queda guardado y la próxima vez sigue desde donde quedó." : ""}
         </p>
       ) : null}
@@ -70,6 +74,27 @@ export default function BjnPage() {
       <p className="font-mono text-xs text-ink-muted">
         Si una sentencia sigue sin resumen después de revisada, es porque la BJN no le cargó voces temáticas.
       </p>
+
+      {missing.length > 0 && (
+        <details className="rounded border border-line bg-surface px-4 py-3">
+          <summary className="cursor-pointer font-mono text-xs text-ink">
+            {nf.format(missing.length)}
+            {missing.length === 50 ? " o más" : ""} sentencia(s) que la BJN no devuelve (ni por su número)
+          </summary>
+          <p className="mt-2 font-mono text-xs text-ink-muted">
+            Puede que la BJN las haya quitado o que figuren con otro número. Si querés, cargales el tipo y el resumen a mano.
+          </p>
+          <ul className="mt-2 space-y-1 font-mono text-xs">
+            {missing.map((m) => (
+              <li key={m.id}>
+                <Link href={`/doc/${m.id}`} className="underline hover:text-accent">
+                  {m.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <section aria-labelledby="nuevas" className="space-y-3 border-t border-line pt-6">
         <h2 id="nuevas" className="font-mono text-lg font-bold" style={{ color: "var(--color-accent)" }}>
@@ -96,6 +121,15 @@ export default function BjnPage() {
             {n.failed ? `; ${nf.format(n.failed)} con error al guardar` : ""} ({when(n.finishedAt)}).
           </p>
         ) : null}
+        <p className="font-mono text-xs text-ink-muted">
+          Búsqueda automática: una vez por semana, de madrugada.{" "}
+          {weekly.lastOkAt
+            ? `La última fue el ${when(weekly.lastOkAt)} (${nf.format(weekly.lastSaved ?? 0)} nueva(s)).`
+            : "Todavía no corrió."}
+          {weekly.lastError && weekly.lastAttemptAt && (!weekly.lastOkAt || weekly.lastAttemptAt > weekly.lastOkAt)
+            ? ` El último intento (${when(weekly.lastAttemptAt)}) se detuvo: ${weekly.lastError} Se reintenta al día siguiente.`
+            : ""}
+        </p>
         {busy ? (
           !n.running && (
             <p className="font-mono text-xs text-ink-muted">

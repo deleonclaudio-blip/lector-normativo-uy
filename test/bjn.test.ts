@@ -8,7 +8,7 @@ import { migrateDb } from "@/db/migrate";
 import { judgments } from "@/db/schema";
 import { saveJudgment } from "@/lib/judgments";
 import { BjnRateLimit, bjnSummary, bjnType, type BjnHit, type BjnSearch } from "@/lib/bjn";
-import { bjnPending, runBjnBackfill } from "@/lib/bjnBackfill";
+import { bjnNotFoundList, bjnPending, runBjnBackfill } from "@/lib/bjnBackfill";
 
 const fuente = (n: number, tipo: string, tem: unknown): BjnHit => ({
   _id: String(n),
@@ -65,7 +65,7 @@ describe("completar desde la BJN", () => {
       const pages = [[fuente(1, "INTERLOCUTORIA", [{ ruta: "DERECHO PENAL → HURTO", abstract: "" }]), fuente(99, "DEFINITIVA", [])], [fuente(2, "INTERLOCUTORIA", [{ ruta: "OTRA", abstract: "" }])]];
       return { hits: pages[page - 1] ?? [], total: 4 };
     };
-    const st = await runBjnBackfill(db, { search, size: 2, delayMs: 0, sleep: async () => {} });
+    const st = await runBjnBackfill(db, { search, size: 2, delayMs: 0, sleep: async () => {}, directBelow: 0 });
     expect(st.error).toBeUndefined();
     expect(get(a)).toMatchObject({ t: "interlocutoria", s: "DERECHO PENAL → HURTO" });
     expect(get(a).c).toBeTruthy();
@@ -87,7 +87,7 @@ describe("completar desde la BJN", () => {
       if (page === 1) return { hits: [fuente(1, "DEFINITIVA", [])], total: 2 };
       throw new BjnRateLimit(true);
     };
-    const st = await runBjnBackfill(db, { search, size: 1, delayMs: 5, retryMs: [7], sleep: async (ms) => void esperas.push(ms) });
+    const st = await runBjnBackfill(db, { search, size: 1, delayMs: 5, retryMs: [7], sleep: async (ms) => void esperas.push(ms), directBelow: 0 });
     expect(esperas).toEqual([7, 5]);
     expect(st.error).toMatch(/robot/);
     expect(get(a)).toMatchObject({ t: "definitiva", s: null });
@@ -106,7 +106,7 @@ describe("completar desde la BJN", () => {
       if (page === 2 && bloqueada) throw new BjnRateLimit(true);
       return { hits: [fuente(page, "DEFINITIVA", [{ ruta: `P${page}`, abstract: "" }])], total: 3 };
     };
-    const opts = { search, size: 1, delayMs: 0, sleep: async () => {}, progressFile: file };
+    const opts = { search, size: 1, delayMs: 0, sleep: async () => {}, progressFile: file, directBelow: 0 };
     const st = await runBjnBackfill(db, opts);
     expect(st.error).toMatch(/robot/);
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ materia: 0, page: 2 });
@@ -118,5 +118,21 @@ describe("completar desde la BJN", () => {
     expect(get(b).s).toBe("Mi resumen");
     expect(get(c).s).toBe("P3");
     expect(existsSync(file)).toBe(false); // vuelta completa: se borra
+  });
+
+  it("con pocas pendientes va directo por número y marca las que la BJN no tiene", async () => {
+    const { db, a, c, get } = setup();
+    const pedidos: string[] = [];
+    const search: BjnSearch = async (materia, page, _size, numero) => {
+      pedidos.push(numero ? `número ${numero}` : `${materia}:${page}`);
+      return numero === "1/2025" ? { hits: [fuente(1, "INTERLOCUTORIA", [{ ruta: "R", abstract: "" }])], total: 1 } : { hits: [], total: 0 };
+    };
+    const st = await runBjnBackfill(db, { search, delayMs: 0, sleep: async () => {}, progressFile: null });
+    expect(pedidos).toEqual(["número 1/2025", "número 2/2025", "número 3/2025"]); // sin recorrer páginas
+    expect(get(a).s).toBe("R");
+    expect(st).toMatchObject({ matched: 1, notFound: 2 });
+    expect(bjnPending(db)).toBe(0);
+    expect(get(c).c).toBeTruthy();
+    expect(bjnNotFoundList(db).map((r) => r.id).sort()).toHaveLength(2);
   });
 });

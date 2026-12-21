@@ -20,17 +20,29 @@ export interface BjnBackfillState {
   matched: number;
   types: number;
   summaries: number;
+  /** buscadas por número sin resultado: quedan marcadas como «no están en la BJN» */
+  notFound: number;
   error?: string;
 }
 
 const g = globalThis as unknown as { __bjnBackfill?: BjnBackfillState; __bjnNew?: { running: boolean } };
-const idle = (): BjnBackfillState => ({ running: false, matched: 0, types: 0, summaries: 0 });
+const idle = (): BjnBackfillState => ({ running: false, matched: 0, types: 0, summaries: 0, notFound: 0 });
 
 export function bjnBackfillState(): BjnBackfillState {
   return g.__bjnBackfill ?? idle();
 }
 
 const PREFIX = "https://bjn.poderjudicial.gub.uy/?sentencia=";
+
+/** Las revisadas que la BJN no devolvió (para mirarlas a mano). */
+export function bjnNotFoundList(db: DB, limit = 50): { id: string; title: string }[] {
+  return db.$client
+    .prepare(
+      `select d.id, d.title from judgments j join documents d on d.id = j.document_id
+       where j.bjn_not_found = 1 order by j.decided_at desc limit ?`,
+    )
+    .all(limit) as { id: string; title: string }[];
+}
 
 /** Sentencias importadas de la BJN que todavía no se buscaron allí. */
 export function bjnPending(db: DB): number {
@@ -51,6 +63,8 @@ export interface BackfillOptions {
   /** esperas ante «demasiadas consultas»; después de la última, se detiene */
   retryMs?: number[];
   sleep?: (ms: number) => Promise<void>;
+  /** con menos pendientes que esto, se buscan directo por número, sin recorrer las páginas */
+  directBelow?: number;
   /** archivo donde se anota por qué página va, para seguir de ahí; null = no anotar */
   progressFile?: string | null;
 }
@@ -126,6 +140,7 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
      where document_id = ? and bjn_checked_at is null`,
   );
 
+  const notFound = db.$client.prepare("update judgments set bjn_checked_at = ?, bjn_not_found = 1 where document_id = ?");
   const current = db.$client.prepare("select judgment_type t, summary s from judgments where document_id = ?");
 
   const apply = (hits: { _id: string; _source: Record<string, unknown> }[]) => {
@@ -162,7 +177,9 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
     let first = true;
     // sigue desde la página en que quedó la vez anterior (si la BJN sumó sentencias nuevas, las listas se corren
     // un poco: las que queden salteadas las levanta la búsqueda por número)
-    for (let mi = from.materia; mi < BJN_MATERIAS.length; mi++) {
+    // pocas pendientes: recorrer cientos de páginas por ellas no vale la pena; van directo por número
+    const direct = pending.size < (opts.directBelow ?? 200);
+    for (let mi = direct ? BJN_MATERIAS.length : from.materia; mi < BJN_MATERIAS.length; mi++) {
       if (!pending.size) break;
       const materia = BJN_MATERIAS[mi]!;
       state.materia = materia;
@@ -189,6 +206,12 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
       if (!first) await sleep(delayMs);
       first = false;
       apply((await fetchPage("", 1, row.num!)).hits);
+      if (pending.has(row.url)) {
+        // la BJN no la devuelve ni por su número: se marca para no buscarla otra vez
+        notFound.run(new Date().toISOString(), row.id);
+        pending.delete(row.url);
+        state.notFound++;
+      }
     }
     // vuelta completa: la próxima arranca de nuevo desde la primera página
     writeProgress(progressFile, null);

@@ -53,12 +53,11 @@ export interface NewOptions {
   emptyPages?: number;
 }
 
-/** Arranca la búsqueda si no hay ninguna consulta a la BJN en curso. */
-export function startBjnNew(db: DB, opts: NewOptions = {}): boolean {
-  if (bjnBusy()) return false;
+/** Arranca la búsqueda si no hay ninguna consulta a la BJN en curso; devuelve su promesa o null. */
+export function startBjnNew(db: DB, opts: NewOptions = {}): Promise<BjnNewState> | null {
+  if (bjnBusy()) return null;
   g.__bjnNew = { ...idle(Boolean(opts.full)), running: true, startedAt: new Date().toISOString() };
-  void runBjnNew(db, opts);
-  return true;
+  return runBjnNew(db, opts);
 }
 
 export async function runBjnNew(db: DB, opts: NewOptions = {}): Promise<BjnNewState> {

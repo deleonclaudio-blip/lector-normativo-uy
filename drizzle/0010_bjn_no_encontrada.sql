@@ -1,0 +1,1 @@
+ALTER TABLE `judgments` ADD `bjn_not_found` integer;

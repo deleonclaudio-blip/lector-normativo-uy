@@ -122,6 +122,8 @@ export const judgments = sqliteTable(
     headerPlaced: integer("header_placed", { mode: "boolean" }),
     // cuándo se buscaron el tipo y el resumen en la BJN (null = todavía no)
     bjnCheckedAt: text("bjn_checked_at"),
+    // revisada y no encontrada en la BJN (ni recorriendo ni por su número)
+    bjnNotFound: integer("bjn_not_found", { mode: "boolean" }),
     ...timestamps,
   },
   // sin CHECK para cpp: agregarlo obliga a reconstruir la tabla; el valor se valida en saveJudgment

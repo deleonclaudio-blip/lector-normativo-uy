@@ -101,7 +101,7 @@ describe("sentencias nuevas de la BJN", () => {
     const g = globalThis as unknown as { __bjnBackfill?: { running: boolean }; __bjnNew?: { running: boolean } };
     const antes = { b: g.__bjnBackfill, n: g.__bjnNew };
     g.__bjnBackfill = { running: true };
-    expect(startBjnNew(db)).toBe(false);
+    expect(startBjnNew(db)).toBeNull();
     g.__bjnBackfill = undefined;
     g.__bjnNew = { running: true };
     expect(startBjnBackfill(db)).toBe(false);
