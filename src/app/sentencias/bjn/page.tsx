@@ -31,7 +31,7 @@ export default function BjnPage() {
         <p className="font-mono text-xs text-ink-muted mt-1 leading-relaxed">
           Trae de la Base de Jurisprudencia Nacional el tipo (definitiva o interlocutoria) y las voces temáticas que la BJN muestra como
           «Resumen», para las sentencias importadas de allí. Solo completa lo que falta: no cambia nada que hayas cargado. Consulta la BJN de a
-          50 sentencias, con pausas, para no saturarla.
+          50 sentencias, una consulta cada 30 segundos, para que no la bloquee; si se corta, sigue desde la página en que quedó.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export default function BjnPage() {
           {s.error ? `Se detuvo: ${s.error} ` : "Terminó. "}
           {nf.format(s.matched)} sentencia(s) encontradas en la BJN; se completaron {nf.format(s.summaries)} resumen(es) y{" "}
           {nf.format(s.types)} tipo(s) ({when(s.finishedAt)}).
-          {s.error ? " Lo hecho queda guardado: volvé a intentar más tarde y sigue con las que faltan." : ""}
+          {s.error ? " Lo hecho queda guardado y la próxima vez sigue desde donde quedó." : ""}
         </p>
       ) : null}
 

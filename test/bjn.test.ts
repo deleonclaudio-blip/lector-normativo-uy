@@ -1,3 +1,6 @@
+import { mkdtempSync, existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { openDb } from "@/db/client";
@@ -90,5 +93,30 @@ describe("completar desde la BJN", () => {
     expect(get(a)).toMatchObject({ t: "definitiva", s: null });
     expect(get(a).c).toBeTruthy();
     expect(st.running).toBe(false);
+  });
+
+  it("si se corta, la próxima vez sigue desde la página en que quedó", async () => {
+    const { db, a, b, c, get } = setup();
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "bjn-")), "bjn-progreso.json");
+    const pedidos: string[] = [];
+    let bloqueada = true;
+    const search: BjnSearch = async (materia, page, _size, numero) => {
+      pedidos.push(numero ? `número ${numero}` : `${materia}:${page}`);
+      if (materia !== "DERECHO PENAL" || numero) return { hits: [], total: 0 };
+      if (page === 2 && bloqueada) throw new BjnRateLimit(true);
+      return { hits: [fuente(page, "DEFINITIVA", [{ ruta: `P${page}`, abstract: "" }])], total: 3 };
+    };
+    const opts = { search, size: 1, delayMs: 0, sleep: async () => {}, progressFile: file };
+    const st = await runBjnBackfill(db, opts);
+    expect(st.error).toMatch(/robot/);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ materia: 0, page: 2 });
+    bloqueada = false;
+    pedidos.length = 0;
+    await runBjnBackfill(db, opts);
+    expect(pedidos[0]).toBe("DERECHO PENAL:2"); // no repite la página 1
+    expect(get(a).s).toBe("P1");
+    expect(get(b).s).toBe("Mi resumen");
+    expect(get(c).s).toBe("P3");
+    expect(existsSync(file)).toBe(false); // vuelta completa: se borra
   });
 });

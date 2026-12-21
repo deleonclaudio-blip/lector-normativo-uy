@@ -18,7 +18,11 @@ export type BjnSearch = (materia: string, page: number, size: number, numero?: s
 
 export class BjnRateLimit extends Error {
   constructor(public captcha: boolean) {
-    super(captcha ? "La BJN pidió verificar que no es un robot." : "La BJN pidió esperar: demasiadas consultas.");
+    super(
+      captcha
+        ? "La BJN pidió verificar que no es un robot (bloqueo por muchas consultas). Probá de nuevo dentro de unas horas o mañana."
+        : "La BJN pidió esperar: demasiadas consultas.",
+    );
   }
 }
 

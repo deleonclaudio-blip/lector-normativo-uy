@@ -1,3 +1,5 @@
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import type { DB } from "@/db/client";
 import { BJN_MATERIAS, BjnRateLimit, bjnSearch, bjnSummary, bjnType, bjnUrl, type BjnSearch } from "@/lib/bjn";
 
@@ -49,6 +51,41 @@ export interface BackfillOptions {
   /** esperas ante «demasiadas consultas»; después de la última, se detiene */
   retryMs?: number[];
   sleep?: (ms: number) => Promise<void>;
+  /** archivo donde se anota por qué página va, para seguir de ahí; null = no anotar */
+  progressFile?: string | null;
+}
+
+interface Progress {
+  materia: number;
+  page: number;
+}
+
+/** Junto a la base: así sobrevive a un reinicio o a una publicación nueva. */
+function defaultProgressFile(db: DB): string | null {
+  const name = db.$client.name;
+  return name && name !== ":memory:" ? path.join(path.dirname(name), "bjn-progreso.json") : null;
+}
+
+function readProgress(file: string | null): Progress {
+  if (!file) return { materia: 0, page: 1 };
+  try {
+    const p = JSON.parse(readFileSync(file, "utf8")) as Partial<Progress>;
+    const materia = Number.isInteger(p.materia) && p.materia! >= 0 ? p.materia! : 0;
+    const page = Number.isInteger(p.page) && p.page! >= 1 ? p.page! : 1;
+    return { materia, page };
+  } catch {
+    return { materia: 0, page: 1 };
+  }
+}
+
+function writeProgress(file: string | null, p: Progress | null) {
+  if (!file) return;
+  try {
+    if (p) writeFileSync(file, JSON.stringify(p));
+    else rmSync(file, { force: true });
+  } catch (e) {
+    console.error("No pude anotar el avance de la BJN:", e);
+  }
 }
 
 /** Arranca la pasada si no hay una en curso. Devuelve false si ya estaba corriendo. */
@@ -62,7 +99,10 @@ export function startBjnBackfill(db: DB, opts: BackfillOptions = {}): boolean {
 export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promise<BjnBackfillState> {
   const search = opts.search ?? bjnSearch;
   const size = opts.size ?? 50;
-  const delayMs = opts.delayMs ?? 4000;
+  // la BJN pide captcha si se la consulta seguido (pasó con una consulta cada 4 s): una cada 30 s
+  const delayMs = opts.delayMs ?? 30_000;
+  const progressFile = opts.progressFile === undefined ? defaultProgressFile(db) : opts.progressFile;
+  const from = readProgress(progressFile);
   const retryMs = opts.retryMs ?? [90_000, 180_000, 300_000];
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const state: BjnBackfillState = g.__bjnBackfill?.running
@@ -119,10 +159,13 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
 
   try {
     let first = true;
-    for (const materia of BJN_MATERIAS) {
+    // sigue desde la página en que quedó la vez anterior (si la BJN sumó sentencias nuevas, las listas se corren
+    // un poco: las que queden salteadas las levanta la búsqueda por número)
+    for (let mi = from.materia; mi < BJN_MATERIAS.length; mi++) {
       if (!pending.size) break;
+      const materia = BJN_MATERIAS[mi]!;
       state.materia = materia;
-      for (let page = 1, pages = 1; page <= pages && pending.size; page++) {
+      for (let page = mi === from.materia ? from.page : 1, pages = page; page <= pages && pending.size; page++) {
         if (!first) await sleep(delayMs);
         first = false;
         const r = await fetchPage(materia, page);
@@ -131,7 +174,9 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
         state.pages = pages;
         if (!r.hits.length) break;
         apply(r.hits);
+        writeProgress(progressFile, { materia: mi, page: page + 1 });
       }
+      writeProgress(progressFile, { materia: mi + 1, page: 1 });
     }
     // las más viejas pueden quedar fuera de los 10.000 resultados que la BJN deja recorrer: una por una, por número
     state.materia = "búsqueda por número";
@@ -144,6 +189,8 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
       first = false;
       apply((await fetchPage("", 1, row.num!)).hits);
     }
+    // vuelta completa: la próxima arranca de nuevo desde la primera página
+    writeProgress(progressFile, null);
   } catch (err) {
     state.error = err instanceof Error ? err.message : "Error inesperado al consultar la BJN.";
   } finally {
