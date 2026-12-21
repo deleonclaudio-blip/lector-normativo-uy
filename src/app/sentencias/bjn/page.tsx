@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { bjnBackfillState, bjnPending } from "@/lib/bjnBackfill";
-import { startBjnBackfillAction } from "@/app/actions";
+import { bjnBusy, bjnNewState } from "@/lib/bjnNew";
+import { startBjnBackfillAction, startBjnNewAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Tipo y resumen desde la BJN" };
+export const metadata: Metadata = { title: "BJN: tipo, resumen y sentencias nuevas" };
 
 const nf = new Intl.NumberFormat("es-UY");
 const when = (iso?: string) =>
@@ -15,18 +16,20 @@ export default function BjnPage() {
   const db = getDb();
   const pending = bjnPending(db);
   const s = bjnBackfillState();
+  const n = bjnNewState();
+  const busy = bjnBusy();
   const btn =
     "rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-colors hover:bg-accent hover:text-paper";
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
-      {s.running && <meta httpEquiv="refresh" content="15" />}
+      {busy && <meta httpEquiv="refresh" content="15" />}
       <div className="relative pl-4 border-l-2 border-accent">
         <Link href="/sentencias" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors">
           ← sentencias
         </Link>
         <h1 className="font-mono text-2xl font-bold mt-1" style={{ color: "var(--color-accent)" }}>
-          Tipo y resumen desde la BJN
+          BJN: tipo, resumen y sentencias nuevas
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-1 leading-relaxed">
           Trae de la Base de Jurisprudencia Nacional el tipo (definitiva o interlocutoria) y las voces temáticas que la BJN muestra como
@@ -57,7 +60,7 @@ export default function BjnPage() {
           : `${nf.format(pending)} sentencia(s) importadas de la BJN todavía sin revisar.`}
       </p>
 
-      {pending > 0 && !s.running && (
+      {pending > 0 && !busy && (
         <form action={startBjnBackfillAction}>
           <button type="submit" className={btn} style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>
             {s.finishedAt ? "Seguir con las que faltan" : "Completar desde la BJN"}
@@ -67,6 +70,54 @@ export default function BjnPage() {
       <p className="font-mono text-xs text-ink-muted">
         Si una sentencia sigue sin resumen después de revisada, es porque la BJN no le cargó voces temáticas.
       </p>
+
+      <section aria-labelledby="nuevas" className="space-y-3 border-t border-line pt-6">
+        <h2 id="nuevas" className="font-mono text-lg font-bold" style={{ color: "var(--color-accent)" }}>
+          Sentencias nuevas de la BJN
+        </h2>
+        <p className="font-mono text-xs text-ink-muted leading-relaxed">
+          Busca en la BJN las sentencias de derecho penal y procesal penal que todavía no están en CADEF y las guarda, con tipo y resumen.
+          Va de las más nuevas a las más viejas y para después de 3 páginas seguidas sin novedades. El recorrido completo revisa todo lo
+          que la BJN deja ver (unas 10.000 por materia, varias horas) para rellenar huecos viejos. La fecha es la que figura en la BJN:
+          si no coincide con la del texto, la sentencia aparece en «revisar y corregir».
+        </p>
+        {n.running ? (
+          <p role="status" className="rounded border border-accent bg-surface px-4 py-2 font-mono text-xs text-ink">
+            {n.full ? "Recorrido completo" : "Buscando"}
+            {n.materia ? ` en ${n.materia.toLowerCase()}` : ""}
+            {n.page && n.pages ? `, página ${nf.format(n.page)} de ${nf.format(n.pages)}` : ""}: {nf.format(n.saved)} nueva(s) guardada(s),{" "}
+            {nf.format(n.known)} ya estaban. Esta página se actualiza sola.
+          </p>
+        ) : n.finishedAt ? (
+          <p role="status" className="rounded border border-accent bg-surface px-4 py-2 font-mono text-xs text-ink">
+            {n.error ? `Se detuvo: ${n.error} ` : "Terminó. "}
+            {nf.format(n.saved)} sentencia(s) nueva(s) guardada(s); {nf.format(n.known)} ya estaban
+            {n.incomplete ? `; ${nf.format(n.incomplete)} sin sede, número, fecha o texto en la BJN (no se guardaron)` : ""}
+            {n.failed ? `; ${nf.format(n.failed)} con error al guardar` : ""} ({when(n.finishedAt)}).
+          </p>
+        ) : null}
+        {busy ? (
+          !n.running && (
+            <p className="font-mono text-xs text-ink-muted">
+              Disponible cuando termine la carga de tipo y resumen: las dos juntas harían que la BJN bloquee.
+            </p>
+          )
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <form action={startBjnNewAction}>
+              <button type="submit" className={btn} style={{ borderColor: "var(--color-accent)", color: "var(--color-accent)" }}>
+                Buscar sentencias nuevas
+              </button>
+            </form>
+            <form action={startBjnNewAction}>
+              <input type="hidden" name="completo" value="si" />
+              <button type="submit" className={`${btn} border-line text-ink-muted`}>
+                Recorrido completo
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

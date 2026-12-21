@@ -96,3 +96,58 @@ export function bjnSummary(src: Record<string, unknown>): string | null {
 function clean(v: unknown): string {
   return typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 }
+
+function strOf(v: unknown): string | undefined {
+  if (typeof v === "string") return v.trim() || undefined;
+  if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) return v.flatMap((x) => strOf(x) ?? []).join("; ") || undefined;
+  return undefined;
+}
+
+/** «1758078000000» (medianoche de Montevideo en ms), «2025-09-17» o «17/09/2025» → fecha civil */
+export function bjnDate(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  if (/^\d{12,13}$/.test(raw)) return new Date(Number(raw)).toLocaleDateString("en-CA", { timeZone: "America/Montevideo" });
+  return undefined;
+}
+
+export interface BjnJudgment {
+  court: string;
+  judgmentNumber: string;
+  decidedAt: string;
+  matter?: string;
+  iue?: string;
+  judges?: string;
+  sourceUrl: string;
+  /** HTML de la BJN: se pasa a texto al guardar */
+  html: string;
+  judgmentType?: string;
+  summary?: string;
+}
+
+/** Los datos de un resultado de la BJN para guardarlo en CADEF, o null si le falta sede, número, fecha o texto. */
+export function bjnToJudgment(hit: BjnHit): BjnJudgment | null {
+  const s = hit._source;
+  const court = strOf(s["sede"]);
+  const judgmentNumber = strOf(s["numero"]);
+  const decidedAt = bjnDate(strOf(s["fecha"]));
+  const html = strOf(s["textoSensible"]) ?? strOf(s["texto"]);
+  if (!court || !judgmentNumber || !decidedAt || !html) return null;
+  const firmantes = strOf(s["firmantes"]);
+  return {
+    court,
+    judgmentNumber,
+    decidedAt,
+    matter: strOf(s["materias"]),
+    iue: strOf(s["ficha"]),
+    judges: firmantes,
+    sourceUrl: bjnUrl(hit._id),
+    html,
+    judgmentType: bjnType(s) ?? undefined,
+    summary: bjnSummary(s) ?? undefined,
+  };
+}

@@ -18,6 +18,7 @@ import { takeImportSlot } from "@/lib/rateLimit";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFixes";
 import { startBjnBackfill } from "@/lib/bjnBackfill";
+import { startBjnNew } from "@/lib/bjnNew";
 
 export interface ActionState {
   ok: boolean;
@@ -376,5 +377,11 @@ export async function undoJudgmentDatesAction(form: FormData): Promise<void> {
 export async function startBjnBackfillAction(): Promise<void> {
   await requireSession();
   startBjnBackfill(getDb());
+  redirect("/sentencias/bjn");
+}
+
+export async function startBjnNewAction(form: FormData): Promise<void> {
+  await requireSession();
+  startBjnNew(getDb(), { full: str(form, "completo") === "si" });
   redirect("/sentencias/bjn");
 }

@@ -23,7 +23,7 @@ export interface BjnBackfillState {
   error?: string;
 }
 
-const g = globalThis as unknown as { __bjnBackfill?: BjnBackfillState };
+const g = globalThis as unknown as { __bjnBackfill?: BjnBackfillState; __bjnNew?: { running: boolean } };
 const idle = (): BjnBackfillState => ({ running: false, matched: 0, types: 0, summaries: 0 });
 
 export function bjnBackfillState(): BjnBackfillState {
@@ -90,7 +90,8 @@ function writeProgress(file: string | null, p: Progress | null) {
 
 /** Arranca la pasada si no hay una en curso. Devuelve false si ya estaba corriendo. */
 export function startBjnBackfill(db: DB, opts: BackfillOptions = {}): boolean {
-  if (g.__bjnBackfill?.running) return false;
+  // nunca a la vez que la búsqueda de sentencias nuevas: la BJN bloquea si se la consulta seguido
+  if (g.__bjnBackfill?.running || g.__bjnNew?.running) return false;
   g.__bjnBackfill = { ...idle(), running: true, startedAt: new Date().toISOString() };
   void runBjnBackfill(db, opts);
   return true;

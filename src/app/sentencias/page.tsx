@@ -121,7 +121,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
               </Link>{" "}
               ·{" "}
               <Link href="/sentencias/bjn" className="underline hover:text-accent">
-                tipo y resumen desde la BJN
+                BJN: tipo, resumen y nuevas
               </Link>
             </label>
             <div className="flex items-center gap-3">
