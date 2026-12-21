@@ -135,4 +135,19 @@ describe("completar desde la BJN", () => {
     expect(get(c).c).toBeTruthy();
     expect(bjnNotFoundList(db).map((r) => r.id).sort()).toHaveLength(2);
   });
+
+  it("por número recorre todas las páginas de resultados hasta encontrarla", async () => {
+    const { db, a, get } = setup();
+    const pedidos: string[] = [];
+    const search: BjnSearch = async (_m, page, _size, numero) => {
+      pedidos.push(`${numero}:${page}`);
+      if (numero !== "1/2025") return { hits: [], total: 0 };
+      // 250 resultados para «1»: la buscada está en la página 2
+      return page === 2 ? { hits: [fuente(77, "DEFINITIVA", []), fuente(1, "INTERLOCUTORIA", [{ ruta: "R2", abstract: "" }])], total: 250 } : { hits: [fuente(70 + page, "DEFINITIVA", [])], total: 250 };
+    };
+    const st = await runBjnBackfill(db, { search, delayMs: 0, sleep: async () => {}, progressFile: null });
+    expect(pedidos.filter((p) => p.startsWith("1/2025"))).toEqual(["1/2025:1", "1/2025:2"]); // para al encontrarla
+    expect(get(a).s).toBe("R2");
+    expect(st.notFound).toBe(2);
+  });
 });

@@ -205,7 +205,15 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
       state.page = k + 1;
       if (!first) await sleep(delayMs);
       first = false;
-      apply((await fetchPage("", 1, row.num!)).hits);
+      // un número chico («12») trae cientos de sentencias de todos los años: se recorren todas sus páginas
+      // (de a 100) hasta encontrarla, con un tope para no eternizarse
+      for (let p = 1, pages = 1; p <= Math.min(pages, 10) && pending.has(row.url); p++) {
+        if (p > 1) await sleep(delayMs);
+        const r = await fetchPage("", p, row.num!);
+        pages = Math.ceil(r.total / 100);
+        if (!r.hits.length) break;
+        apply(r.hits);
+      }
       if (pending.has(row.url)) {
         // la BJN no la devuelve ni por su número: se marca para no buscarla otra vez
         notFound.run(new Date().toISOString(), row.id);
