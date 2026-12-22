@@ -14,6 +14,7 @@ import { ReadingTracker } from "@/components/ReadingTracker";
 import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history";
 import { citationProposals, type CitationSpan } from "@/lib/citations";
 import { cachedNormCitationSpans, ensureCitationIndex, incomingTextRefs } from "@/lib/normCitations";
+import { citeCountsForNorm } from "@/lib/judgmentCitations";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -119,6 +120,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   if (!judgment) ensureCitationIndex(db);
   const normSpans = judgment ? null : cachedNormCitationSpans(db, id, sections);
   const textRefs = judgment ? null : incomingTextRefs(db, id);
+  // cuántas sentencias citan cada artículo (citas detectadas en su texto)
+  const judgmentCites = judgment ? null : citeCountsForNorm(db, id);
   const linksBySection = new Map<string, ManualLinkView[]>();
   for (const l of manualLinksForDocument(db, id)) {
     const k = l.localSectionId ?? "";
@@ -397,6 +400,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               citationSpans={judgment ? (s.level === "disposicion" ? cited?.spans : undefined) : normSpans?.get(s.id)}
               history={historyBySectionId.get(s.id) ?? []}
               articleAnchors={articleAnchors}
+              judgmentCites={s.level === "articulo" && s.number ? (judgmentCites?.get(s.number.toLowerCase().replace(/\s+/g, " ").trim()) ?? 0) : 0}
             />
           ) : (
             <h2 key={s.id} id={anchorFor(s.key)} className={headingClass(s.level)}>
@@ -500,6 +504,7 @@ function Article({
   citationSpans,
   history,
   articleAnchors,
+  judgmentCites = 0,
 }: {
   doc: Doc;
   judgment: CiteJudgment | null;
@@ -514,6 +519,7 @@ function Article({
   citationSpans?: CitationSpan[];
   history: SectionSnapshot[];
   articleAnchors: Map<string, string>;
+  judgmentCites?: number;
 }) {
   const documentId = doc.id;
   const anchor = anchorFor(section.key);
@@ -626,6 +632,15 @@ function Article({
           <SectionHistory snapshots={history} currentText={section.text} />
         )}
         {!judgment && <LinksPanel documentId={documentId} sectionId={section.id} impoRefs={impoRefs} textRefs={textRefs} manual={links} />}
+        {judgmentCites > 0 && section.number && (
+          <Link
+            href={`/sentencias?cita=${encodeURIComponent(`${documentId}:${section.number.toLowerCase()}`)}`}
+            className="font-mono text-xs text-ink-muted hover:text-accent transition-colors"
+            title="Sentencias de la base que citan este artículo en su texto (cita detectada)"
+          >
+            ⚖ {judgmentCites} sentencia{judgmentCites === 1 ? "" : "s"} lo cita{judgmentCites === 1 ? "" : "n"}
+          </Link>
+        )}
       </div>
     </article>
   );

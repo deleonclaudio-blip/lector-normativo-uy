@@ -9,6 +9,7 @@ import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
 import { pliegue } from "@/lib/courts";
 import { topicFacets } from "@/lib/judgmentTopics";
+import { parseArticleRef } from "@/lib/judgmentCitations";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const PAGE_CHARS = 40_000;
@@ -54,12 +55,18 @@ export const TOOLS = [
       "Busca en la base de sentencias de CADEF (jurisprudencia uruguaya, sobre todo penal: SCJ, TAP, juzgados). " +
       "Acepta número («1234/2023», «Sentencia N° 87/24»), IUE («88-22/2017»), sede abreviada o larga («SCJ», «TAP 2»), " +
       "redactor, materia o palabras del texto («prisión preventiva riesgo de fuga»). Filtra por tipo (definitiva o interlocutoria) y por tema " +
-      "(voces temáticas con que la BJN clasifica cada sentencia). Devuelve id, sede, tipo, número, fecha, IUE y un fragmento. " +
+      "(voces temáticas con que la BJN clasifica cada sentencia) y por artículo citado («art. 224 del CPP»). Devuelve id, sede, tipo, número, fecha, IUE y un fragmento. " +
       "Para citar, abrir la sentencia con leer_sentencia.",
     inputSchema: {
       type: "object",
       properties: {
-        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si se usa tipo, tema o fecha_dudosa)" },
+        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si se usa articulo, tipo, tema o fecha_dudosa)" },
+        articulo: {
+          type: "string",
+          description:
+            "Solo sentencias que citan ese artículo en su texto, p. ej. «art. 224 del CPP», «CP 310 bis», «art. 5 Ley 19.580». " +
+            "Es la forma más precisa de encontrar jurisprudencia sobre un artículo. Cita detectada: confirmar leyendo la sentencia.",
+        },
         tipo: { type: "string", enum: ["definitiva", "interlocutoria"], description: "Solo sentencias definitivas o interlocutorias, opcional" },
         tema: {
           type: "string",
@@ -168,7 +175,12 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const dateCheck = args.fecha_dudosa === true;
   const type = args.tipo === "definitiva" || args.tipo === "interlocutoria" ? args.tipo : undefined;
   const topic = str(args.tema, 150) || undefined;
-  if (!q && !dateCheck && !type && !topic) return fail("Falta la consulta (o un tipo o tema).");
+  const articleRef = str(args.articulo, 120);
+  const cite = articleRef ? parseArticleRef(db, articleRef) : null;
+  if (articleRef && !cite)
+    return fail(`No reconozco el artículo «${articleRef}», o esa norma no está cargada en CADEF. Ejemplos: «art. 224 del CPP», «CP 310 bis», «art. 5 Ley 19.580».`);
+  const cites = cite ?? undefined;
+  if (!q && !dateCheck && !type && !topic && !cites) return fail("Falta la consulta (o un artículo, tipo o tema).");
   const limit = int(args.limite, 10, 1, 25);
   const { from, to } = yearRange(args);
   const pq = parseJudgmentQuery(q);
@@ -190,8 +202,8 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   if (pq.words.length) {
     // hay palabras: por relevancia en el texto (con fragmento), dentro de la sede/número/IUE/años pedidos
     const allowed =
-      structured || from || to || dateCheck || type || topic
-        ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to, dateCheck, type, topic })
+      structured || from || to || dateCheck || type || topic || cites
+        ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to, dateCheck, type, topic, cites })
         : null;
     const fts = pq.words.map((w) => `"${w}"*`).join(" ");
     // primero solo el orden (barato); el fragmento, solo para las que se muestran
@@ -210,20 +222,22 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
     // y las que coinciden solo por redactor, materia o sede (no están en el texto)
     if (lines.length < limit) {
       const seen = new Set(ranked.map((h) => h.id));
-      const extra = searchJudgments(db, { q, fromYear: from, toYear: to, dateCheck, type, topic }).rows.filter((x) => !seen.has(x.documentId));
+      const extra = searchJudgments(db, { q, fromYear: from, toYear: to, dateCheck, type, topic, cites }).rows.filter((x) => !seen.has(x.documentId));
       for (const x of extra.slice(0, limit - lines.length)) fmt(x.documentId);
       total = Math.max(total, lines.length);
     }
   } else {
     // solo número, IUE o sede: filtro exacto, más recientes primero
-    const r = searchJudgments(db, { q: q || undefined, fromYear: from, toYear: to, dateCheck, type, topic });
+    const r = searchJudgments(db, { q: q || undefined, fromYear: from, toYear: to, dateCheck, type, topic, cites });
     total = r.total;
     for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
   }
-  const what = [q && `«${q}»`, type && `tipo ${type}`, topic && `tema «${topic}»`, dateCheck && "fecha a verificar"].filter(Boolean).join(" con ");
+  const what = [q && `«${q}»`, cite && `cita de ${cite.label}`, type && `tipo ${type}`, topic && `tema «${topic}»`, dateCheck && "fecha a verificar"].filter(Boolean).join(" con ");
   if (!lines.length) return ok(`Ninguna sentencia de la base coincide con ${what}.`);
   const order = pq.words.length ? "por pertinencia" : "más recientes primero";
-  const note = dateCheck ? " Su fecha registrada no coincide con la del encabezado del texto: verificar en la fuente." : "";
+  const note =
+    (cite ? ` Citan ${cite.label} en su texto (cita detectada: confirmar leyendo la sentencia).` : "") +
+    (dateCheck ? " Su fecha registrada no coincide con la del encabezado del texto: verificar en la fuente." : "");
   return ok(`${total} sentencia(s) coinciden; se muestran ${lines.length}, ${order}.${note}\n${lines.join("\n")}`);
 }
 

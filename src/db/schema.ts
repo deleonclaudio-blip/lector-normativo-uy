@@ -317,3 +317,20 @@ export const courtRenames = sqliteTable(
   },
   (t) => [index("court_renames_batch").on(t.batchId)],
 );
+
+// Índice de citas detectadas en el texto de las sentencias («art. 224 del CPP»), para ver desde cada artículo qué
+// sentencias lo citan. Como text_citations, guarda la norma por su clave («c:CPP», «l:19293»), no por su id: sobrevive
+// a reimportar la norma. Se rehace solo cuando cambia la sentencia o el detector (citation_index_state).
+export const judgmentCitations = sqliteTable(
+  "judgment_citations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    judgmentId: text("judgment_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    target: text("target").notNull(),
+    article: text("article"), // en minúsculas («81 bis»); null = la norma entera
+    count: integer("count").notNull(), // veces que la sentencia lo cita
+  },
+  (t) => [index("judgment_citations_target").on(t.target, t.article), index("judgment_citations_judgment").on(t.judgmentId)],
+);

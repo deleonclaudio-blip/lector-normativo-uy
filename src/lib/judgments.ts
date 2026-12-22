@@ -4,6 +4,7 @@ import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
 import { courtKey, pliegue } from "@/lib/courts";
 import { canonicalCourt } from "@/lib/courtMerge";
+import { citesSql, indexJudgmentCitations, type CiteTarget } from "@/lib/judgmentCitations";
 import { headerDate, judgmentTypeFromText } from "@/lib/judgmentText";
 
 /** Fecha del encabezado, para guardar junto a la sentencia ("" si el texto no trae fecha). */
@@ -93,7 +94,7 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
   };
   const text = judgmentParagraphs(input.text);
 
-  return db.transaction((tx) => {
+  const savedId = db.transaction((tx) => {
     if (input.documentId) {
       const exists = tx.select({ id: documents.id }).from(documents).where(and(eq(documents.id, input.documentId), eq(documents.kind, "sentencia"))).get();
       if (!exists) throw new Error("La sentencia ya no existe.");
@@ -119,6 +120,9 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
       .run();
     return id;
   });
+  // citas del texto, para ver desde cada artículo qué sentencias lo citan
+  indexJudgmentCitations(db, savedId);
+  return savedId;
 }
 
 /** Borra una sentencia y sus vínculos. Se niega si tiene notas: son trabajo propio. */
@@ -176,6 +180,8 @@ export interface JudgmentFilter {
   type?: string;
   /** voz temática (o parte de ella) del resumen de la BJN, p. ej. «prisión preventiva» */
   topic?: string;
+  /** solo las que citan ese artículo (cita detectada en el texto) */
+  cites?: Pick<CiteTarget, "keys" | "article">;
 }
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -279,6 +285,7 @@ function filterSql(f: JudgmentFilter) {
   if (f.type === "definitiva" || f.type === "interlocutoria") parts.push(sql`${judgments.judgmentType} = ${f.type}`);
   const topic = f.topic?.replace(/\s+/g, " ").trim().slice(0, 150);
   if (topic) parts.push(sql`pliegue(coalesce(${judgments.summary}, '')) like ${likeTerm(pliegue(topic))} escape '\\'`);
+  if (f.cites?.keys.length) parts.push(citesSql(f.cites));
   const q = f.q?.trim().slice(0, 100);
   if (q) {
     const qp = judgmentQuerySql(q);

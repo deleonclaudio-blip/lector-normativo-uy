@@ -5,6 +5,7 @@ import { formatCivilDate } from "@/lib/format";
 import { JUDGMENTS_PAGE_SIZE, judgmentFacets, judgmentSnippets, parseJudgmentQuery, searchJudgments, type JudgmentFilter } from "@/lib/judgments";
 import { MARK_END, MARK_START } from "@/lib/search";
 import { topicFacets } from "@/lib/judgmentTopics";
+import { citeTargetFor } from "@/lib/judgmentCitations";
 import { Snippet } from "@/components/Snippet";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function matterText(m: string) {
   return lower.charAt(0).toLocaleUpperCase("es") + lower.slice(1);
 }
 
-function pageHref(f: JudgmentFilter, page: number) {
+function pageHref(f: JudgmentFilter & { citeParam?: string }, page: number) {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
   if (f.court) p.set("tribunal", f.court);
@@ -27,6 +28,7 @@ function pageHref(f: JudgmentFilter, page: number) {
   if (f.dateCheck) p.set("fecha", "revisar");
   if (f.type) p.set("tipo", f.type);
   if (f.topic) p.set("tema", f.topic);
+  if (f.citeParam) p.set("cita", f.citeParam);
   if (page > 1) p.set("pagina", String(page));
   const s = p.toString();
   return s ? `/sentencias?${s}` : "/sentencias";
@@ -37,7 +39,13 @@ const fieldClass =
 
 export default async function JudgmentsPage({ searchParams }: PageProps<"/sentencias">) {
   const sp = await searchParams;
-  const filter: JudgmentFilter = {
+  // «cita=<id de la norma>:<artículo>»: las que citan ese artículo (desde el artículo, «N sentencias lo citan»)
+  const citeParam = one(sp.cita).slice(0, 120);
+  const [citeDoc, ...citeArt] = citeParam.split(":");
+  const cite = citeDoc && citeArt.length ? citeTargetFor(getDb(), citeDoc, citeArt.join(":")) : null;
+  const filter: JudgmentFilter & { citeParam?: string } = {
+    cites: cite ?? undefined,
+    citeParam: cite ? citeParam : undefined,
     q: one(sp.q).slice(0, 100),
     court: one(sp.tribunal),
     year: /^\d{4}$/.test(one(sp.anio)) ? one(sp.anio) : "",
@@ -50,7 +58,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
   const facets = judgmentFacets(db);
   const all = facets.courts.reduce((a, c) => a + c.n, 0);
   const { rows, total, page, pages } = searchJudgments(db, filter);
-  const filtered = Boolean(filter.q || filter.court || filter.year || filter.dateCheck || filter.type || filter.topic);
+  const filtered = Boolean(filter.q || filter.court || filter.year || filter.dateCheck || filter.type || filter.topic || cite);
   const topics = topicFacets(db);
   // palabras buscadas: se muestran en contexto y se resaltan al abrir la sentencia
   const words = filter.q ? parseJudgmentQuery(filter.q).words : [];
@@ -92,9 +100,22 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
         </div>
       ) : (
         <>
+          {cite && (
+            <p className="rounded border border-accent bg-accent-soft px-4 py-3 font-mono text-xs text-ink leading-relaxed">
+              Sentencias que citan{" "}
+              <Link href={cite.href} className="font-semibold underline hover:text-accent">
+                {cite.label}
+              </Link>{" "}
+              (cita detectada en el texto: puede haber alguna que lo nombre sin aplicarlo). Podés acotar con los filtros de abajo ·{" "}
+              <Link href="/sentencias" className="underline hover:text-accent">
+                quitar
+              </Link>
+            </p>
+          )}
           <form method="get" action="/sentencias" role="search" aria-label="Filtrar sentencias" className="grid gap-2 sm:grid-cols-[minmax(11rem,1fr)_minmax(0,13rem)_auto_auto] sm:items-end">
             <label className="flex flex-col gap-1">
               <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Número, IUE, sede, redactor o palabras</span>
+              {cite && <input type="hidden" name="cita" value={citeParam} />}
               <input type="search" name="q" defaultValue={filter.q} placeholder="Ej.: 1234/2023 · IUE 88-22/2017 · SCJ homicidio" className={fieldClass} />
             </label>
             <label className="flex flex-col gap-1">

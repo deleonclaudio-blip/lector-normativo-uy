@@ -243,4 +243,17 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByText("No hay tribunales con más de un nombre.")).toBeVisible();
     await checkA11y(page, "unificar tribunales");
   });
+
+  test("F07-H8 desde el artículo, las sentencias que lo citan", async ({ page }) => {
+    await cargar(page, { sede: "TAP 3º", numero: "30/2026", fecha: "2026-04-01", texto: "Se aplica el art. 266 del CPP al caso." });
+    await page.getByRole("link", { name: "art. 266 del CPP" }).first().click();
+    await expect(page).toHaveURL(/#art-266$/);
+    const cita = page.locator("#art-266").getByRole("link", { name: /1 sentencia lo cita/ });
+    await expect(cita).toBeVisible();
+    await cita.click();
+    await expect(page.getByText(/Sentencias que citan/)).toBeVisible();
+    await expect(page.getByText(/de 1 que coinciden/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /30\/2026/ })).toBeVisible();
+    await checkA11y(page, "sentencias que citan un artículo");
+  });
 });

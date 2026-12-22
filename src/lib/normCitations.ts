@@ -231,7 +231,7 @@ export function normCitationSpans(db: DB, documentId: string, rows: SectionLite[
 // ---------- citado por ----------
 
 /** Claves con que otras normas pueden citar a esta: su sigla si es un código y su número de ley. */
-function keysFor(doc: { kind: string; shortTitle: string | null; number: string | null }): string[] {
+export function keysFor(doc: { kind: string; shortTitle: string | null; number: string | null }): string[] {
   const keys: string[] = [];
   if (doc.shortTitle) keys.push(`c:${doc.shortTitle}`);
   if (doc.number && /^\d{4,5}$/.test(doc.number) && doc.kind !== "sentencia") keys.push(`l:${doc.number}`);

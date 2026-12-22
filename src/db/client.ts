@@ -9,6 +9,7 @@ import { courtKey, pliegue } from "../lib/courts";
 import { headerDateMismatch } from "../lib/judgmentText";
 import { startHeaderDateBackfill } from "../lib/dateFixes";
 import { startBjnWeekly } from "../lib/bjnWeekly";
+import { startJudgmentCitationIndex } from "../lib/judgmentCitations";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -41,6 +42,7 @@ export function getDb(): DB {
     // sentencias cargadas antes de guardar la fecha del encabezado: se completan solas en segundo plano
     if (process.env.NEXT_PHASE !== "phase-production-build") {
       startHeaderDateBackfill(db);
+      void startJudgmentCitationIndex(db);
       // solo en el servidor real: ni en pruebas ni al compilar
       if (process.env.NODE_ENV === "production" && !process.env.E2E && !process.env.VITEST) startBjnWeekly(db);
     }
