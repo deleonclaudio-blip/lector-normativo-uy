@@ -25,6 +25,19 @@ describe("sede: nombre largo y abreviado", () => {
     expect(courtKey("Tribunal de Apelaciones en lo Penal de 3er Turno")).toBe("tap 3");
     expect(courtKey("Suprema Corte de Justicia")).toBe(courtKey("SCJ"));
     expect(courtKey("Tribunal Apelaciones Penal 10º Tº")).toBe("tap 10");
+    // abreviaturas y ordinales con punto
+    expect(courtKey("Trib.Apel. Penal 1 T")).toBe("tap 1");
+    expect(courtKey("Tribunal Apelaciones Civil 2ºTº")).toBe("tac 2");
+    expect(courtKey("Tribunal de Apelaciones en lo Penal de 1er. Turno")).toBe("tap 1");
+    expect(courtKey("Juzgado Letrado de Primera Instancia en lo Penal de 16º Turno")).toBe("jlp 16");
+    expect(courtKey("Juzg.Letr. Penal 16 T")).toBe("jlp 16");
+    expect(courtKey("Juzgado Letrado de Primera Instancia en lo Penal Especializado en Crimen Organizado de 2º Turno")).toBe("jlco 2");
+    expect(courtKey("Tribunal de lo Contencioso Administrativo")).toBe("tca");
+    // departamento o especialidad: otra sede
+    expect(courtKey("Juzgado Letrado de Primera Instancia de Paysandú en lo Penal de 1er Turno")).toBe("jlp 1 paysandu");
+    expect(courtKey("Juzgado Letrado de Primera Instancia en lo Penal de Adolescentes de 3º Turno")).toBe("jlp 3 adolescentes");
+    // lo que no se reconoce queda casi igual, sin tildes ni signos
+    expect(courtKey("Juzgado de Paz Departamental de Rivera de 2º Turno")).toBe("juzgado de paz departamental de rivera de 2 turno");
   });
 });
 
@@ -57,8 +70,9 @@ describe("búsqueda en Sentencias", () => {
 
   it("la sede vale abreviada o larga", () => {
     const { find } = setup();
-    expect(find("SCJ 1234")).toEqual(["Suprema Corte de Justicia 1234/2023", "SCJ 1234/2021"]);
-    expect(find("Suprema Corte 1234/2021")).toEqual(["SCJ 1234/2021"]);
+    // la cargada como «SCJ» toma el nombre que la sede ya tenía en la base
+    expect(find("SCJ 1234")).toEqual(["Suprema Corte de Justicia 1234/2023", "Suprema Corte de Justicia 1234/2021"]);
+    expect(find("Suprema Corte 1234/2021")).toEqual(["Suprema Corte de Justicia 1234/2021"]);
     expect(find("TAP 2")).toEqual(["Tribunal Apelaciones Penal 2º Tº 87/2024"]);
     expect(find("TAP 1")).toEqual(["TAP 1° 512"]);
     expect(find("TAP").length).toBe(2);

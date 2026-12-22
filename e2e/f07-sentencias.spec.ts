@@ -234,4 +234,13 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("link", { name: /Sent\. interloc\. 10\/2025/ })).toBeVisible();
     await checkA11y(page, "sentencias filtradas por tema");
   });
+
+  test("F07-H7 sede escrita de otra forma toma el nombre existente; página de unificar", async ({ page }) => {
+    await cargar(page, { sede: "Tribunal Apelaciones Penal 2º Tº", numero: "20/2025", fecha: "2025-06-01", texto: "Texto veinte." });
+    await cargar(page, { sede: "TAP 2°", numero: "21/2025", fecha: "2025-06-02", texto: "Texto veintiuno." });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Tribunal Apelaciones Penal 2º Tº");
+    await page.goto("/sentencias/tribunales");
+    await expect(page.getByText("No hay tribunales con más de un nombre.")).toBeVisible();
+    await checkA11y(page, "unificar tribunales");
+  });
 });

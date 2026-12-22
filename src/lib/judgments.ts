@@ -3,6 +3,7 @@ import { formatCivilDate } from "@/lib/format";
 import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
 import { courtKey, pliegue } from "@/lib/courts";
+import { canonicalCourt } from "@/lib/courtMerge";
 import { headerDate, judgmentTypeFromText } from "@/lib/judgmentText";
 
 /** Fecha del encabezado, para guardar junto a la sentencia ("" si el texto no trae fecha). */
@@ -57,7 +58,8 @@ export function validateJudgment(input: JudgmentInput): string | null {
 export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): string {
   const error = validateJudgment(input);
   if (error) throw new Error(error);
-  const court = clean(input.court)!;
+  // la sede con el nombre que ya tiene en la base («TAP 2°» → «Tribunal Apelaciones Penal 2º Tº»), para no abrir otra variante
+  const court = canonicalCourt(db, clean(input.court)!, input.documentId);
   const num = clean(input.judgmentNumber)!;
   const year = Number(input.decidedAt.slice(0, 4));
   const sourceUrl = clean(input.sourceUrl);

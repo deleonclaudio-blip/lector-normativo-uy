@@ -300,3 +300,20 @@ export const judgmentDateFixes = sqliteTable(
   },
   (t) => [index("judgment_date_fixes_batch").on(t.batchId), index("judgment_date_fixes_document").on(t.documentId)],
 );
+
+// Nombres de sede unificados (nombre anterior → nombre común), por tandas, para poder deshacer una tanda completa.
+export const courtRenames = sqliteTable(
+  "court_renames",
+  {
+    id: id(),
+    batchId: text("batch_id").notNull(),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => judgments.documentId, { onDelete: "cascade" }),
+    oldCourt: text("old_court").notNull(),
+    newCourt: text("new_court").notNull(),
+    renamedAt: integer("renamed_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+    undoneAt: integer("undone_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("court_renames_batch").on(t.batchId)],
+);

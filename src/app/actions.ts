@@ -19,6 +19,7 @@ import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotati
 import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFixes";
 import { startBjnBackfill } from "@/lib/bjnBackfill";
 import { startBjnNew } from "@/lib/bjnNew";
+import { applyCourtMerge, undoCourtMerge } from "@/lib/courtMerge";
 
 export interface ActionState {
   ok: boolean;
@@ -384,4 +385,19 @@ export async function startBjnNewAction(form: FormData): Promise<void> {
   await requireSession();
   startBjnNew(getDb(), { full: str(form, "completo") === "si" });
   redirect("/sentencias/bjn");
+}
+
+export async function mergeCourtsAction(): Promise<void> {
+  await requireSession();
+  const { renamed } = applyCourtMerge(getDb());
+  revalidatePath("/sentencias");
+  redirect(`/sentencias/tribunales?unificadas=${renamed}`);
+}
+
+export async function undoCourtsAction(form: FormData): Promise<void> {
+  await requireSession();
+  const batchId = str(form, "batchId");
+  const n = batchId ? undoCourtMerge(getDb(), batchId) : 0;
+  revalidatePath("/sentencias");
+  redirect(`/sentencias/tribunales?deshechas=${n}`);
 }
