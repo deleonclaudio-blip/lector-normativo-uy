@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db/client";
 import { readDownloadRecord } from "@/lib/download";
+import { statSync, statfsSync } from "node:fs";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Respaldo" };
@@ -17,6 +19,24 @@ export default function BackupPage() {
       "select (select count(*) from judgments) sentencias, (select count(*) from notes) notas, (select count(*) from links) vinculos, (select count(*) from favorites) favoritos",
     )
     .get() as { sentencias: number; notas: number; vinculos: number; favoritos: number };
+  // tamaño de la base y lugar libre en su disco (en el servidor, el volumen de 1 GB)
+  const file = db.$client.name;
+  const mb = (b: number) => nf.format(b / 1024 / 1024);
+  let disk: { db: number; free: number; total: number } | null = null;
+  try {
+    const st = statfsSync(path.dirname(file));
+    const wal = (() => {
+      try {
+        return statSync(`${file}-wal`).size;
+      } catch {
+        return 0;
+      }
+    })();
+    disk = { db: statSync(file).size + wal, free: st.bavail * st.bsize, total: st.blocks * st.bsize };
+  } catch {
+    disk = null;
+  }
+  const tight = disk !== null && disk.free < disk.db * 0.6;
   const days = rec.lastAt ? Math.floor((Date.now() - rec.lastAt) / DAY) : null;
   const old = days === null || days > 30;
 
@@ -42,6 +62,13 @@ export default function BackupPage() {
           : "Todavía no bajaste ningún respaldo desde acá."}
         {old ? " Conviene bajar uno ahora." : ""}
       </p>
+
+      {disk && (
+        <p className={`rounded border px-4 py-3 font-mono text-xs ${tight ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink-muted"}`}>
+          La base ocupa {mb(disk.db)} MB; quedan {mb(disk.free)} MB libres de {mb(disk.total)} MB en su disco.
+          {tight ? " Queda poco lugar: avisale a Claude para agrandar el disco antes de que se llene." : ""}
+        </p>
+      )}
 
       <div className="space-y-2">
         <a
