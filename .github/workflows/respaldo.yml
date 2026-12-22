@@ -1,0 +1,81 @@
+# Respaldo semanal de la base de CADEF, ENCRIPTADO, guardado 90 días como artefacto de esta tarea.
+# El repositorio es público: cualquiera con cuenta de GitHub puede bajar los artefactos. Por eso la copia se encripta
+# (7z, AES-256, nombres de archivo incluidos) con la clave del secreto RESPALDO_CLAVE, que solo conoce Claudio.
+# Sin ese secreto, o con una clave corta, NO se baja ni se sube nada: nunca se guarda una copia sin encriptar.
+# Para abrir una copia: 7-Zip en la computadora y la clave.
+# También informa las copias diarias que Fly guarda del disco (solo las lista, no cambia nada).
+name: Respaldo semanal
+
+on:
+  schedule:
+    - cron: "23 7 * * 0" # domingo 04:23 en Montevideo
+  workflow_dispatch: # botón «Run workflow» para sacar una copia a mano
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      APP: lector-normativo-uy
+    steps:
+      - name: Faltan secretos
+        if: env.FLY_API_TOKEN == ''
+        run: |
+          echo "::error::Falta el secreto FLY_API_TOKEN."
+          exit 1
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Copias diarias de Fly (solo lectura)
+        run: |
+          {
+            echo "## Copias diarias del disco en Fly"
+            for vol in $(flyctl volumes list -a "$APP" --json | jq -r '.[].id'); do
+              ret=$(flyctl volumes show "$vol" -a "$APP" --json | jq -r '.snapshot_retention // "?"')
+              echo "Disco \`$vol\`: se guardan $ret día(s)."
+              echo '```'
+              flyctl volumes snapshots list "$vol" -a "$APP" | tail -n 12
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clave de encriptado
+        run: |
+          if [ "${#RESPALDO_CLAVE}" -lt 16 ]; then
+            echo "::error::Falta el secreto RESPALDO_CLAVE (16 caracteres o más). No se sacó ninguna copia."
+            exit 1
+          fi
+
+      - name: Copia de la base en el servidor
+        run: flyctl ssh console -a "$APP" -C "node /app/scripts/respaldo-produccion.cjs"
+
+      - name: Bajar, encriptar y borrar la copia sin encriptar
+        run: |
+          set +x
+          day=$(TZ=America/Montevideo date +%F)
+          flyctl ssh sftp get -a "$APP" /tmp/respaldo.db respaldo.db
+          7z a -t7z -mx=5 -mhe=on -p"$RESPALDO_CLAVE" "cadef-respaldo-$day.7z" respaldo.db > /dev/null
+          rm -f respaldo.db
+          7z t -p"$RESPALDO_CLAVE" "cadef-respaldo-$day.7z" > /dev/null # se abre con la clave
+          echo "ARCHIVO=cadef-respaldo-$day.7z" >> "$GITHUB_ENV"
+          echo "Copia encriptada: cadef-respaldo-$day.7z ($(du -h "cadef-respaldo-$day.7z" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar la copia temporal del servidor
+        if: always() && env.RESPALDO_CLAVE != ''
+        run: flyctl ssh console -a "$APP" -C "rm -f /tmp/respaldo.db" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
