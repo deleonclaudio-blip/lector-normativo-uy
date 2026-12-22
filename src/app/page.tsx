@@ -5,6 +5,8 @@ import { HomeTabsView } from "@/components/HomeTabsView";
 import { StatsBar } from "@/components/StatsBar";
 import { SearchAutocomplete } from "@/components/SearchAutocomplete";
 import { CadefLogo } from "@/components/CadefLogo";
+import Link from "next/link";
+import { readRevision } from "@/lib/impoRevision";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,10 @@ export default function HomePage() {
   const totalNotas   = (db.$client.prepare("select count(*) from notes").pluck().get() as number) ?? 0;
   const totalFavs    = (db.$client.prepare("select count(*) from favorites").pluck().get() as number) ?? 0;
 
+  // aviso si la última revisión semanal de IMPO (de los últimos 14 días) encontró cambios
+  const rev = readRevision(db).last;
+  const news = rev && Date.now() - Date.parse(rev.at) < 14 * 24 * 60 * 60 * 1000 ? rev.changes : [];
+
   const stats = [
     { label: "normas",     value: totalNormas, href: "/explorar" },
     { label: "sentencias", value: totalSents,  href: "/sentencias" },
@@ -53,6 +59,15 @@ export default function HomePage() {
       <div className="pt-2 pb-1">
         <CadefLogo variant="full" className="w-full max-w-sm h-auto" />
       </div>
+
+      {news.length > 0 && (
+        <p role="status" className="rounded border border-accent bg-accent-soft px-4 py-3 font-mono text-xs text-ink leading-relaxed">
+          IMPO actualizó {news.length === 1 ? "una norma" : `${news.length} normas`} de tu biblioteca ({news.map((c) => c.title).join(", ")}).{" "}
+          <Link href="/novedades" className="font-semibold underline hover:text-accent">
+            Ver qué artículos cambiaron
+          </Link>
+        </p>
+      )}
 
       {/* Búsqueda */}
       <section className="space-y-3">

@@ -112,6 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="flex flex-col items-center gap-1">
             <span className="flex gap-4">
               <Link href="/" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors tracking-widest uppercase">↑ Inicio</Link>
+              <Link href="/novedades" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors tracking-widest uppercase">Novedades</Link>
               <Link href="/respaldo" className="font-mono text-xs text-ink-muted hover:text-accent transition-colors tracking-widest uppercase">Respaldo</Link>
             </span>
             <p className="text-center font-mono text-xs text-ink-muted">

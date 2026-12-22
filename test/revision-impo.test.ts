@@ -1,0 +1,84 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { openDb } from "@/db/client";
+import { migrateDb } from "@/db/migrate";
+import { importNorm } from "@/lib/impo/import";
+import { decodeImpoJson, parseImpoNorm } from "@/lib/impo/parse";
+import { saveNote } from "@/lib/annotations";
+import { readRevision, recentNormAdditions, recentNormChanges, revisionDue, startImpoRevision } from "@/lib/impoRevision";
+
+const URL_CPP = "https://www.impo.com.uy/bases/codigo-proceso-penal-2017/19293-2014";
+const raw = readFileSync(path.join(import.meta.dirname, "fixtures", "cpp-muestra.json"), "latin1");
+type Art = { nroArticulo: string; textoArticulo: string };
+const encode = (j: unknown) => new Uint8Array(Buffer.from(JSON.stringify(j), "latin1"));
+const variant = (edit: (arts: Art[]) => Art[]) => {
+  const j = JSON.parse(raw) as { articulos: Art[] };
+  j.articulos = edit(j.articulos);
+  return encode(j);
+};
+
+function setup() {
+  const db = openDb(":memory:");
+  migrateDb(db);
+  // cargada «hace dos días», para que los artículos que traiga después cuenten como nuevos
+  const r = importNorm(db, parseImpoNorm(decodeImpoJson(Buffer.from(raw, "latin1"))), URL_CPP, new Date(Date.now() - 2 * 86400000));
+  db.$client.prepare("update documents set created_at = ?").run(Date.now() - 2 * 86400000);
+  db.$client.prepare("update sections set created_at = ?").run(Date.now() - 2 * 86400000);
+  const sec = (n: string) => db.$client.prepare("select id, text, source_state st from sections where document_id = ? and number = ?").get(r.documentId, n) as { id: string; text: string; st: string };
+  return { db, id: r.documentId, sec };
+}
+
+describe("revisión semanal de normas en IMPO", () => {
+  it("actualiza lo que cambió, conserva notas y deja el texto anterior en el historial", async () => {
+    const { db, id, sec } = setup();
+    const before = sec("266").text;
+    saveNote(db, { documentId: id, sectionId: sec("266").id, kind: "nota", body: "Mi nota sobre el 266" });
+    const bytes = variant((a) => [
+      ...a.filter((x) => x.nroArticulo !== "179").map((x) => (x.nroArticulo === "266" ? { ...x, textoArticulo: x.textoArticulo + " Texto agregado por una ley nueva." } : x)),
+      { ...a[0]!, nroArticulo: "400", textoArticulo: "Artículo nuevo de prueba." },
+    ]);
+    const rec = await startImpoRevision(db, async () => bytes, 0)!;
+    expect(rec.last!.failed).toEqual([]);
+    const c = rec.last!.changes[0]!;
+    expect(c).toMatchObject({ documentId: id, changed: 1, added: 1, changedWithNotes: ["266"] });
+    expect(sec("266").text).toContain("ley nueva");
+    expect(sec("179").st).toBe("missing_in_source"); // no se borra
+    // la nota sigue en su artículo y el texto viejo quedó en el historial
+    expect(db.$client.prepare("select count(*) from notes where section_id = ?").pluck().get(sec("266").id)).toBe(1);
+    expect(db.$client.prepare("select text from section_history where section_id = ?").pluck().get(sec("266").id)).toBe(before);
+    const changes = recentNormChanges(db).map((r) => `${r.number}:${r.state}`);
+    expect(changes).toContain("266:present");
+    expect(changes).toContain("179:missing_in_source");
+    expect(recentNormAdditions(db).map((r) => r.number)).toEqual(["400"]);
+    expect(readRevision(db).lastOkAt).toBeTruthy();
+  });
+
+  it("sin cambios en IMPO no toca nada", async () => {
+    const { db } = setup();
+    const rec = await startImpoRevision(db, async () => Buffer.from(raw, "latin1"), 0)!;
+    expect(rec.last).toMatchObject({ checked: 1, changes: [], failed: [] });
+    expect(recentNormChanges(db)).toEqual([]);
+  });
+
+  it("si IMPO devuelve la norma a medias o falla, no se actualiza", async () => {
+    const { db, sec } = setup();
+    const half = variant((a) => a.slice(0, 2));
+    const rec = await startImpoRevision(db, async () => half, 0)!;
+    expect(rec.last!.failed[0]!.error).toMatch(/no se actualizó/);
+    expect(sec("266").st).toBe("present");
+    const rec2 = await startImpoRevision(db, async () => { throw new Error("IMPO respondió 503"); }, 0)!;
+    expect(rec2.last!.failed[0]!.error).toBe("IMPO respondió 503");
+    expect(rec2.lastError).toMatch(/ninguna/);
+    expect(recentNormChanges(db)).toEqual([]);
+  });
+
+  it("corre una vez por semana, de madrugada", () => {
+    const at = (iso: string) => new Date(iso);
+    expect(revisionDue({}, at("2026-12-21T08:00:00Z"))).toBe(true); // 5 a. m. en Montevideo
+    expect(revisionDue({}, at("2026-12-21T15:00:00Z"))).toBe(false); // mediodía
+    expect(revisionDue({ lastOkAt: "2026-12-18T08:00:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(false);
+    expect(revisionDue({ lastOkAt: "2026-12-14T08:00:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(true);
+    expect(revisionDue({ lastOkAt: "2026-12-01T08:00:00Z", lastAttemptAt: "2026-12-21T07:30:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(false);
+  });
+});

@@ -1,5 +1,5 @@
 // Solo para las pruebas de punta a punta (E2E=1): vaciar la base y cargar normas de muestra.
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import type { DB } from "@/db/client";
 import { importNorm } from "@/lib/impo/import";
@@ -27,6 +27,7 @@ export function resetForTests(db: DB, root = process.cwd()) {
   clearSpanCache();
   resetLoginLimits();
   const sqlite = db.$client;
+  if (sqlite.name && sqlite.name !== ":memory:") rmSync(path.join(path.dirname(sqlite.name), "impo-revision.json"), { force: true });
   sqlite.transaction(() => {
     for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {
       sqlite.prepare(`delete from ${t}`).run();
@@ -41,4 +42,11 @@ export function resetForTests(db: DB, root = process.cwd()) {
 export function countsForTests(db: DB) {
   const n = (t: string) => (db.$client.prepare(`select count(*) as n from ${t}`).get() as { n: number }).n;
   return { documents: n("documents"), notes: n("notes"), favorites: n("favorites"), links: n("links"), judgments: n("judgments"), dismissed: n("dismissed_citations") };
+}
+
+/** En las pruebas, «IMPO» devuelve las normas de muestra (sin salir a internet). */
+export async function fixtureImpoFetcher(url: string, root = process.cwd()): Promise<Uint8Array> {
+  const f = FIXTURES.find(([, u]) => u === url);
+  if (!f) throw new Error("IMPO respondió 404");
+  return new Uint8Array(readFileSync(path.join(root, "test/fixtures", f[0])));
 }

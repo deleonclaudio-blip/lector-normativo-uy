@@ -20,6 +20,7 @@ import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFix
 import { startBjnBackfill } from "@/lib/bjnBackfill";
 import { startBjnNew } from "@/lib/bjnNew";
 import { applyCourtMerge, undoCourtMerge } from "@/lib/courtMerge";
+import { startImpoRevision } from "@/lib/impoRevision";
 
 export interface ActionState {
   ok: boolean;
@@ -385,6 +386,20 @@ export async function startBjnNewAction(form: FormData): Promise<void> {
   await requireSession();
   startBjnNew(getDb(), { full: str(form, "completo") === "si" });
   redirect("/sentencias/bjn");
+}
+
+/** Revisa ya todas las normas en IMPO (en segundo plano, despacio). */
+export async function reviewImpoAction(): Promise<void> {
+  await requireSession();
+  const e2e = process.env.E2E === "1";
+  const fetcher = e2e ? (await import("@/lib/testing")).fixtureImpoFetcher : undefined;
+  const run = startImpoRevision(getDb(), fetcher ? (u) => fetcher(u) : undefined, e2e ? 0 : 15_000);
+  if (run) {
+    if (e2e) await run; // en las pruebas, esperar al resultado
+    else run.catch((e) => console.error("Revisión de IMPO:", e));
+  }
+  revalidatePath("/novedades");
+  redirect("/novedades?iniciada=1");
 }
 
 export async function mergeCourtsAction(): Promise<void> {
