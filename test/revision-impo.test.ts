@@ -67,10 +67,35 @@ describe("revisión semanal de normas en IMPO", () => {
     const rec = await startImpoRevision(db, async () => half, 0)!;
     expect(rec.last!.failed[0]!.error).toMatch(/no se actualizó/);
     expect(sec("266").st).toBe("present");
-    const rec2 = await startImpoRevision(db, async () => { throw new Error("IMPO respondió 503"); }, 0)!;
-    expect(rec2.last!.failed[0]!.error).toBe("IMPO respondió 503");
+    let tries = 0;
+    const down = async () => {
+      tries++;
+      throw new TypeError("fetch failed", { cause: { code: "UND_ERR_SOCKET" } });
+    };
+    const rec2 = await startImpoRevision(db, down, 0)!;
+    expect(tries).toBe(3); // dos reintentos
+    expect(rec2.last!.failed[0]!.error).toBe("no se pudo conectar con IMPO (UND_ERR_SOCKET)");
     expect(rec2.lastError).toMatch(/ninguna/);
     expect(recentNormChanges(db)).toEqual([]);
+  });
+
+  it("un corte de conexión se reintenta y la norma se revisa igual", async () => {
+    const { db } = setup();
+    let tries = 0;
+    const flaky = async () => {
+      if (++tries < 3) throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+      return Buffer.from(raw, "latin1");
+    };
+    const rec = await startImpoRevision(db, flaky, 0)!;
+    expect(rec.last).toMatchObject({ checked: 1, failed: [] });
+    // un error de contenido no se reintenta
+    tries = 0;
+    const bad = async () => {
+      tries++;
+      return new Uint8Array(Buffer.from("no es json"));
+    };
+    expect((await startImpoRevision(db, bad, 0)!).last!.failed).toHaveLength(1);
+    expect(tries).toBe(1);
   });
 
   it("corre una vez por semana, de madrugada", () => {

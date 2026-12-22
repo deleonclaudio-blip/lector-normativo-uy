@@ -15,9 +15,34 @@ export const fetchImpoNorm: NormFetcher = async (sourceUrl) => {
     headers: { "User-Agent": "lector-normativo-uy (uso personal)" },
     signal: AbortSignal.timeout(60_000),
   });
-  if (!res.ok) throw new Error(`IMPO respondió ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`IMPO respondió ${res.status}`), { retry: res.status >= 500 || res.status === 429 });
   return new Uint8Array(await res.arrayBuffer());
 };
+
+/** «fetch failed» no dice nada: agrega la causa (conexión cortada, tiempo agotado…). */
+export function errorText(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  if (e.name === "TimeoutError") return "IMPO no respondió en 60 segundos";
+  const c = (e as { cause?: { code?: string; message?: string } }).cause;
+  const why = c?.code ?? c?.message;
+  return why && e.message === "fetch failed" ? `no se pudo conectar con IMPO (${why})` : e.message;
+}
+
+/** Errores de red o del sitio, que suelen andar al reintentar; no los de contenido. */
+const retryable = (e: unknown) =>
+  e instanceof Error && (e.message === "fetch failed" || e.name === "TimeoutError" || (e as { retry?: boolean }).retry === true);
+
+/** Trae la norma, con hasta dos reintentos (cada uno abre una conexión nueva). */
+export async function fetchWithRetry(fetcher: NormFetcher, url: string, delays: number[]): Promise<Uint8Array> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fetcher(url);
+    } catch (e) {
+      if (i >= delays.length || !retryable(e)) throw e;
+      await new Promise((r) => setTimeout(r, delays[i]));
+    }
+  }
+}
 
 export interface RevisionItem {
   documentId: string;
@@ -101,7 +126,7 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
       for (const [i, d] of docs.entries()) {
         if (i > 0) await new Promise((r) => setTimeout(r, pauseMs));
         try {
-          const parsed = parseImpoNorm(decodeImpoJson(await fetcher(d.url)));
+          const parsed = parseImpoNorm(decodeImpoJson(await fetchWithRetry(fetcher, d.url, pauseMs ? [5_000, 30_000] : [0, 0])));
           const bad = suspiciousShrink(db, d.id, parsed);
           if (bad) throw new Error(bad);
           const r = importNorm(db, parsed, d.url);
@@ -109,7 +134,7 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
           if (r.sectionsAdded || r.sectionsChanged || r.sectionsMissing)
             changes.push({ documentId: d.id, title: d.title, changed: r.sectionsChanged, added: r.sectionsAdded, missing: r.sectionsMissing, changedWithNotes: r.changedWithNotes });
         } catch (e) {
-          failed.push({ documentId: d.id, title: d.title, error: e instanceof Error ? e.message : String(e) });
+          failed.push({ documentId: d.id, title: d.title, error: errorText(e) });
         }
         st.done++;
       }
