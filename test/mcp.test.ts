@@ -55,7 +55,10 @@ describe("conector de Claude", () => {
     expect(init.result.protocolVersion).toBe("2025-06-18");
     expect(handleRpc(db, { jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
     const list = handleRpc(db, { jsonrpc: "2.0", id: 2, method: "tools/list" }) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["buscar_sentencias", "leer_sentencia", "buscar_normas", "leer_articulo"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual(["buscar_sentencias", "leer_sentencia", "buscar_temas", "buscar_normas", "leer_articulo"]);
+    // buscar_normas no tiene campos de sentencias
+    const normas = (list.result.tools as unknown as { name: string; inputSchema: { properties: object } }[]).find((t) => t.name === "buscar_normas")!;
+    expect(Object.keys(normas.inputSchema.properties)).toEqual(["consulta", "limite"]);
     expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
   });
 
@@ -145,5 +148,29 @@ describe("conector de Claude", () => {
     expect(lista).toContain("Sentencia interlocutoria N° 473/2025");
   });
 
+
+  it("filtra por tipo y por tema, y lista los temas", () => {
+    const { db, call } = setup();
+    const resumen = "DERECHO PROCESAL PENAL → MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA\nDERECHO PENAL → DE LAS PENAS → MONTO: REDUCCIÓN";
+    const a = saveJudgment(db, { court: "TAP 1", judgmentNumber: "10/2025", decidedAt: "2025-05-01", judgmentType: "interlocutoria", summary: resumen, text: "Texto uno." });
+    const b = saveJudgment(db, { court: "TAP 1", judgmentNumber: "11/2025", decidedAt: "2025-05-02", judgmentType: "definitiva", summary: resumen, text: "Texto dos." });
+    const c = saveJudgment(db, { court: "TAP 1", judgmentNumber: "12/2025", decidedAt: "2025-05-03", judgmentType: "interlocutoria", summary: "DERECHO PENAL → HURTO", text: "Texto tres." });
+    // sin tildes y en minúsculas
+    const porTema = call("buscar_sentencias", { tema: "prision preventiva" }).content[0].text;
+    expect(porTema).toContain(`id ${a}`);
+    expect(porTema).toContain(`id ${b}`);
+    expect(porTema).not.toContain(`id ${c}`);
+    const ambos = call("buscar_sentencias", { tema: "prisión preventiva", tipo: "interlocutoria" }).content[0].text;
+    expect(ambos).toContain(`id ${a}`);
+    expect(ambos).not.toContain(`id ${b}`);
+    // con palabras del texto, dentro del tema
+    const conPalabra = call("buscar_sentencias", { consulta: "dos", tema: "preventiva" }).content[0].text;
+    expect(conPalabra).toContain(`id ${b}`);
+    expect(conPalabra).not.toContain(`id ${a}`);
+    const temas = call("buscar_temas", { consulta: "preventiva" }).content[0].text;
+    expect(temas).toContain("- MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA (2)");
+    expect(call("buscar_temas", { consulta: "monto" }).content[0].text).toContain("- DE LAS PENAS → MONTO (2)");
+    expect(call("buscar_sentencias", {}).isError).toBe(true);
+  });
 });
 

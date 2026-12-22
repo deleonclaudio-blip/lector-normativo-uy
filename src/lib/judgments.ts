@@ -170,6 +170,10 @@ export interface JudgmentFilter {
   toYear?: string;
   /** solo las que tienen una fecha registrada distinta de la del encabezado del texto */
   dateCheck?: boolean;
+  /** "definitiva" o "interlocutoria" */
+  type?: string;
+  /** voz temática (o parte de ella) del resumen de la BJN, p. ej. «prisión preventiva» */
+  topic?: string;
 }
 
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -270,6 +274,9 @@ function filterSql(f: JudgmentFilter) {
   if (f.toYear && /^\d{4}$/.test(f.toYear)) parts.push(sql`substr(${judgments.decidedAt}, 1, 4) <= ${f.toYear}`);
   if (f.dateCheck)
     parts.push(sql`${judgments.headerDate} <> '' and ${judgments.headerDate} <> ${judgments.decidedAt}`);
+  if (f.type === "definitiva" || f.type === "interlocutoria") parts.push(sql`${judgments.judgmentType} = ${f.type}`);
+  const topic = f.topic?.replace(/\s+/g, " ").trim().slice(0, 150);
+  if (topic) parts.push(sql`pliegue(coalesce(${judgments.summary}, '')) like ${likeTerm(pliegue(topic))} escape '\\'`);
   const q = f.q?.trim().slice(0, 100);
   if (q) {
     const qp = judgmentQuerySql(q);

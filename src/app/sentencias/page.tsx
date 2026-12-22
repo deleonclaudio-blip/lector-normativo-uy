@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { formatCivilDate } from "@/lib/format";
 import { JUDGMENTS_PAGE_SIZE, judgmentFacets, judgmentSnippets, parseJudgmentQuery, searchJudgments, type JudgmentFilter } from "@/lib/judgments";
 import { MARK_END, MARK_START } from "@/lib/search";
+import { topicFacets } from "@/lib/judgmentTopics";
 import { Snippet } from "@/components/Snippet";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ function pageHref(f: JudgmentFilter, page: number) {
   if (f.court) p.set("tribunal", f.court);
   if (f.year) p.set("anio", f.year);
   if (f.dateCheck) p.set("fecha", "revisar");
+  if (f.type) p.set("tipo", f.type);
+  if (f.topic) p.set("tema", f.topic);
   if (page > 1) p.set("pagina", String(page));
   const s = p.toString();
   return s ? `/sentencias?${s}` : "/sentencias";
@@ -40,12 +43,15 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
     year: /^\d{4}$/.test(one(sp.anio)) ? one(sp.anio) : "",
     page: Number(one(sp.pagina)) || 1,
     dateCheck: one(sp.fecha) === "revisar",
+    type: ["definitiva", "interlocutoria"].includes(one(sp.tipo)) ? one(sp.tipo) : "",
+    topic: one(sp.tema).slice(0, 150),
   };
   const db = getDb();
   const facets = judgmentFacets(db);
   const all = facets.courts.reduce((a, c) => a + c.n, 0);
   const { rows, total, page, pages } = searchJudgments(db, filter);
-  const filtered = Boolean(filter.q || filter.court || filter.year || filter.dateCheck);
+  const filtered = Boolean(filter.q || filter.court || filter.year || filter.dateCheck || filter.type || filter.topic);
+  const topics = topicFacets(db);
   // palabras buscadas: se muestran en contexto y se resaltan al abrir la sentencia
   const words = filter.q ? parseJudgmentQuery(filter.q).words : [];
   const snippets = judgmentSnippets(db, rows.map((r) => r.documentId), filter.q ?? "", MARK_START, MARK_END);
@@ -111,6 +117,37 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
                     {y.year} ({nf.format(y.n)})
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 sm:col-span-2">
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+                Tema (voces de la BJN) ·{" "}
+                <Link href="/sentencias/temas" className="normal-case tracking-normal underline hover:text-accent">
+                  ver todos
+                </Link>
+              </span>
+              <input
+                type="search"
+                name="tema"
+                list="temas-bjn"
+                defaultValue={filter.topic}
+                placeholder="Ej.: prisión preventiva · rapiña · legítima defensa"
+                className={fieldClass}
+              />
+              <datalist id="temas-bjn">
+                {topics.slice(0, 400).map((t) => (
+                  <option key={t.topic} value={t.topic}>
+                    {nf.format(t.n)}
+                  </option>
+                ))}
+              </datalist>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Tipo</span>
+              <select name="tipo" defaultValue={filter.type} className={fieldClass}>
+                <option value="">Todos</option>
+                <option value="definitiva">Definitivas</option>
+                <option value="interlocutoria">Interlocutorias</option>
               </select>
             </label>
             <label className="flex items-center gap-2 sm:order-last sm:col-span-4 font-mono text-xs text-ink-muted">

@@ -197,4 +197,41 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await page.getByRole("button", { name: "Guardar sentencia" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 57\/2025 – SCJ/ })).toBeVisible();
   });
+
+  test("F07-H6 filtrar por tipo y por tema de la BJN", async ({ page }) => {
+    const datos = [
+      { numero: "10/2025", tipo: "interlocutoria", resumen: "DERECHO PROCESAL PENAL → MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA" },
+      { numero: "11/2025", tipo: "definitiva", resumen: "DERECHO PROCESAL PENAL → MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA\nDERECHO PENAL → DE LAS PENAS → MONTO" },
+      { numero: "12/2025", tipo: "definitiva", resumen: "DERECHO PENAL → DELITOS CONTRA LA PROPIEDAD → HURTO" },
+    ];
+    for (const d of datos) {
+      await page.goto("/sentencias/nueva");
+      await hydrated(page);
+      await page.getByLabel("Sede").fill("TAP 2º");
+      await page.getByLabel("Número").fill(d.numero);
+      await page.getByLabel("Fecha").fill("2025-06-01");
+      await page.getByLabel("Texto").fill(`Texto de la sentencia ${d.numero}.`);
+      await page.getByLabel("Tipo").selectOption(d.tipo);
+      await page.getByLabel("Resumen").fill(d.resumen);
+      await page.getByRole("button", { name: "Guardar sentencia" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Sentencia N° ${d.numero.replace("/", "\\/")}`) })).toBeVisible();
+    }
+
+    // la lista de temas, con cuántas tiene cada uno, lleva a sus sentencias
+    await page.goto("/sentencias/temas");
+    await checkA11y(page, "temas");
+    const tema = page.getByRole("link", { name: /MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA\s*2/ });
+    await expect(tema).toBeVisible();
+    await tema.click();
+    await expect(page.getByText(/de 2 que coinciden/)).toBeVisible();
+    await expect(page.getByLabel(/^Tema/)).toHaveValue("MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA");
+
+    // tema escrito sin tildes + tipo
+    await page.getByLabel(/^Tema/).fill("prision preventiva");
+    await page.locator('select[name="tipo"]').selectOption("interlocutoria");
+    await page.getByRole("button", { name: "Filtrar" }).click();
+    await expect(page.getByText(/de 1 que coinciden/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Sent\. interloc\. 10\/2025/ })).toBeVisible();
+    await checkA11y(page, "sentencias filtradas por tema");
+  });
 });

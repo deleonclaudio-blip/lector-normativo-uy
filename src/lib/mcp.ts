@@ -7,6 +7,8 @@ import { headerDateMismatch } from "@/lib/judgmentText";
 import { MARK_END, MARK_START, parseDirectRef, resolveDirectRef, searchArticles } from "@/lib/search";
 import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
+import { pliegue } from "@/lib/courts";
+import { topicFacets } from "@/lib/judgmentTopics";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const PAGE_CHARS = 40_000;
@@ -51,12 +53,20 @@ export const TOOLS = [
     description:
       "Busca en la base de sentencias de CADEF (jurisprudencia uruguaya, sobre todo penal: SCJ, TAP, juzgados). " +
       "Acepta número («1234/2023», «Sentencia N° 87/24»), IUE («88-22/2017»), sede abreviada o larga («SCJ», «TAP 2»), " +
-      "redactor, materia o palabras del texto («prisión preventiva riesgo de fuga»). Devuelve id, sede, número, fecha, IUE y un fragmento. " +
+      "redactor, materia o palabras del texto («prisión preventiva riesgo de fuga»). Filtra por tipo (definitiva o interlocutoria) y por tema " +
+      "(voces temáticas con que la BJN clasifica cada sentencia). Devuelve id, sede, tipo, número, fecha, IUE y un fragmento. " +
       "Para citar, abrir la sentencia con leer_sentencia.",
     inputSchema: {
       type: "object",
       properties: {
-        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si fecha_dudosa es true)" },
+        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si se usa tipo, tema o fecha_dudosa)" },
+        tipo: { type: "string", enum: ["definitiva", "interlocutoria"], description: "Solo sentencias definitivas o interlocutorias, opcional" },
+        tema: {
+          type: "string",
+          description:
+            "Voz temática de la BJN (o parte de ella), p. ej. «prisión preventiva», «legítima defensa», «DE LAS PENAS → MONTO». " +
+            "Más preciso que buscar palabras en el texto. Para ver las voces existentes, usar buscar_temas.",
+        },
         fecha_dudosa: {
           type: "boolean",
           description: "true: solo sentencias cuya fecha registrada no coincide con la del encabezado del texto (para revisarlas)",
@@ -85,6 +95,22 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "buscar_temas",
+    title: "Buscar temas de sentencias",
+    description:
+      "Lista las voces temáticas con que la BJN clasifica las sentencias de CADEF (p. ej. «MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA»), " +
+      "con cuántas sentencias tiene cada una. Sirve para elegir el «tema» exacto de buscar_sentencias.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        consulta: { type: "string", description: "Palabra o parte de la voz, sin importar tildes (p. ej. «preventiva»)" },
+        limite: { type: "integer", description: "Cuántas voces (1 a 50, por defecto 20)" },
+      },
+      required: ["consulta"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "buscar_normas",
     title: "Buscar en las normas",
     description:
@@ -93,11 +119,7 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        consulta: { type: "string", description: "Qué buscar (puede quedar vacía si fecha_dudosa es true)" },
-        fecha_dudosa: {
-          type: "boolean",
-          description: "true: solo sentencias cuya fecha registrada no coincide con la del encabezado del texto (para revisarlas)",
-        },
+        consulta: { type: "string", description: "Qué buscar" },
         limite: { type: "integer", description: "Cuántos resultados (1 a 25, por defecto 10)" },
       },
       required: ["consulta"],
@@ -144,7 +166,9 @@ function structuredPart(pq: ReturnType<typeof parseJudgmentQuery>): string {
 function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const q = str(args.consulta);
   const dateCheck = args.fecha_dudosa === true;
-  if (!q && !dateCheck) return fail("Falta la consulta.");
+  const type = args.tipo === "definitiva" || args.tipo === "interlocutoria" ? args.tipo : undefined;
+  const topic = str(args.tema, 150) || undefined;
+  if (!q && !dateCheck && !type && !topic) return fail("Falta la consulta (o un tipo o tema).");
   const limit = int(args.limite, 10, 1, 25);
   const { from, to } = yearRange(args);
   const pq = parseJudgmentQuery(q);
@@ -166,7 +190,9 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   if (pq.words.length) {
     // hay palabras: por relevancia en el texto (con fragmento), dentro de la sede/número/IUE/años pedidos
     const allowed =
-      structured || from || to || dateCheck ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to, dateCheck }) : null;
+      structured || from || to || dateCheck || type || topic
+        ? judgmentIds(db, { q: structuredPart(pq), fromYear: from, toYear: to, dateCheck, type, topic })
+        : null;
     const fts = pq.words.map((w) => `"${w}"*`).join(" ");
     // primero solo el orden (barato); el fragmento, solo para las que se muestran
     const hits = sqlite
@@ -184,17 +210,17 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
     // y las que coinciden solo por redactor, materia o sede (no están en el texto)
     if (lines.length < limit) {
       const seen = new Set(ranked.map((h) => h.id));
-      const extra = searchJudgments(db, { q, fromYear: from, toYear: to, dateCheck }).rows.filter((x) => !seen.has(x.documentId));
+      const extra = searchJudgments(db, { q, fromYear: from, toYear: to, dateCheck, type, topic }).rows.filter((x) => !seen.has(x.documentId));
       for (const x of extra.slice(0, limit - lines.length)) fmt(x.documentId);
       total = Math.max(total, lines.length);
     }
   } else {
     // solo número, IUE o sede: filtro exacto, más recientes primero
-    const r = searchJudgments(db, { q: q || undefined, fromYear: from, toYear: to, dateCheck });
+    const r = searchJudgments(db, { q: q || undefined, fromYear: from, toYear: to, dateCheck, type, topic });
     total = r.total;
     for (const x of r.rows.slice(0, limit)) fmt(x.documentId);
   }
-  const what = [q && `«${q}»`, dateCheck && "fecha a verificar"].filter(Boolean).join(" con ");
+  const what = [q && `«${q}»`, type && `tipo ${type}`, topic && `tema «${topic}»`, dateCheck && "fecha a verificar"].filter(Boolean).join(" con ");
   if (!lines.length) return ok(`Ninguna sentencia de la base coincide con ${what}.`);
   const order = pq.words.length ? "por pertinencia" : "más recientes primero";
   const note = dateCheck ? " Su fecha registrada no coincide con la del encabezado del texto: verificar en la fuente." : "";
@@ -233,6 +259,22 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
     pages > 1 && `Parte ${page} de ${pages}${page < pages ? ` (pedir parte ${page + 1} para seguir)` : ""}`,
   ].filter(Boolean);
   return ok(`${head.join("\n")}\n\n${text.slice((page - 1) * PAGE_CHARS, page * PAGE_CHARS)}`);
+}
+
+function buscarTemas(db: DB, args: Record<string, unknown>): Text {
+  const q = pliegue(str(args.consulta, 80));
+  if (!q) return fail("Falta la consulta.");
+  const limit = int(args.limite, 20, 1, 50);
+  const found = topicFacets(db).filter((t) => pliegue(t.topic).includes(q));
+  if (!found.length) return ok(`Ninguna voz temática contiene «${str(args.consulta, 80)}». Probá con otra palabra o buscá en el texto con buscar_sentencias.`);
+  return ok(
+    `${found.length} voz/voces; se muestran ${Math.min(limit, found.length)}, de la más usada a la menos (sentencias entre paréntesis). ` +
+      `Usá el texto tal cual como «tema» de buscar_sentencias.\n` +
+      found
+        .slice(0, limit)
+        .map((t) => `- ${t.topic} (${t.n})`)
+        .join("\n"),
+  );
 }
 
 function buscarNormas(db: DB, args: Record<string, unknown>): Text {
@@ -295,6 +337,8 @@ export function callTool(db: DB, name: string, args: Record<string, unknown>): T
       return buscarSentencias(db, args);
     case "leer_sentencia":
       return leerSentencia(db, args);
+    case "buscar_temas":
+      return buscarTemas(db, args);
     case "buscar_normas":
       return buscarNormas(db, args);
     case "leer_articulo":
