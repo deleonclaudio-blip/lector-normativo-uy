@@ -36,16 +36,18 @@ jobs:
 
       - name: Copias diarias de Fly (solo lectura)
         run: |
+          vols=$(flyctl volumes list -a "$APP" --json | jq -r '.[].id')
+          if [ -z "$vols" ]; then echo "::error::No se pudo leer la lista de discos en Fly."; exit 1; fi
           {
             echo "## Copias diarias del disco en Fly"
-            for vol in $(flyctl volumes list -a "$APP" --json | jq -r '.[].id'); do
+            for vol in $vols; do
               ret=$(flyctl volumes show "$vol" -a "$APP" --json | jq -r '.snapshot_retention // "?"')
-              echo "Disco \`$vol\`: se guardan $ret día(s)."
+              echo "Disco $vol: se guardan $ret día(s)."
               echo '```'
               flyctl volumes snapshots list "$vol" -a "$APP" | tail -n 12
               echo '```'
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Clave de encriptado
         run: |
