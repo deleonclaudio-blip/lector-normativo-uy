@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DB } from "@/db/client";
 import { importNorm } from "@/lib/impo/import";
-import { decodeImpoJson, parseImpoNorm, type ParsedNorm } from "@/lib/impo/parse";
+import { decodeImpoJson, type ParsedNorm } from "@/lib/impo/parse";
+import { parseImpoSource } from "@/lib/impo/treaty";
 
 export type NormFetcher = (sourceUrl: string) => Promise<Uint8Array>;
 
@@ -114,8 +115,8 @@ export function suspiciousShrink(db: DB, documentId: string, parsed: ParsedNorm)
 export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, pauseMs = 15_000, now = new Date()): Promise<RevisionRecord> | null {
   if (g.__impoRevRunning) return null;
   const docs = db.$client
-    .prepare("select id, coalesce(short_title, title) title, source_url url from documents where kind != 'sentencia' and source = 'impo' and source_url is not null order by title")
-    .all() as { id: string; title: string; url: string }[];
+    .prepare("select id, number, coalesce(short_title, title) title, source_url url from documents where kind != 'sentencia' and source = 'impo' and source_url is not null order by title")
+    .all() as { id: string; number: string | null; title: string; url: string }[];
   const st: { done: number; total: number; retrying?: number } = { done: 0, total: docs.length };
   g.__impoRevRunning = st;
   writeRevision(db, { ...readRevision(db), lastAttemptAt: now.toISOString() });
@@ -126,7 +127,10 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
       // segunda pasada, 2 minutos después, para las que fallaron por la red (cortes momentáneos, p. ej. EAI_AGAIN)
       const tryOne = async (d: (typeof docs)[number]): Promise<unknown> => {
         try {
-          const parsed = parseImpoNorm(decodeImpoJson(await fetchWithRetry(fetcher, d.url, pauseMs ? [5_000, 30_000] : [0, 0])));
+          // una página de tratado puede traer varios instrumentos: el de esta norma, por su número
+          const all = parseImpoSource(decodeImpoJson(await fetchWithRetry(fetcher, d.url, pauseMs ? [5_000, 30_000] : [0, 0])), d.url);
+          const parsed = all.length === 1 ? all[0] : all.find((p) => p.number === d.number);
+          if (!parsed) throw new Error("IMPO ya no trae este instrumento en esa página");
           const bad = suspiciousShrink(db, d.id, parsed);
           if (bad) throw new Error(bad);
           const r = importNorm(db, parsed, d.url);

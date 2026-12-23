@@ -11,6 +11,7 @@ import { startHeaderDateBackfill } from "../lib/dateFixes";
 import { startBjnWeekly } from "../lib/bjnWeekly";
 import { startJudgmentCitationIndex } from "../lib/judgmentCitations";
 import { startImpoRevisionWeekly } from "../lib/impoRevision";
+import { startImpoBatchOnce } from "../lib/impoBatch";
 
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
@@ -48,6 +49,7 @@ export function getDb(): DB {
       if (process.env.NODE_ENV === "production" && !process.env.E2E && !process.env.VITEST) {
         startBjnWeekly(db);
         startImpoRevisionWeekly(db);
+        startImpoBatchOnce(db);
       }
     }
   }

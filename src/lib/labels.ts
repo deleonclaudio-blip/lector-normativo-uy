@@ -17,7 +17,7 @@ export const KIND_LABEL: Record<string, string> = {
   resolucion: "Resolución",
   acordada_scj: "Acordada SCJ",
   sentencia: "Sentencia",
-  otro: "Otro",
+  otro: "Tratados y otras normas",
 };
 
 

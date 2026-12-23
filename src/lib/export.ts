@@ -43,7 +43,7 @@ export function exportNotesMarkdown(db: DB, { withText = false, now = new Date()
     const title =
       r.position === null
         ? "Sobre toda la norma"
-        : `${r.level === "articulo" ? `Artículo ${r.number}` : "Texto"}${r.heading ? ` · ${r.heading}` : ""}`;
+        : r.level === "articulo" && !r.number && r.heading ? r.heading : `${r.level === "articulo" ? `Artículo ${r.number}` : "Texto"}${r.heading ? ` · ${r.heading}` : ""}`;
     if (title !== sectionTitle) {
       sectionTitle = title;
       out.push("", `### ${title}`);

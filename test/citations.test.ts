@@ -118,10 +118,12 @@ describe("citas en el texto de una norma", () => {
 
   it("no toma como propias las citas a textos que no reconoce", () => {
     expect(norm("sin perjuicio del artículo 279 B del Código Penal y los artículos 5 a 7")).toEqual(["CP:279 b", "propia:5,6,7"]);
-    expect(norm("según el artículo 5 del Estatuto de Roma y el artículo 7 del Código Tributario")).toEqual([]);
-    expect(norm("el artículo 3 de la Convención sobre los Derechos del Niño")).toEqual([]);
+    expect(norm("según el artículo 5 del Estatuto del Funcionario y el artículo 7 del Código Tributario")).toEqual([]);
+    expect(norm("el artículo 3 de la Convención y el artículo 4 del Pacto")).toEqual([]);
+    // los tratados que reconoce (por nombre o sigla) son citas a esos tratados, no a la norma propia
+    expect(norm("el artículo 3 de la Convención sobre los Derechos del Niño")).toEqual(["CDN:3"]);
     expect(norm("los artículos 1 y 2 del Decreto 500/991")).toEqual([]);
-    expect(norm("a favor del Estado (artículo 18 párrafo 2 del Estatuto de Roma)")).toEqual([]);
+    expect(norm("a favor del Estado (artículo 18 párrafo 2 del Estatuto del Funcionario)")).toEqual([]);
     expect(norm("el plazo fijado por el artículo 14, inciso segundo, de la ley citada")).toEqual([]);
     expect(norm("las disposiciones del Código Rural relativas a animales (artículos 39 a 48)")).toEqual([]);
     // un paréntesis después de una norma que sí es la propia sigue valiendo

@@ -529,7 +529,8 @@ function Article({
   const documentId = doc.id;
   const anchor = anchorFor(section.key);
   const isArticle = section.level === "articulo";
-  const label = isArticle ? `Artículo ${section.number}` : section.number ? `Disposición ${section.number}` : "Texto de la sentencia";
+  const unnumbered = isArticle && !section.number && Boolean(section.heading); // el preámbulo de un tratado
+  const label = unnumbered ? section.heading! : isArticle ? `Artículo ${section.number}` : section.number ? `Disposición ${section.number}` : "Texto de la sentencia";
   const missing = section.sourceState === "missing_in_source";
   const vig = isArticle ? vigencia(section.text, section.sourceNotes, section.sourceNoteLinks) : null;
   const badge = vig?.status === "derogado" ? (/^derogad/i.test(vig.lines[0].text) ? "derogado" : "sin texto vigente") : vig?.status === "parcial" ? "vigencia parcial" : null;
@@ -537,7 +538,7 @@ function Article({
   return (
     <article
       id={anchor}
-      data-label={isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""}
+      data-label={unnumbered ? section.heading!.toLowerCase() : isArticle ? `art. ${section.number}` : section.number ? `disp. ${section.number}` : ""}
       data-vig={vig?.status ?? "vigente"}
       className="-mx-2 mt-5 rounded border border-transparent px-3 py-2 transition-colors target:border-line target:bg-surface"
     >
@@ -550,7 +551,7 @@ function Article({
           >
             {label}
           </a>
-          {section.heading && (
+          {section.heading && !unnumbered && (
             <span className="font-serif text-sm font-normal italic text-ink-muted">
               <Highlighted text={section.heading} terms={terms} />
             </span>

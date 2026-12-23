@@ -23,6 +23,30 @@ const ab = (...letters: string[]) => letters.join("\\.?\\s?") + "\\.?";
 const NOT_LETTER_BEFORE = "(?<![\\p{L}\\d])";
 const NOT_LETTER_AFTER = "(?![\\p{L}\\d])";
 
+// alias, nombres (lo más largo primero) y siglas en mayúsculas
+const TREATY_NAMES: Array<[string, string[], string[]?]> = [
+  ["PF-PIDCP", ["protocolo facultativo del pacto internacional de derechos civiles y politicos"]],
+  ["PIDCP", ["pacto internacional de derechos civiles y politicos"], ["PIDCP"]],
+  ["PIDESC", ["pacto internacional de derechos economicos, sociales y culturales", "pacto internacional de derechos economicos sociales y culturales"], ["PIDESC"]],
+  ["CADH", ["convencion americana sobre derechos humanos", "convencion americana de derechos humanos", "pacto de san jose de costa rica", "pacto de san jose", "convencion americana"], ["CADH"]],
+  ["Protocolo de San Salvador", ["protocolo de san salvador"]],
+  ["Belém do Pará", ["convencion interamericana para prevenir, sancionar y erradicar la violencia contra la mujer", "convencion interamericana para prevenir sancionar y erradicar la violencia contra la mujer", "convencion de belem do para", "belem do para"]],
+  ["CEDAW", ["convencion sobre la eliminacion de todas las formas de discriminacion contra la mujer"], ["CEDAW"]],
+  ["OPCAT", ["protocolo facultativo de la convencion contra la tortura"], ["OPCAT"]],
+  ["CCT", ["convencion de las naciones unidas contra la tortura", "convencion contra la tortura"]],
+  ["CDN", ["convencion internacional sobre los derechos del nino", "convencion sobre los derechos del nino", "convencion de los derechos del nino"], ["CDN"]],
+  ["CIDFP", ["convencion interamericana sobre desaparicion forzada de personas"]],
+  ["CIPPDF", ["convencion internacional para la proteccion de todas las personas contra las desapariciones forzadas"]],
+  ["CDPD", ["convencion sobre los derechos de las personas con discapacidad"]],
+  ["CIPDHPM", ["convencion interamericana sobre la proteccion de los derechos humanos de las personas mayores"]],
+  ["Estatuto de Roma", ["estatuto de roma de la corte penal internacional", "estatuto de roma"]],
+  ["Protocolo de Palermo", ["protocolo para prevenir, reprimir y sancionar la trata de personas", "protocolo para prevenir reprimir y sancionar la trata de personas", "protocolo de palermo"]],
+  ["Convención de Palermo", ["convencion de las naciones unidas contra la delincuencia organizada transnacional", "convencion de palermo"]],
+  ["CNUCC", ["convencion de las naciones unidas contra la corrupcion"]],
+  ["Convención de Viena 1988", ["convencion de las naciones unidas contra el trafico ilicito de estupefacientes y sustancias sicotropicas", "convencion de viena de 1988"]],
+  ["Protocolo de San Luis", ["protocolo de asistencia juridica mutua en asuntos penales", "protocolo de san luis"]],
+];
+
 /** Cuerpos normativos por sigla o nombre → alias (short_title en la base). El orden importa: lo más largo primero. */
 const CODES: Array<[alias: string, pattern: string]> = [
   ["CPP 1980", `(?:${ab("C", "P", "P")}|${ci("codigo del proceso penal")})\\s*(?:${ci("de")}\\s*)?(?:19)?80${NOT_LETTER_AFTER}`],
@@ -33,6 +57,8 @@ const CODES: Array<[alias: string, pattern: string]> = [
   ["CP", `(?:${ab("C", "P", "U")}|C\\.?\\s?${ci("penal")}|${ab("C", "P")}(?!\\s?P)|${ci("codigo penal")})`],
   ["CC", `(?:${ab("C", "C")}|${ci("codigo civil")})`],
   ["Constitución", `${ci("constitucion")}(?:\\s+${ci("de la republica")}|\\s+${ci("nacional")})?`],
+  // Tratados (short_title de los cargados desde IMPO, ver impo/treaty.ts). Por nombre o sigla, nunca «la Convención» a secas.
+  ...TREATY_NAMES.map(([alias, names, abbr]): [string, string] => [alias, `(?:${[...(abbr ?? []).map((l) => ab(...l.split(""))), ...names.map(ci)].join("|")})`]),
 ];
 
 const LAW = `(?:${ci("decreto")}\\s*[-–]?\\s*${ci("ley")}|D\\.?\\s?L\\.?|${ci("ley")})\\s*(?:[Nn](?:\\.\\s?[°º]|[°º]|[oO]\\.|[rR][oO]\\.?|[úuÚU][mM](?:[eE][rR][oO]|\\.)?)?\\s*)?(\\d{1,2}\\.\\d{3}|\\d{4,5})(?![\\d.]\\d)`;

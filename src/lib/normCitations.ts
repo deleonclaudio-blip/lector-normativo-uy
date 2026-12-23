@@ -11,7 +11,7 @@ import type { LinkEnd } from "./links";
 import { anchorFor } from "./search";
 
 /** Subir cuando cambia el detector: las normas se reindexan solas al abrirlas. */
-export const DETECTOR_VERSION = 5; // 2: «3° al 8° inclusive…»; 3: «CPP» en textos anteriores a la Ley 19.293 = CPP de 1980; 4: «nuevo CPP»; 5: «C. Penal», «CPU», «Nº 13», «nal 1», «1o.», «y cc.», «y ss.», «Bis», «y en particular el»
+export const DETECTOR_VERSION = 6; // 6: tratados por nombre o sigla (CADH, PIDCP, Belém do Pará…); 2: «3° al 8° inclusive…»; 3: «CPP» en textos anteriores a la Ley 19.293 = CPP de 1980; 4: «nuevo CPP»; 5: «C. Penal», «CPU», «Nº 13», «nal 1», «1o.», «y cc.», «y ss.», «Bis», «y en particular el»
 
 const norm = (n: string | null) => n?.toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 

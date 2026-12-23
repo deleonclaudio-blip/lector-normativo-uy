@@ -312,7 +312,8 @@ export async function importNormAction(url: string): Promise<ImportNormResult> {
   await requireSession();
   const limited = await importLimitError();
   if (limited) return { ok: false, error: limited };
-  const { normalizeImpoUrl, parseImpoNorm, decodeImpoJson } = await import("@/lib/impo/parse");
+  const { normalizeImpoUrl, decodeImpoJson } = await import("@/lib/impo/parse");
+  const { parseImpoSource } = await import("@/lib/impo/treaty");
   const { importNorm } = await import("@/lib/impo/import");
   let sourceUrl: string;
   try {
@@ -332,8 +333,9 @@ export async function importNormAction(url: string): Promise<ImportNormResult> {
     return { ok: false, error: `No se pudo conectar con IMPO: ${err instanceof Error ? err.message : String(err)}` };
   }
   try {
-    const parsed = parseImpoNorm(decodeImpoJson(bytes));
-    const r = importNorm(getDb(), parsed, sourceUrl);
+    // un tratado puede traer varios instrumentos (Ley 15.737: Pacto de San José y Pactos de la ONU): se cargan todos
+    const [r, ...others] = parseImpoSource(decodeImpoJson(bytes), sourceUrl).map((p) => importNorm(getDb(), p, sourceUrl));
+    if (others.length) r.title += ` (y ${others.length} instrumento(s) más en la misma página: ${others.map((o) => o.title).join("; ")})`;
     revalidatePath("/");
     revalidatePath("/explorar");
     revalidatePath(`/doc/${r.documentId}`);
@@ -386,6 +388,22 @@ export async function startBjnNewAction(form: FormData): Promise<void> {
   await requireSession();
   startBjnNew(getDb(), { full: str(form, "completo") === "si" });
   redirect("/sentencias/bjn");
+}
+
+/** Carga desde IMPO los tratados de la lista y las leyes más citadas que faltan (en segundo plano, despacio). */
+export async function loadBatchAction(): Promise<void> {
+  await requireSession();
+  const { pendingBatchItems, startImpoBatch } = await import("@/lib/impoBatch");
+  const db = getDb();
+  const e2e = process.env.E2E === "1";
+  const fetcher = e2e ? (await import("@/lib/testing")).fixtureImpoFetcher : undefined;
+  const run = startImpoBatch(db, pendingBatchItems(db), fetcher ? (u) => fetcher(u) : undefined, e2e ? 0 : 8_000);
+  if (run) {
+    if (e2e) await run;
+    else run.catch((e) => console.error("Carga en lote de IMPO:", e));
+  }
+  revalidatePath("/importar/lote");
+  redirect("/importar/lote?iniciada=1");
 }
 
 /** Revisa ya todas las normas en IMPO (en segundo plano, despacio). */

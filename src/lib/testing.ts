@@ -21,13 +21,18 @@ const FIXTURES: Array<[file: string, url: string]> = [
   ["cp-muestra.json", "https://www.impo.com.uy/bases/codigo-penal/9155-1933"],
 ];
 
+/** Solo para «IMPO» de prueba (no se cargan al reiniciar). */
+const FETCH_ONLY: Array<[file: string, url: string]> = [["tratado-muestra.json", "https://www.impo.com.uy/bases/leyes-internacional/15737-1985"]];
+
 /** Base vacía + CPP y CP de muestra (unos pocos artículos de cada uno). */
 export function resetForTests(db: DB, root = process.cwd()) {
   resetImportLimits();
   clearSpanCache();
   resetLoginLimits();
   const sqlite = db.$client;
-  if (sqlite.name && sqlite.name !== ":memory:") rmSync(path.join(path.dirname(sqlite.name), "impo-revision.json"), { force: true });
+  if (sqlite.name && sqlite.name !== ":memory:") {
+    for (const f of ["impo-revision.json", "impo-lote.json"]) rmSync(path.join(path.dirname(sqlite.name), f), { force: true });
+  }
   sqlite.transaction(() => {
     for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {
       sqlite.prepare(`delete from ${t}`).run();
@@ -46,7 +51,7 @@ export function countsForTests(db: DB) {
 
 /** En las pruebas, «IMPO» devuelve las normas de muestra (sin salir a internet). */
 export async function fixtureImpoFetcher(url: string, root = process.cwd()): Promise<Uint8Array> {
-  const f = FIXTURES.find(([, u]) => u === url);
+  const f = [...FIXTURES, ...FETCH_ONLY].find(([, u]) => u === url);
   if (!f) throw new Error("IMPO respondió 404");
   return new Uint8Array(readFileSync(path.join(root, "test/fixtures", f[0])));
 }

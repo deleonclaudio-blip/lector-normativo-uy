@@ -38,6 +38,7 @@ describe("citas en el texto de las normas", () => {
       ["artículo 2", "#art-2", "Ir a art. 2"],
       ["artículo siguiente", "#art-2", "Ir a art. 2"],
       ["artículo 310 del Código Penal", `/doc/${cp}#art-310`, "Ir a CP, art. 310"],
+      ["artículo 5 del Estatuto de Roma", null, "Estatuto de Roma: no está cargada"],
       ["Ley N° 19.580", null, "Ley 19.580: no está cargada"],
     ]);
     // una ley citada por número que es un código cargado; un enlace por artículo de la lista,

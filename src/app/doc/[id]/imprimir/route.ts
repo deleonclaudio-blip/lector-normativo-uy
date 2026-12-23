@@ -39,14 +39,14 @@ export async function GET(
     if (s.sourceState === "missing_in_source") continue;
     if (s.level === "articulo" || s.level === "disposicion") {
       const label = s.level === "articulo"
-        ? `Artículo ${s.number ?? ""}`
+        ? (s.number ? `Artículo ${s.number}` : (s.heading ?? "Artículo"))
         : s.number ? `Disposición ${s.number}` : "Texto";
       const vig = s.level === "articulo" ? vigencia(s.text, s.sourceNotes, s.sourceNoteLinks) : null;
       const badge = vig && vig.status !== "vigente"
         ? `<span class="badge-${vig.status}">${vig.status === "derogado" ? "Derogado" : "Vigencia parcial"}</span>`
         : "";
       artLines.push(`<article>`);
-      artLines.push(`  <h3>${esc(label)}${badge}${s.heading ? ` <span class="heading">${esc(s.heading)}</span>` : ""}</h3>`);
+      artLines.push(`  <h3>${esc(label)}${badge}${s.heading && label !== s.heading ? ` <span class="heading">${esc(s.heading)}</span>` : ""}</h3>`);
       if (s.text) artLines.push(`  <div class="text">${para(s.text)}</div>`);
       artLines.push(`</article>`);
     } else {

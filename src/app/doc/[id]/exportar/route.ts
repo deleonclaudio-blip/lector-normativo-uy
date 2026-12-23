@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         s.level === "articulo"
           ? `Artículo ${s.number ?? ""}`.trim()
           : `Disposición ${s.number ?? ""}`.trim();
-      lines.push(label + (s.heading ? ` — ${s.heading}` : ""));
+      lines.push(s.number || !s.heading ? label + (s.heading ? ` — ${s.heading}` : "") : s.heading);
       if (s.text) {
         for (const p of s.text.split("\n\n")) {
           const t = p.trim();

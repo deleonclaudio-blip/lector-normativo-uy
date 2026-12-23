@@ -41,6 +41,12 @@ export default function ImportarPage() {
         <p className="font-mono text-xs opacity-60" style={{ color: "var(--color-cyan)" }}>
           Ejemplo: https://www.impo.com.uy/bases/leyes/19889-2020
         </p>
+        <p className="font-mono text-xs text-ink-muted">
+          <Link href="/importar/lote" className="text-accent underline hover:no-underline">
+            Carga en lote
+          </Link>
+          : tratados de derechos humanos, extradición y cooperación penal, y las leyes más citadas en tus sentencias.
+        </p>
 
         <form action={dispatch} className="space-y-3">
           <label htmlFor="url-input" className="block font-mono text-xs uppercase tracking-wide text-ink-muted">
