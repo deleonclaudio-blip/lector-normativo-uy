@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { getDocument } from "@/lib/documents";
 import { formatCivilDate } from "@/lib/format";
 import { LEVEL_LABEL } from "@/lib/labels";
+import { impoSourceNote } from "@/lib/impoLicense";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (doc.number) lines.push(`Número: ${doc.number}${doc.year ? ` (${doc.year})` : ""}`);
   if (doc.promulgatedAt) lines.push(`Promulgación: ${formatCivilDate(doc.promulgatedAt)}`);
   if (doc.publishedAt) lines.push(`Publicación: ${formatCivilDate(doc.publishedAt)}`);
-  if (doc.sourceUrl) lines.push(`Fuente: ${doc.sourceUrl}`);
+  lines.push(doc.source === "impo" ? impoSourceNote(doc.sourceUrl) : doc.sourceUrl ? `Fuente: ${doc.sourceUrl}` : "");
   lines.push("Versión no oficial.");
   lines.push("");
 

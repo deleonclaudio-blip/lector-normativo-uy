@@ -12,3 +12,17 @@ test.describe("F10 novedades normativas", () => {
     await checkA11y(page, "novedades normativas");
   });
 });
+
+test("F10-H2 nota de origen de IMPO en la norma, el texto exportado y la impresión", async ({ page }) => {
+  await page.goto("/explorar");
+  await page.getByRole("link", { name: /Código Penal/ }).first().click();
+  const fuente = page.getByRole("complementary", { name: "Fuente y vigencia" });
+  await expect(fuente.getByRole("link", { name: "Licencia de Datos Abiertos – Uruguay" })).toHaveAttribute("href", /licencia-de-datos-abiertos\.pdf$/);
+  await expect(fuente).toContainText("CADEF reorganizó el texto por artículos");
+  const id = new URL(page.url()).pathname.split("/")[2];
+  for (const path of [`/doc/${id}/exportar`, `/doc/${id}/imprimir`]) {
+    const body = await (await page.request.get(path)).text();
+    expect(body, path).toContain("bajo la Licencia de Datos Abiertos – Uruguay");
+    expect(body, path).toContain("CADEF reorganizó el texto");
+  }
+});

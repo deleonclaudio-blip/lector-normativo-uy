@@ -8,6 +8,7 @@ import { MARK_END, MARK_START, parseDirectRef, resolveDirectRef, searchArticles 
 import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
 import { pliegue } from "@/lib/courts";
+import { IMPO_LICENSE_NAME } from "@/lib/impoLicense";
 import { topicFacets } from "@/lib/judgmentTopics";
 import { citeTargetFor, citingJudgments, parseArticleRef } from "@/lib/judgmentCitations";
 
@@ -341,7 +342,7 @@ function leerArticulo(db: DB, args: Record<string, unknown>): Text {
     "",
     row.text ?? "(sin texto)",
     row.notes && `\nNotas de IMPO:\n${row.notes}`,
-    `\nFuente: ${row.url ? `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}` : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}`,
+    `\nFuente: ${row.url ? `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}` : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}. IMPO, ${IMPO_LICENSE_NAME}; texto reorganizado por artículos por CADEF.`,
     jurisprudence(db, target.documentId, row.number, row.short ?? row.title),
   ].filter((x) => x !== false && x !== null && x !== undefined);
   return ok(parts.join("\n"));

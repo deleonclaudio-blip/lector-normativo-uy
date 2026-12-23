@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { getDocument } from "@/lib/documents";
 import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
+import { impoSourceNote } from "@/lib/impoLicense";
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +94,8 @@ article h3 { font-family: Arial, sans-serif; font-size: 9pt; font-weight: bold; 
 <header>
   <h1>${docTitle}</h1>
   ${metaLine ? `<p class="meta">${esc(metaLine)}</p>` : ""}
-  <p class="source">Texto no oficial · IMPO – Centro de Información Oficial · Impreso el ${today}</p>
+  <p class="source">Texto no oficial · Impreso el ${today}</p>
+  ${doc.source === "impo" ? `<p class="source">${esc(impoSourceNote(doc.sourceUrl))}</p>` : ""}
 </header>
 <main>
 ${artLines.join("\n")}

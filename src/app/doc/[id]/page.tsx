@@ -15,6 +15,7 @@ import { caseHistory, previousInstance, sameIueCandidates } from "@/lib/history"
 import { citationProposals, type CitationSpan } from "@/lib/citations";
 import { cachedNormCitationSpans, ensureCitationIndex, incomingTextRefs } from "@/lib/normCitations";
 import { citeCountsForNorm } from "@/lib/judgmentCitations";
+import { IMPO_CHANGES, IMPO_LICENSE_NAME, IMPO_LICENSE_URL } from "@/lib/impoLicense";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Highlighted } from "@/components/Highlighted";
 import { NoteEditor } from "@/components/NoteEditor";
@@ -477,8 +478,12 @@ function SourceBox({ doc }: { doc: Doc }) {
         )}
       </p>
       {doc.source === "impo" && (
-        <p className="text-ink-muted opacity-60">
-          Fuente: IMPO – Centro de Información Oficial (Decreto 54/017).
+        <p className="text-ink-muted opacity-60 leading-relaxed">
+          Fuente: IMPO – Centro de Información Oficial, base de normas, bajo la{" "}
+          <a href={IMPO_LICENSE_URL} className="underline hover:no-underline" target="_blank" rel="noreferrer">
+            {IMPO_LICENSE_NAME}
+          </a>
+          . {IMPO_CHANGES}.
         </p>
       )}
       {doc.source === "impo" && doc.sourceUrl && (
