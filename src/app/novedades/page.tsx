@@ -40,7 +40,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           Novedades normativas
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-1 leading-relaxed">
-          Una vez por semana, de madrugada, CADEF vuelve a leer en IMPO cada norma cargada y la pone al día. Nada se borra: el texto
+          Todos los domingos de madrugada, CADEF vuelve a leer en IMPO cada norma cargada y la pone al día. Nada se borra: el texto
           anterior de cada artículo queda en «cambios», y tus notas y vínculos siguen en su lugar. Las notas de un artículo que cambió
           conviene releerlas.
         </p>

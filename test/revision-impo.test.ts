@@ -98,12 +98,18 @@ describe("revisión semanal de normas en IMPO", () => {
     expect(tries).toBe(1);
   });
 
-  it("corre una vez por semana, de madrugada", () => {
+  it("corre los domingos de madrugada; si ese domingo falló, al día siguiente", () => {
     const at = (iso: string) => new Date(iso);
-    expect(revisionDue({}, at("2026-12-21T08:00:00Z"))).toBe(true); // 5 a. m. en Montevideo
-    expect(revisionDue({}, at("2026-12-21T15:00:00Z"))).toBe(false); // mediodía
-    expect(revisionDue({ lastOkAt: "2026-12-18T08:00:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(false);
-    expect(revisionDue({ lastOkAt: "2026-12-14T08:00:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(true);
-    expect(revisionDue({ lastOkAt: "2026-12-01T08:00:00Z", lastAttemptAt: "2026-12-21T07:30:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(false);
+    // 20/12/2026 es domingo; 08:00 UTC = 5 a. m. en Montevideo
+    expect(revisionDue({ lastOkAt: "2026-12-13T08:00:00Z" }, at("2026-12-20T08:00:00Z"))).toBe(true);
+    expect(revisionDue({ lastOkAt: "2026-12-13T08:00:00Z" }, at("2026-12-20T15:00:00Z"))).toBe(false); // mediodía
+    // una revisión a mano el jueves no corre el día: el domingo igual revisa
+    expect(revisionDue({ lastOkAt: "2026-12-17T15:00:00Z", lastAttemptAt: "2026-12-17T15:00:00Z" }, at("2026-12-20T08:00:00Z"))).toBe(true);
+    // otro día de la semana, al día: no
+    expect(revisionDue({ lastOkAt: "2026-12-20T08:10:00Z" }, at("2026-12-23T08:00:00Z"))).toBe(false);
+    // el domingo falló (o el servidor estaba caído): el lunes se pone al día
+    expect(revisionDue({ lastOkAt: "2026-12-13T08:00:00Z", lastAttemptAt: "2026-12-20T07:30:00Z" }, at("2026-12-21T08:00:00Z"))).toBe(true);
+    // un solo intento por madrugada
+    expect(revisionDue({ lastOkAt: "2026-12-13T08:00:00Z", lastAttemptAt: "2026-12-20T07:30:00Z" }, at("2026-12-20T08:00:00Z"))).toBe(false);
   });
 });

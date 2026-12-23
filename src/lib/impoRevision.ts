@@ -173,10 +173,16 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
 
 const ago = (iso: string | undefined, now: Date) => (iso ? now.getTime() - Date.parse(iso) : Infinity);
 
-/** Una vez por semana, de 4 a 7 de la mañana de Montevideo; si falla, reintenta al día siguiente. */
+/**
+ * Los domingos de 4 a 7 de la mañana de Montevideo (una revisión a mano no corre el día). Si la del domingo
+ * falla o no se pudo hacer (servidor caído), se pone al día la madrugada siguiente.
+ */
 export function revisionDue(r: RevisionRecord, now = new Date()): boolean {
-  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Montevideo", hour: "numeric", hourCycle: "h23" }).format(now));
-  return hour >= 4 && hour < 7 && ago(r.lastOkAt, now) >= 7 * DAY - 6 * 60 * 60 * 1000 && ago(r.lastAttemptAt, now) >= 20 * 60 * 60 * 1000;
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Montevideo", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(now);
+  const hour = Number(parts.find((p) => p.type === "hour")!.value);
+  const sunday = parts.find((p) => p.type === "weekday")!.value === "Sun";
+  if (hour < 4 || hour >= 7 || ago(r.lastAttemptAt, now) < 20 * 60 * 60 * 1000) return false;
+  return sunday || ago(r.lastOkAt, now) >= 8 * DAY;
 }
 
 export async function revisionTick(db: DB, now = new Date()): Promise<boolean> {
