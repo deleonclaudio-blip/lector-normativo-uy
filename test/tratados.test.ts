@@ -125,3 +125,15 @@ describe("leyes sin año conocido", () => {
     }
   });
 });
+
+describe("listas de artículos de tratados", () => {
+  it("«literal f y 9»: el 9 es otro artículo; «8.2 h» es el art. 8", async () => {
+    const { detectCitations } = await import("@/lib/citations");
+    const one = (t: string) => detectCitations(t).map((d) => d.articles);
+    expect(one("artículos 7 literal f y 9 de la Convención de Belém do Pará")).toEqual([["7", "9"]]);
+    expect(one("artículo 8.2 h de la Convención Americana sobre Derechos Humanos")).toEqual([["8"]]);
+    expect(one("artículos 8.2 y 25 de la Convención Americana sobre Derechos Humanos")).toEqual([["8", "25"]]);
+    expect(one("art. 266 literales a y b del CPP")).toEqual([["266"]]);
+    expect(one("art. 266 inc. 2 y 3 del CPP")).toEqual([["266"]]);
+  });
+});

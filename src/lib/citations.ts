@@ -78,11 +78,14 @@ const TARGET = targetPattern(false);
 const ART = `${ci("art")}(?:${ci("iculo")}${ci("s")}?|${ci("s")})?\\.?\\s*`;
 // «279 B del Código Penal»: letra mayúscula sola como sufijo (en minúscula sería «a» de un rango)
 const SUFFIX = "(?:\\s*(?:bis|ter|quater|quinquies|Bis|Ter|Quater|Quinquies|BIS|TER|QUATER|QUINQUIES)(?![\\p{L}])|\\s?[A-F](?![\\p{L}\\d]))?";
-const NUM = `\\d{1,4}(?:\\s*[º°]|o\\.?(?![\\p{L}\\d]))?${SUFFIX}(?:\\.\\d{1,2}(?![\\d.]))?`;
+const NUM = `\\d{1,4}(?:\\s*[º°]|o\\.?(?![\\p{L}\\d]))?${SUFFIX}(?:\\.\\d{1,2}(?![\\d.])(?:\\s?[b-df-np-tv-xz]\\)?(?![\\p{L}\\d]))?)?`;
 // inciso, numeral, literal, ordinal: se aceptan y se descartan ("art. 266 inc. 2")
-const QUAL_VALUE = "(?:\\d{1,2}(?:[º°]|o\\.?|er\\.?)?|primero|segundo|tercero|cuarto|quinto|sexto|final|[uú]ltimo|[a-zA-Z]\\)?|[IVX]{1,4}[º°]?)(?![\\p{L}\\d])";
+const QUAL_WORD = "(?:\\d{1,2}(?:[º°]|o\\.?|er\\.?)?|primero|segundo|tercero|cuarto|quinto|sexto|final|[uú]ltimo|[IVX]{1,4}[º°]?)(?![\\p{L}\\d])";
+const QUAL_LETTER = "[a-zA-Z]\\)?(?![\\p{L}\\d])";
+// una lista de valores del mismo tipo: en «literal f y 9» el 9 es otro artículo, no otro literal
+const QUAL_VALUE = `(?:${QUAL_WORD}(?:\\s*(?:,|y|e)\\s*${QUAL_WORD})*|${QUAL_LETTER}(?:\\s*(?:,|y|e)\\s*${QUAL_LETTER})*)`;
 // la palabra entera: con \\p{L}* el motor partía «inciso» en «inc-is» + «o» y tomaba la «o» como valor
-const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|[nN]r?al(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?|[nN](?:[º°]|[oO]\\.|[rR][oO]\\.?))(?![\\p{L}])\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
+const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|[nN]r?al(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?|[nN](?:[º°]|[oO]\\.|[rR][oO]\\.?))(?![\\p{L}])\\.?\\s*${QUAL_VALUE})`;
 const SEP = "\\s*(?:,?\\s*(?:y\\s+)?(?:en\\s+particular|especialmente)\\s+(?:el\\s+|los\\s+)?|,\\s*(?:y|e)\\s|,|;|-|–|\\s(?:y|e|o|u|a|al|hasta)\\s)\\s*";
 // «3° al 8° inclusive»: la palabra no corta la lista
 const INCL = "(?:\\s*,?\\s*(?:inclusive|INCLUSIVE)(?![\\p{L}]))?(?:\\s*,?\\s*(?:y\\s+)?(?:cc|ss|sgtes?|sigs?|concordantes|siguientes)\\.?(?![\\p{L}]))*";
@@ -182,7 +185,7 @@ const MAX_RANGE = 15;
 export function parseArticleList(list: string): string[] {
   const cleaned = list
     .replace(new RegExp(QUAL, "gu"), "")
-    .replace(/\.\d{1,2}(?![\d.])/g, "")
+    .replace(/\.\d{1,2}(?![\d.])(?:\s?[b-df-np-tv-xz]\)?(?![\p{L}\d]))?/gu, "")
     .replace(/(\d)\s?([A-F])(?![\p{L}\d])/gu, "$1 letra$2");
   const out: string[] = [];
   let range = false;
