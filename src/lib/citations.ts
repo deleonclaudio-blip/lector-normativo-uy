@@ -26,18 +26,19 @@ const NOT_LETTER_AFTER = "(?![\\p{L}\\d])";
 /** Cuerpos normativos por sigla o nombre → alias (short_title en la base). El orden importa: lo más largo primero. */
 const CODES: Array<[alias: string, pattern: string]> = [
   ["CPP 1980", `(?:${ab("C", "P", "P")}|${ci("codigo del proceso penal")})\\s*(?:${ci("de")}\\s*)?(?:19)?80${NOT_LETTER_AFTER}`],
-  ["CPP", `(?:${ab("N", "C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ab("C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ci("codigo del proceso penal")})`],
+  ["CPP", `(?:${ab("N", "C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ab("C", "P", "P")}|(?:${ci("nuevo")}\\s+)?${ci("codigo del proceso penal")}|${ci("codigo de procedimiento penal")})`],
   ["CGP", `(?:${ab("C", "G", "P")}|${ci("codigo general del proceso")})`],
   ["CNA", `(?:${ab("C", "N", "A")}|${ci("codigo de la ninez y")}\\s+(?:${ci("de")}\\s+)?${ci("la adolescencia")})`],
-  ["CP", `(?:${ab("C", "P")}(?!\\s?P)|${ci("codigo penal")})`],
+  // «C. Penal», «CPU» (Código Penal Uruguayo)
+  ["CP", `(?:${ab("C", "P", "U")}|C\\.?\\s?${ci("penal")}|${ab("C", "P")}(?!\\s?P)|${ci("codigo penal")})`],
   ["CC", `(?:${ab("C", "C")}|${ci("codigo civil")})`],
   ["Constitución", `${ci("constitucion")}(?:\\s+${ci("de la republica")}|\\s+${ci("nacional")})?`],
 ];
 
-const LAW = `(?:${ci("decreto")}[-\\s]?${ci("ley")}|D\\.?\\s?L\\.?|${ci("ley")})\\s*(?:[Nn](?:[°º]|[oO]\\.|[rR][oO]\\.?|[úuÚU][mM](?:[eE][rR][oO]|\\.)?)?\\s*)?(\\d{1,2}\\.\\d{3}|\\d{4,5})(?![\\d.]\\d)`;
+const LAW = `(?:${ci("decreto")}\\s*[-–]?\\s*${ci("ley")}|D\\.?\\s?L\\.?|${ci("ley")})\\s*(?:[Nn](?:\\.\\s?[°º]|[°º]|[oO]\\.|[rR][oO]\\.?|[úuÚU][mM](?:[eE][rR][oO]|\\.)?)?\\s*)?(\\d{1,2}\\.\\d{3}|\\d{4,5})(?![\\d.]\\d)`;
 
 /** "del mismo cuerpo", "de la citada ley", "de este Código": remite a lo último citado. */
-const SAME = `(?:(?:${ci("mismo")}|${ci("citado")}|${ci("referido")}|${ci("dicho")}|${ci("precitado")}|${ci("este")}|${ci("ese")})\\s+(?:${ci("cuerpo")}(?:\\s+(?:${ci("legal")}|${ci("normativo")}))?|${ci("codigo")}|${ci("texto")}(?:\\s+${ci("legal")})?|${ci("ordenamiento")})|(?:${ci("misma")}|${ci("citada")}|${ci("referida")}|${ci("dicha")}|${ci("precitada")}|${ci("esta")})\\s+(?:${ci("ley")}|${ci("norma")}))`;
+const SAME = `(?:${ci("eiusdem")}|${ci("ejusdem")}|(?:${ci("mismo")}|${ci("citado")}|${ci("referido")}|${ci("dicho")}|${ci("precitado")}|${ci("este")}|${ci("ese")})\\s+(?:${ci("cuerpo")}(?:\\s+(?:${ci("legal")}|${ci("normativo")}))?|${ci("codigo")}|${ci("texto")}(?:\\s+${ci("legal")})?|${ci("ordenamiento")})|(?:${ci("misma")}|${ci("citada")}|${ci("referida")}|${ci("dicha")}|${ci("precitada")}|${ci("esta")})\\s+(?:${ci("ley")}|${ci("norma")}))`;
 
 /** En el texto de una norma: «este Código», «la presente ley», «este decreto» = la propia norma. */
 const SELF = `(?:(?:${ci("este")}|${ci("presente")})\\s+(?:${ci("codigo")}|${ci("cuerpo")}(?:\\s+(?:${ci("legal")}|${ci("normativo")}))?|${ci("texto")}(?:\\s+${ci("legal")})?|${ci("decreto")}(?:[-\\s]${ci("ley")})?)|(?:${ci("esta")}|${ci("presente")})\\s+(?:${ci("ley")}|${ci("norma")}))`;
@@ -50,25 +51,30 @@ const TARGET = targetPattern(false);
 
 const ART = `${ci("art")}(?:${ci("iculo")}${ci("s")}?|${ci("s")})?\\.?\\s*`;
 // «279 B del Código Penal»: letra mayúscula sola como sufijo (en minúscula sería «a» de un rango)
-const SUFFIX = "(?:\\s*(?:bis|ter|quater|quinquies|BIS|TER|QUATER|QUINQUIES)(?![\\p{L}])|\\s?[A-F](?![\\p{L}\\d]))?";
-const NUM = `\\d{1,4}(?:\\s*[º°])?${SUFFIX}(?:\\.\\d{1,2}(?![\\d.]))?`;
+const SUFFIX = "(?:\\s*(?:bis|ter|quater|quinquies|Bis|Ter|Quater|Quinquies|BIS|TER|QUATER|QUINQUIES)(?![\\p{L}])|\\s?[A-F](?![\\p{L}\\d]))?";
+const NUM = `\\d{1,4}(?:\\s*[º°]|o\\.?(?![\\p{L}\\d]))?${SUFFIX}(?:\\.\\d{1,2}(?![\\d.]))?`;
 // inciso, numeral, literal, ordinal: se aceptan y se descartan ("art. 266 inc. 2")
-const QUAL_VALUE = "(?:\\d{1,2}|[a-z]\\)?|[IVX]{1,4})[º°]?(?![\\p{L}\\d])";
+const QUAL_VALUE = "(?:\\d{1,2}(?:[º°]|o\\.?|er\\.?)?|primero|segundo|tercero|cuarto|quinto|sexto|final|[uú]ltimo|[a-zA-Z]\\)?|[IVX]{1,4}[º°]?)(?![\\p{L}\\d])";
 // la palabra entera: con \\p{L}* el motor partía «inciso» en «inc-is» + «o» y tomaba la «o» como valor
-const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?)(?![\\p{L}])\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
-const SEP = "\\s*(?:,\\s*(?:y|e)\\s|,|;|-|–|\\s(?:y|e|a|al|hasta)\\s)\\s*";
+const QUAL = `(?:\\s*,?\\s*(?:inc(?:iso)?s?|num(?:eral)?(?:es)?|[nN]r?al(?:es)?|lit(?:eral)?(?:es)?|ord(?:inal)?(?:es)?|[nN](?:[º°]|[oO]\\.|[rR][oO]\\.?))(?![\\p{L}])\\.?\\s*${QUAL_VALUE}(?:\\s*(?:,|y|e)\\s*${QUAL_VALUE})*)`;
+const SEP = "\\s*(?:,?\\s*(?:y\\s+)?(?:en\\s+particular|especialmente)\\s+(?:el\\s+|los\\s+)?|,\\s*(?:y|e)\\s|,|;|-|–|\\s(?:y|e|o|u|a|al|hasta)\\s)\\s*";
 // «3° al 8° inclusive»: la palabra no corta la lista
-const INCL = "(?:\\s*,?\\s*(?:inclusive|INCLUSIVE)(?![\\p{L}]))?";
-const LIST = `${NUM}${QUAL}*${INCL}(?:${SEP}${NUM}${QUAL}*${INCL})*`;
+const INCL = "(?:\\s*,?\\s*(?:inclusive|INCLUSIVE)(?![\\p{L}]))?(?:\\s*,?\\s*(?:y\\s+)?(?:cc|ss|sgtes?|sigs?|concordantes|siguientes)\\.?(?![\\p{L}]))*";
+// «270 (incisos primero a tercero)»
+const PAREN_QUAL = `(?:\\s*\\((?:inc|num|nal|lit)[^()]{0,40}\\))`;
+const LIST = `${NUM}${QUAL}*${PAREN_QUAL}?${INCL}(?:${SEP}${NUM}${QUAL}*${PAREN_QUAL}?${INCL})*`;
 const CONN = `\\s*,?\\s*(?:(?:${ci("del")}|${ci("de la")}|${ci("de el")}|${ci("de")}|${ci("en el")}|${ci("en la")})\\s+)?`;
+
+// «artículo 81 C. Penal de la Nación», «del Código Penal argentino»: código extranjero, no se toma
+const FOREIGN = `(?!\\s*,?\\s*(?:${ci("de la nacion")}|${ci("de la republica argentina")}|${["argentino", "espanol", "chileno", "aleman", "italiano", "frances", "brasileno", "paraguayo", "peruano", "colombiano", "mexicano"].map(ci).join("|")}|${ci("de")}\\s+(?:${["argentina", "espana", "chile", "alemania", "italia", "francia", "brasil", "paraguay", "peru", "colombia", "mexico"].map(ci).join("|")}))(?![\\p{L}]))`;
 
 const buildPattern = (target: string) =>
   new RegExp(
     [
       // A: "arts. 266 y 267 del CPP"
-      `${NOT_LETTER_BEFORE}(?<artsA>${ART})(?<listA>${LIST})${CONN}${target}${NOT_LETTER_AFTER}`,
+      `${NOT_LETTER_BEFORE}(?<artsA>${ART})(?<listA>${LIST})${CONN}${target}${NOT_LETTER_AFTER}${FOREIGN}`,
       // B: "CPP, art. 266", "Ley 19.574 art. 34"
-      `${NOT_LETTER_BEFORE}${target.replace(/\?<(\w+)>/g, "?<$1B>")}\\s*,?\\s*(?:${ci("en su")}\\s+)?(?<artsB>${ART})(?<listB>${LIST})${NOT_LETTER_AFTER}`,
+      `${NOT_LETTER_BEFORE}${target.replace(/\?<(\w+)>/g, "?<$1B>")}${FOREIGN}\\s*,?\\s*(?:${ci("en su")}\\s+)?(?<artsB>${ART})(?<listB>${LIST})${NOT_LETTER_AFTER}`,
       // C: la ley sola
       `${NOT_LETTER_BEFORE}${LAW.replace("(\\d", "(?<lawC>\\d")}${NOT_LETTER_AFTER}`,
     ].join("|"),
