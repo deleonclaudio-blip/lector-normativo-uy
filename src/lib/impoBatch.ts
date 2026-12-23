@@ -13,6 +13,8 @@ export interface BatchRecord {
   lastAttemptAt?: string;
   /** la carga inicial automática ya se hizo (o se intentó) */
   autoDone?: boolean;
+  /** versión de la última carga automática (subir AUTO_VERSION la repite una vez, al arrancar) */
+  autoVersion?: number;
   last?: { at: string; loaded: { title: string; documentId: string }[]; failed: { label: string; error: string }[] };
 }
 
@@ -55,7 +57,7 @@ export function treatyStatus(db: DB) {
 }
 
 /** Leyes y decretos-leyes citados en más sentencias de la base que no están cargados. */
-export function topUnloadedLaws(db: DB, limit = 30, minJudgments = 5): { number: string; judgments: number }[] {
+export function topUnloadedLaws(db: DB, limit = 150, minJudgments = 2): { number: string; judgments: number }[] {
   return db.$client
     .prepare(
       `select substr(target, 3) number, count(distinct judgment_id) judgments from judgment_citations
@@ -102,7 +104,7 @@ export interface BatchItem {
 }
 
 /** Ítems por cargar: tratados de la lista que faltan y las leyes más citadas que faltan. */
-export function pendingBatchItems(db: DB, laws = 30): BatchItem[] {
+export function pendingBatchItems(db: DB, laws = 150): BatchItem[] {
   const treaties = treatyStatus(db)
     .filter((t) => !t.documentId)
     .map((t) => ({ label: t.instruments[0].title, urls: [t.url] }));
@@ -157,14 +159,17 @@ export function startImpoBatch(db: DB, items: BatchItem[], fetcher: NormFetcher 
   })();
 }
 
+// 2: leyes citadas en 2 sentencias o más (hasta 150), antes 5 o más (hasta 30)
+const AUTO_VERSION = 2;
+
 /** Una sola vez, unos minutos después de arrancar: carga lo que falta (después, desde la página de carga en lote). */
 export function startImpoBatchOnce(db: DB) {
   if (g.__impoBatchTimer) return;
   g.__impoBatchTimer = true;
   setTimeout(() => {
     const rec = readBatch(db);
-    if (rec.autoDone) return;
-    writeBatch(db, { ...rec, autoDone: true });
+    if ((rec.autoVersion ?? (rec.autoDone ? 1 : 0)) >= AUTO_VERSION) return;
+    writeBatch(db, { ...rec, autoDone: true, autoVersion: AUTO_VERSION });
     startImpoBatch(db, pendingBatchItems(db))?.catch((e) => console.error("Carga en lote de IMPO:", e));
   }, 9 * 60 * 1000).unref?.();
 }

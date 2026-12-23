@@ -108,7 +108,7 @@ export default async function BatchPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         ) : (
-          <p className="font-mono text-xs text-ink-muted">Ninguna citada en 5 sentencias o más.</p>
+          <p className="font-mono text-xs text-ink-muted">Ninguna citada en 2 sentencias o más.</p>
         )}
       </section>
 

@@ -368,7 +368,7 @@ function jurisprudence(db: DB, documentId: string, number: string, normLabel: st
   return [
     `\nJurisprudencia en CADEF: ${total} sentencia(s) de la base citan este artículo en su texto (cita detectada: confirmar leyendo la sentencia). Las más recientes:`,
     ...lines,
-    total > recent.length ? `Para ver todas o acotar (tribunal, año, tipo, tema): buscar_sentencias con articulo «art. ${number} del ${normLabel}».` : "",
+    total > recent.length ? `Para ver todas o acotar (tribunal, año, tipo, tema): buscar_sentencias con articulo «${/^(Ley|Decreto-Ley) N° [\d.]+/.test(normLabel) ? `${normLabel.match(/^(Ley|Decreto-Ley) N° [\d.]+/)![0].replace(" N°", "").toLowerCase()} art. ${number}` : `art. ${number} del ${normLabel}`}».` : "",
   ]
     .filter(Boolean)
     .join("\n");

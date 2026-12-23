@@ -79,8 +79,9 @@ describe("tratados de IMPO", () => {
       j.run(`s${i}`);
       c.run(`s${i}`, "l:19580");
       if (i < 2) c.run(`s${i}`, "l:17514");
+      if (i === 0) c.run(`s${i}`, "l:18026"); // citada en una sola: queda afuera
     }
-    expect(topUnloadedLaws(db)).toEqual([{ number: "19580", judgments: 6 }]);
+    expect(topUnloadedLaws(db)).toEqual([{ number: "19580", judgments: 6 }, { number: "17514", judgments: 2 }]);
     expect(lawUrlCandidates("19580")[0]).toBe("https://www.impo.com.uy/bases/leyes/19580-2017");
     expect(lawUrlCandidates("14294").slice(0, 2)).toEqual(["https://www.impo.com.uy/bases/decretos-ley/14294-1974", "https://www.impo.com.uy/bases/leyes/14294-1974"]);
     expect(lawUrlCandidates("17514")).toContain("https://www.impo.com.uy/bases/leyes/17514-2002");
