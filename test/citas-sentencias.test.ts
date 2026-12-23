@@ -81,5 +81,13 @@ describe("qué sentencias citan cada artículo", () => {
     expect(r2).toContain(`id ${c}`);
     expect(r2).not.toContain(`id ${a}`);
     expect(call("buscar_sentencias", { articulo: "art. 5 de la Ley 99.999" }).isError).toBe(true);
+    // al leer el artículo, Claude ve la jurisprudencia de la base
+    const art = call("leer_articulo", { referencia: "CPP 266" }).content[0].text;
+    expect(art).toMatch(/Jurisprudencia en CADEF: 2 sentencia\(s\)/);
+    expect(art.indexOf(`id ${c}`)).toBeLessThan(art.indexOf(`id ${a}`)); // más reciente primero
+    expect(art).not.toContain(`id ${b}`);
+    expect(call("leer_articulo", { referencia: "CPP 1" }).content[0].text).toContain("ninguna sentencia de la base cita");
+    // la sugerencia que da el conector la entiende el mismo conector
+    expect(parseArticleRef(db, "art. 266 del CPP")?.article).toBe("266");
   });
 });

@@ -9,7 +9,7 @@ import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
 import { pliegue } from "@/lib/courts";
 import { topicFacets } from "@/lib/judgmentTopics";
-import { parseArticleRef } from "@/lib/judgmentCitations";
+import { citeTargetFor, citingJudgments, parseArticleRef } from "@/lib/judgmentCitations";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const PAGE_CHARS = 40_000;
@@ -137,7 +137,8 @@ export const TOOLS = [
     name: "leer_articulo",
     title: "Leer artículo",
     description:
-      "Texto de un artículo con sus notas de IMPO (redacción dada por, derogaciones) y su vigencia. " +
+      "Texto de un artículo con sus notas de IMPO (redacción dada por, derogaciones) y su vigencia, " +
+      "y cuántas sentencias de la base lo citan, con las más recientes. " +
       "Ejemplos de referencia: «CPP 266», «CPP 1980 127», «CP 310 bis», «ley 19.574 art. 34». " +
       "«CPP» es el de 2017 (Ley 19.293); el de 1980 es otro código. Indicar siempre la fecha de la copia al citar.",
     inputSchema: {
@@ -341,8 +342,27 @@ function leerArticulo(db: DB, args: Record<string, unknown>): Text {
     row.text ?? "(sin texto)",
     row.notes && `\nNotas de IMPO:\n${row.notes}`,
     `\nFuente: ${row.url ? `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}` : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}`,
+    jurisprudence(db, target.documentId, row.number, row.short ?? row.title),
   ].filter((x) => x !== false && x !== null && x !== undefined);
   return ok(parts.join("\n"));
+}
+
+/** Las sentencias de la base que citan el artículo: cuántas y las más recientes, para ofrecer jurisprudencia. */
+function jurisprudence(db: DB, documentId: string, number: string, normLabel: string): string | null {
+  const t = citeTargetFor(db, documentId, number);
+  if (!t) return null;
+  const { total, recent } = citingJudgments(db, t, 5);
+  if (!total) return "\nJurisprudencia en CADEF: ninguna sentencia de la base cita este artículo en su texto.";
+  const lines = recent.map(
+    (j) => `- id ${j.id} · ${j.court} · ${j.type ? `Sentencia ${j.type} ` : "Sentencia "}N° ${j.num ?? "s/n"}${j.d ? ` · ${formatCivilDate(j.d)}` : ""}`,
+  );
+  return [
+    `\nJurisprudencia en CADEF: ${total} sentencia(s) de la base citan este artículo en su texto (cita detectada: confirmar leyendo la sentencia). Las más recientes:`,
+    ...lines,
+    total > recent.length ? `Para ver todas o acotar (tribunal, año, tipo, tema): buscar_sentencias con articulo «art. ${number} del ${normLabel}».` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function callTool(db: DB, name: string, args: Record<string, unknown>): Text {
@@ -380,6 +400,7 @@ export function handleRpc(db: DB, msg: Rpc): object | null {
         serverInfo: { name: "cadef", title: "CADEF — sentencias y normas", version: "1.0.0" },
         instructions:
           "Base personal de sentencias uruguayas y normas copiadas de IMPO. Solo lectura. Antes de citar, abrir el texto con leer_sentencia o leer_articulo; " +
+          "leer_articulo trae también las sentencias de la base que citan ese artículo (ofrecerlas cuando sirvan al caso); " +
           "indicar la fecha de la copia de IMPO y verificar la vigencia en IMPO si hay herramienta web.",
       });
     }

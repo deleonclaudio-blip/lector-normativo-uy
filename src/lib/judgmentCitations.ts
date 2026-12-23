@@ -167,3 +167,18 @@ export function citeCountsForNorm(db: DB, documentId: string): Map<string, numbe
   for (const r of rows) out.set(r.article!, r.n);
   return out;
 }
+
+/** Cuántas sentencias citan el artículo y las más recientes (para el conector). */
+export function citingJudgments(db: DB, t: Pick<CiteTarget, "keys" | "article">, limit = 5) {
+  const marks = t.keys.map(() => "?").join(",");
+  const from = `from judgment_citations c join judgments j on j.document_id = c.judgment_id
+     where c.target in (${marks}) and c.article = ?`;
+  const total = db.$client.prepare(`select count(distinct c.judgment_id) ${from}`).pluck().get(...t.keys, t.article) as number;
+  const recent = db.$client
+    .prepare(
+      `select distinct j.document_id id, j.court, j.judgment_number num, j.decided_at d, j.judgment_type type ${from}
+       order by j.decided_at desc limit ?`,
+    )
+    .all(...t.keys, t.article, limit) as { id: string; court: string; num: string | null; d: string | null; type: string | null }[];
+  return { total, recent };
+}
