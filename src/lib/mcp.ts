@@ -11,6 +11,7 @@ import { pliegue } from "@/lib/courts";
 import { IMPO_LICENSE_NAME } from "@/lib/impoLicense";
 import { topicFacets } from "@/lib/judgmentTopics";
 import { citeTargetFor, citingJudgments, parseArticleRef } from "@/lib/judgmentCitations";
+import { isTreatyUrl } from "@/lib/impo/treaty";
 
 export const MCP_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const PAGE_CHARS = 40_000;
@@ -122,7 +123,7 @@ export const TOOLS = [
     name: "buscar_normas",
     title: "Buscar en las normas",
     description:
-      "Busca artículos en las normas cargadas en CADEF (Constitución, CP, CPP 2017 y 1980, CGP, CNA, leyes penales y procesales, copiadas de IMPO). " +
+      "Busca artículos en las normas cargadas en CADEF (Constitución, CP, CPP 2017 y 1980, CGP, CNA, leyes penales y procesales, y tratados de derechos humanos, extradición y cooperación penal, copiados de IMPO). " +
       "Palabras sin tildes, \"frase exacta\" o prefijo*. Devuelve norma, artículo, vigencia y fragmento.",
     inputSchema: {
       type: "object",
@@ -140,7 +141,7 @@ export const TOOLS = [
     description:
       "Texto de un artículo con sus notas de IMPO (redacción dada por, derogaciones) y su vigencia, " +
       "y cuántas sentencias de la base lo citan, con las más recientes. " +
-      "Ejemplos de referencia: «CPP 266», «CPP 1980 127», «CP 310 bis», «ley 19.574 art. 34». " +
+      "Ejemplos de referencia: «CPP 266», «CPP 1980 127», «CP 310 bis», «ley 19.574 art. 34», «CADH 8», «PIDCP 14», «Estatuto de Roma 7». " +
       "«CPP» es el de 2017 (Ley 19.293); el de 1980 es otro código. Indicar siempre la fecha de la copia al citar.",
     inputSchema: {
       type: "object",
@@ -321,8 +322,15 @@ function leerArticulo(db: DB, args: Record<string, unknown>): Text {
   if (!raw) return fail("Falta la referencia.");
   // «CPP 1980 127» → «cpp 1980 127» lo entiende parseDirectRef; «ley 19.574 34» → con «art.»
   const ref = parseDirectRef(raw) ?? parseDirectRef(raw.replace(/^((?:ley|decreto[- ]ley)\s*[\d.]+)\s+(\d)/i, "$1 art. $2"));
-  if (!ref || ref.type === "document") return fail("Indicá norma y artículo, p. ej. «CPP 266», «CP 310 bis» o «ley 19.574 art. 34».");
-  const target = resolveDirectRef(db, ref);
+  // tratados y otras siglas que reconoce el detector de citas: «CADH 8», «art. 14 del PIDCP», «Estatuto de Roma 7»
+  const cite = !ref || ref.type === "document" ? parseArticleRef(db, raw) : null;
+  if (!cite && (!ref || ref.type === "document")) return fail("Indicá norma y artículo, p. ej. «CPP 266», «CP 310 bis», «ley 19.574 art. 34» o «CADH 8».");
+  const target = cite
+    ? {
+        documentId: cite.documentId,
+        sectionKey: (db.$client.prepare("select key from sections where document_id = ? and level = 'articulo' and lower(number) = ? and source_state = 'present'").pluck().get(cite.documentId, cite.article) as string | undefined),
+      }
+    : resolveDirectRef(db, ref!);
   if (!target?.sectionKey) return ok(`No encontré ${raw} entre las normas cargadas en CADEF. No completar de memoria: verificar en IMPO.`);
   const row = db.$client
     .prepare(
@@ -342,7 +350,7 @@ function leerArticulo(db: DB, args: Record<string, unknown>): Text {
     "",
     row.text ?? "(sin texto)",
     row.notes && `\nNotas de IMPO:\n${row.notes}`,
-    `\nFuente: ${row.url ? `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}` : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}. IMPO, ${IMPO_LICENSE_NAME}; texto reorganizado por artículos por CADEF.`,
+    `\nFuente: ${row.url ? (isTreatyUrl(row.url) ? row.url : `${row.url}/${row.number.replace(/ /g, "_").toUpperCase()}`) : "IMPO"}${corte ? ` — texto según IMPO al ${corte} (copia de CADEF)` : ""}. IMPO, ${IMPO_LICENSE_NAME}; texto reorganizado por artículos por CADEF.`,
     jurisprudence(db, target.documentId, row.number, row.short ?? row.title),
   ].filter((x) => x !== false && x !== null && x !== undefined);
   return ok(parts.join("\n"));

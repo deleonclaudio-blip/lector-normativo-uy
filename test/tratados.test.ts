@@ -86,3 +86,16 @@ describe("tratados de IMPO", () => {
     expect(lawUrlCandidates("17514")).toContain("https://www.impo.com.uy/bases/leyes/17514-2002");
   });
 });
+
+describe("conector: leer_articulo de un tratado", () => {
+  it("entiende «CADH 1» y «art. 2 del PIDCP»", async () => {
+    const { callTool } = await import("@/lib/mcp");
+    const db = openDb(":memory:");
+    migrateDb(db);
+    await startImpoBatch(db, pendingBatchItems(db, 0).filter((i) => i.urls[0] === URL), fetcher, 0);
+    const read = (referencia: string) => (callTool(db, "leer_articulo", { referencia }) as { content: { text: string }[] }).content[0].text;
+    expect(read("CADH 1")).toContain("Obligación de Respetar los Derechos");
+    expect(read("art. 2 del PIDCP")).toContain("Cada uno de los Estados Partes en el presente Pacto");
+    expect(read("CADH 1")).toContain(`Fuente: ${URL} —`);
+  });
+});
