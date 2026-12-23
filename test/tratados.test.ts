@@ -100,3 +100,28 @@ describe("conector: leer_articulo de un tratado", () => {
     expect(read("CADH 1")).toContain(`Fuente: ${URL} —`);
   });
 });
+
+describe("leyes sin año conocido", () => {
+  it("si IMPO responde una página web (año equivocado), prueba el año siguiente", async () => {
+    const { fetchImpoNorm } = await import("@/lib/impoRevision");
+    const { vi } = await import("vitest");
+    const db = openDb(":memory:");
+    migrateDb(db);
+    const json = readFileSync(path.join(import.meta.dirname, "fixtures", "cp-muestra.json"));
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (u: string) => {
+      asked.push(u);
+      const ok = u.includes("-1933");
+      return new Response(ok ? json : "<!DOCTYPE html><html></html>", { status: 200, headers: { "content-type": `${ok ? "application/json" : "text/html"}; charset=ISO-8859-1` } });
+    });
+    try {
+      const urls = ["https://www.impo.com.uy/bases/leyes/9155-1934", "https://www.impo.com.uy/bases/leyes/9155-1933"];
+      const rec = await startImpoBatch(db, [{ label: "Ley 9.155", urls }], fetchImpoNorm, 0);
+      expect(rec!.last!.failed).toEqual([]);
+      expect(rec!.last!.loaded).toHaveLength(1);
+      expect(asked).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

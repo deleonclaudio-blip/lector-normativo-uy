@@ -17,7 +17,10 @@ export const fetchImpoNorm: NormFetcher = async (sourceUrl) => {
     signal: AbortSignal.timeout(60_000),
   });
   if (!res.ok) throw Object.assign(new Error(`IMPO respondió ${res.status}`), { retry: res.status >= 500 || res.status === 429 });
-  return new Uint8Array(await res.arrayBuffer());
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // si la norma no existe en esa dirección (p. ej., año equivocado), IMPO responde 200 con una página web, no 404
+  if (/html/i.test(res.headers.get("content-type") ?? "") || bytes[0] === 0x3c) throw new Error("IMPO no tiene una norma en esa dirección (404)");
+  return bytes;
 };
 
 /** «fetch failed» no dice nada: agrega la causa (conexión cortada, tiempo agotado…). */

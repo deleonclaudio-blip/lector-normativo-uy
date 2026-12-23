@@ -329,6 +329,7 @@ export async function importNormAction(url: string): Promise<ImportNormResult> {
     });
     if (!res.ok) return { ok: false, error: `IMPO respondió ${res.status}.` };
     bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes[0] === 0x3c) return { ok: false, error: "IMPO no tiene una norma en esa dirección (revisá el número y el año)." };
   } catch (err) {
     return { ok: false, error: `No se pudo conectar con IMPO: ${err instanceof Error ? err.message : String(err)}` };
   }

@@ -61,7 +61,7 @@ export function topUnloadedLaws(db: DB, limit = 150, minJudgments = 2): { number
   return db.$client
     .prepare(
       `select substr(target, 3) number, count(distinct judgment_id) judgments from judgment_citations
-       where target like 'l:%' and cast(substr(target, 3) as integer) >= 9000
+       where target like 'l:%' and cast(substr(target, 3) as integer) between 9000 and 20999 -- más arriba: leyes extranjeras (Argentina va por la 27.000)
          and substr(target, 3) not in (select number from documents where number is not null and kind != 'sentencia')
        group by target having judgments >= ? order by judgments desc limit ?`,
     )
@@ -160,7 +160,8 @@ export function startImpoBatch(db: DB, items: BatchItem[], fetcher: NormFetcher 
 }
 
 // 2: leyes citadas en 2 sentencias o más (hasta 150), antes 5 o más (hasta 30)
-const AUTO_VERSION = 2;
+// 3: reintento tras corregir la búsqueda del año (IMPO responde 200 con una página web, no 404)
+const AUTO_VERSION = 3;
 
 /** Una sola vez, unos minutos después de arrancar: carga lo que falta (después, desde la página de carga en lote). */
 export function startImpoBatchOnce(db: DB) {
