@@ -67,7 +67,7 @@ function fileFor(db: DB): string | null {
   return name && name !== ":memory:" ? path.join(path.dirname(name), "impo-revision.json") : null;
 }
 
-const g = globalThis as unknown as { __impoRev?: RevisionRecord; __impoRevRunning?: { done: number; total: number } | null; __impoRevTimer?: boolean };
+const g = globalThis as unknown as { __impoRev?: RevisionRecord; __impoRevRunning?: { done: number; total: number; retrying?: number } | null; __impoRevTimer?: boolean };
 
 export function readRevision(db: DB): RevisionRecord {
   const f = fileFor(db);
@@ -116,15 +116,15 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
   const docs = db.$client
     .prepare("select id, coalesce(short_title, title) title, source_url url from documents where kind != 'sentencia' and source = 'impo' and source_url is not null order by title")
     .all() as { id: string; title: string; url: string }[];
-  const st = { done: 0, total: docs.length };
+  const st: { done: number; total: number; retrying?: number } = { done: 0, total: docs.length };
   g.__impoRevRunning = st;
   writeRevision(db, { ...readRevision(db), lastAttemptAt: now.toISOString() });
   return (async () => {
     const changes: RevisionItem[] = [];
     const failed: { documentId: string; title: string; error: string }[] = [];
     try {
-      for (const [i, d] of docs.entries()) {
-        if (i > 0) await new Promise((r) => setTimeout(r, pauseMs));
+      // segunda pasada, 2 minutos después, para las que fallaron por la red (cortes momentáneos, p. ej. EAI_AGAIN)
+      const tryOne = async (d: (typeof docs)[number]): Promise<unknown> => {
         try {
           const parsed = parseImpoNorm(decodeImpoJson(await fetchWithRetry(fetcher, d.url, pauseMs ? [5_000, 30_000] : [0, 0])));
           const bad = suspiciousShrink(db, d.id, parsed);
@@ -133,10 +133,25 @@ export function startImpoRevision(db: DB, fetcher: NormFetcher = fetchImpoNorm, 
           if (r.documentId !== d.id) throw new Error("IMPO devolvió otra norma en esa dirección");
           if (r.sectionsAdded || r.sectionsChanged || r.sectionsMissing)
             changes.push({ documentId: d.id, title: d.title, changed: r.sectionsChanged, added: r.sectionsAdded, missing: r.sectionsMissing, changedWithNotes: r.changedWithNotes });
+          return null;
         } catch (e) {
-          failed.push({ documentId: d.id, title: d.title, error: errorText(e) });
+          return e;
         }
+      };
+      const network: typeof docs = [];
+      for (const [i, d] of docs.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, pauseMs));
+        const e = await tryOne(d);
+        if (e && retryable(e)) network.push(d);
+        else if (e) failed.push({ documentId: d.id, title: d.title, error: errorText(e) });
         st.done++;
+      }
+      if (network.length) st.retrying = network.length;
+      if (network.length) await new Promise((r) => setTimeout(r, pauseMs ? 120_000 : 0));
+      for (const [i, d] of network.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, pauseMs));
+        const e = await tryOne(d);
+        if (e) failed.push({ documentId: d.id, title: d.title, error: errorText(e) });
       }
       const at = new Date().toISOString();
       const rec: RevisionRecord = {

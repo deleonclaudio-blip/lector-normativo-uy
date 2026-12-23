@@ -73,7 +73,7 @@ describe("revisión semanal de normas en IMPO", () => {
       throw new TypeError("fetch failed", { cause: { code: "UND_ERR_SOCKET" } });
     };
     const rec2 = await startImpoRevision(db, down, 0)!;
-    expect(tries).toBe(3); // dos reintentos
+    expect(tries).toBe(6); // dos reintentos, y otra vez en la segunda pasada
     expect(rec2.last!.failed[0]!.error).toBe("no se pudo conectar con IMPO (UND_ERR_SOCKET)");
     expect(rec2.lastError).toMatch(/ninguna/);
     expect(recentNormChanges(db)).toEqual([]);

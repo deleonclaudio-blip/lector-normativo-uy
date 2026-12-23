@@ -50,7 +50,10 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
       <div role="status" className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs text-ink-muted space-y-1 leading-relaxed">
         {running ? (
           <p className="text-ink">
-            Revisando ahora: {running.done} de {running.total} normas (unos 15 segundos cada una, para no recargar IMPO). Recargá la página para ver el avance.
+            {running.retrying
+              ? `Revisadas las ${running.total} normas; ahora reintenta ${running.retrying} que fallaron por la conexión (en unos minutos). `
+              : `Revisando ahora: ${running.done} de ${running.total} normas (unos 15 segundos cada una, para no recargar IMPO). `}
+            Recargá la página para ver el avance.
           </p>
         ) : last ? (
           <p>
