@@ -91,9 +91,13 @@ export function lawUrlCandidates(number: string): string[] {
   }
   if (n < ANCHORS[0][0]) est = ANCHORS[0][1];
   const years = [est, est - 1, est + 1, est - 2, est + 2, est - 3, est + 3];
-  // los decretos-leyes son de 1973 a 1985 (números 14.068 a 15.737)
-  const bases = n >= 14000 && n < 15738 ? ["decretos-ley", "leyes"] : ["leyes"];
-  return years.flatMap((y) => bases.map((b) => `https://www.impo.com.uy/bases/${b}/${n}-${y}`));
+  // los decretos-leyes son de 1973 a 1985 (números 14.068 a 15.737), pero también de 1933-1934 y 1942-1943
+  // (p. ej., el Decreto-Ley 10.272 de 1942): fuera de 1973-1985 se prueban al final, por si no es ley
+  const dictadura = n >= 14000 && n < 15738;
+  const bases = dictadura ? ["decretos-ley", "leyes"] : ["leyes"];
+  const urls = years.flatMap((y) => bases.map((b) => `https://www.impo.com.uy/bases/${b}/${n}-${y}`));
+  if (!dictadura && n < 14000) urls.push(...years.map((y) => `https://www.impo.com.uy/bases/decretos-ley/${n}-${y}`));
+  return urls;
 }
 
 export interface BatchItem {

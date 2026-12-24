@@ -85,6 +85,7 @@ describe("tratados de IMPO", () => {
     expect(lawUrlCandidates("19580")[0]).toBe("https://www.impo.com.uy/bases/leyes/19580-2017");
     expect(lawUrlCandidates("14294").slice(0, 2)).toEqual(["https://www.impo.com.uy/bases/decretos-ley/14294-1974", "https://www.impo.com.uy/bases/leyes/14294-1974"]);
     expect(lawUrlCandidates("17514")).toContain("https://www.impo.com.uy/bases/leyes/17514-2002");
+    expect(lawUrlCandidates("10272")).toContain("https://www.impo.com.uy/bases/decretos-ley/10272-1942");
   });
 });
 
