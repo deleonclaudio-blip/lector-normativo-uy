@@ -20,6 +20,8 @@ export interface Valores {
   smn: Valor;
   ui: Valor;
   ur: Valor;
+  /** tope del aporte jubilatorio personal (el patronal no tiene tope) */
+  topeJub: Valor;
 }
 
 export const VALORES = datos as Valores;
@@ -45,6 +47,7 @@ export const UI = () => uiDelDia().valor;
 export const UI_FECHA = () => uiDelDia().fecha;
 export const UR = () => vigente(VALORES.ur).valor;
 export const SMN = () => vigente(VALORES.smn).valor;
+export const TOPE_JUB = () => vigente(VALORES.topeJub).valor;
 
 /** Para inputs type=number: punto decimal, sin separador de miles. */
 export const paraInput = (n: number) => String(n);
@@ -70,6 +73,7 @@ const RANGOS: Record<keyof Omit<Valores, "revisado">, [number, number, number]> 
   smn: [15000, 80000, 0],
   ui: [5, 15, 4],
   ur: [1500, 5000, 2],
+  topeJub: [150000, 800000, 0],
 };
 
 export function fuenteOficial(url: string): boolean {

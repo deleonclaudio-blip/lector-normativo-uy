@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { BPC, paraInput } from "@/lib/valores";
+import { BPC, TOPE_JUB, fmtValor, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, fmtN, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
@@ -28,6 +28,7 @@ const FONASA_CATS = [
 export default function AportesPatronalesPage() {
   const [salario, setSalario] = useState("");
   const [bpc, setBpc] = useState(paraInput(BPC()));
+  const [tope, setTope] = useState(paraInput(TOPE_JUB()));
   const [sectorIdx, setSectorIdx] = useState(0);
   const [fonasaIdx, setFonasaIdx] = useState(0);
   const [verDetalle, setVerDetalle] = useState(false);
@@ -35,21 +36,23 @@ export default function AportesPatronalesPage() {
   const r = useMemo(() => {
     const S = pos(salario) || 0;
     const bpcN = pos(bpc) || BPC();
+    const topeN = pos(tope) || TOPE_JUB();
     if (!S) return null;
 
     const sector = SECTORES[sectorIdx];
     const fonasa = FONASA_CATS[fonasaIdx];
 
-    // Aportes patronales (% sobre salario nominal)
-    const jubilacionP = S * 0.075;       // 7.5%
+    // Aportes patronales (% sobre el salario nominal entero: no tienen tope; Decreto 399/995)
+    const jubilacionP = S * 0.075;       // 7,5%
     const fonasaP = S * 0.05;            // 5%
-    const frlP = S * 0.00125;            // 0.125% FRL patronal
+    const frlP = S * 0.001;              // 0,10% FRL desde 2019 (Ley 19.670, art. 17)
     const fonGarantia = S * 0.00025;     // 0.025% Fondo garantía créditos laborales
     const bseP = S * (sector.bse / 100); // BSE accidentes (variable por sector)
     const totalPatronal = jubilacionP + fonasaP + frlP + fonGarantia + bseP;
 
     // Aportes del trabajador (a título informativo)
-    const jubilacionT = S * 0.15;        // 15%
+    const topeado = S > topeN;
+    const jubilacionT = Math.min(S, topeN) * 0.15; // 15% hasta el tope (Ley 16.713, art. 7; Ley 20.130, art. 22)
     const tasaFonasa = tasaFonasaPersonal(S, bpcN, fonasa.conyuge, fonasa.hijos);
     const fonasaT = S * tasaFonasa;
     const frlT = S * 0.001;              // 0.1% FRL
@@ -62,14 +65,14 @@ export default function AportesPatronalesPage() {
     const costoTotal = S + totalPatronal;
 
     return {
-      S, bpcN,
+      S, bpcN, topeN, topeado,
       patronal: { jubilacionP, fonasaP, frlP, fonGarantia, bseP, total: totalPatronal },
       trabajador: { jubilacionT, fonasaT, frlT, irpf, total: totalDescuentos, liquido },
       costoTotal,
       sector,
       fonasa: { ...fonasa, tasa: Math.round(tasaFonasa * 1000) / 10 },
     };
-  }, [salario, bpc, sectorIdx, fonasaIdx]);
+  }, [salario, bpc, tope, sectorIdx, fonasaIdx]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -92,6 +95,10 @@ export default function AportesPatronalesPage() {
             <label htmlFor="aportes-patronales-2" className={lbl}>BPC vigente ($)</label>
             <input id="aportes-patronales-2" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={bpc} onChange={e => setBpc(e.target.value)} />
           </div>
+        </div>
+        <div>
+          <label htmlFor="aportes-patronales-5" className={lbl}>Tope del aporte jubilatorio personal ($)</label>
+          <input id="aportes-patronales-5" className={inp} type="number" min="0" placeholder={paraInput(TOPE_JUB())} value={tope} onChange={e => setTope(e.target.value)} />
         </div>
         <div>
           <label htmlFor="aportes-patronales-3" className={lbl}>Sector de actividad (tasa BSE)</label>
@@ -140,11 +147,11 @@ export default function AportesPatronalesPage() {
                 <div>
                   <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// aportes patronales</p>
                   {[
-                    [`Jubilación (7.5%)`, r.patronal.jubilacionP],
+                    [`Jubilación (7,5%, sin tope)`, r.patronal.jubilacionP],
                     [`FONASA patronal (5%)`, r.patronal.fonasaP],
                     [`BSE accidentes (${r.sector.bse}%)`, r.patronal.bseP],
-                    [`FRL patronal (0.125%)`, r.patronal.frlP],
-                    [`Fondo garantía (0.025%)`, r.patronal.fonGarantia],
+                    [`FRL patronal (0,10%)`, r.patronal.frlP],
+                    [`Fondo de garantía de créditos laborales (0,025%)`, r.patronal.fonGarantia],
                   ].map(([l, v]) => (
                     <div key={l as string} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
                       <span className="font-mono text-xs text-ink-muted">{l as string}</span>
@@ -155,9 +162,9 @@ export default function AportesPatronalesPage() {
                 <div>
                   <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// descuentos del trabajador</p>
                   {[
-                    [`Jubilación (15%)`, r.trabajador.jubilacionT],
+                    [r.topeado ? `Jubilación (15% sobre el tope de $ ${fmtValor(r.topeN)})` : `Jubilación (15%)`, r.trabajador.jubilacionT],
                     [`FONASA trabajador (${r.fonasa.tasa}%)`, r.trabajador.fonasaT],
-                    [`FRL trabajador (0.1%)`, r.trabajador.frlT],
+                    [`FRL trabajador (0,10%)`, r.trabajador.frlT],
                     [`IRPF estimado (sin deducción por hijos)`, r.trabajador.irpf],
                   ].map(([l, v]) => (
                     <div key={l as string} className="flex justify-between items-baseline py-1 border-b border-line last:border-0">
@@ -172,7 +179,10 @@ export default function AportesPatronalesPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Tasas BSE aproximadas según sector; verificar con BSE (bse.com.uy). FONASA patronal sin tope de BPC.
+        Aportes patronales sobre el salario entero (sin tope). El aporte jubilatorio personal del 15% se paga hasta el tope
+        (nivel C de la Ley 16.713, art. 7, o nivel B de la Ley 20.130, art. 22; valor del BPS: bps.gub.uy, «Valores actuales»);
+        lo que supera el tope es ahorro voluntario. FRL 0,10% de cada parte desde 2019. Tasas BSE aproximadas según sector;
+        verificar con BSE (bse.com.uy).
       </p>
     </div>
   );

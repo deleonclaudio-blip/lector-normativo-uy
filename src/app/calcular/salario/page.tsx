@@ -1,6 +1,6 @@
 "use client";
 import { useState, useMemo } from "react";
-import { BPC, paraInput } from "@/lib/valores";
+import { BPC, TOPE_JUB, paraInput } from "@/lib/valores";
 import Link from "next/link";
 import { fmt, irpfDependienteMensual, tasaFonasaPersonal, pos } from "@/lib/calc";
 
@@ -18,7 +18,7 @@ function calc(i: Inputs) {
   if (!sal) return null;
 
   // Aportes personales: jubilatorio 15%, FONASA según tabla del BPS, FRL 0,1%
-  const bpsJub = sal * 0.15;
+  const bpsJub = Math.min(sal, TOPE_JUB()) * 0.15; // hasta el tope (Ley 16.713, art. 7; Ley 20.130, art. 22)
   const tasaFonasa = tasaFonasaPersonal(sal, bpc, i.conyuge, hijos > 0);
   const bpsFonasa = sal * tasaFonasa;
   const bpsFrl = sal * 0.001;
@@ -28,8 +28,8 @@ function calc(i: Inputs) {
   const ir = irpfDependienteMensual({ nominal: sal, bpc, aportesPersonales: bpsTotal, hijos });
   const liquido = sal - bpsTotal - ir.irpf;
 
-  // Costo empleador (aproximado): jubilatorio 7,5% + FONASA 5% + FRL y FGCL; sin seguro de accidentes (BSE)
-  const bpsPatronal = sal * (0.075 + 0.05 + 0.00125 + 0.00025);
+  // Costo empleador (aproximado, sin tope): jubilatorio 7,5% + FONASA 5% + FRL 0,10% + FGCL 0,025%; sin seguro de accidentes (BSE)
+  const bpsPatronal = sal * (0.075 + 0.05 + 0.001 + 0.00025);
   const costoTotal = sal + bpsPatronal;
 
   return { bpsJub, bpsFonasa, tasaFonasa, bpsFrl, bpsTotal, ir, irpf: ir.irpf, liquido, bpsPatronal, costoTotal };
@@ -122,7 +122,7 @@ export default function SalarioPage() {
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
         Escala y deducciones del IRPF según el T.O. 2023 de la DGI (Título 7, arts. 48 y 49) y el Decreto 148/007 (art. 60), y tasas
         FONASA del BPS, verificadas en diciembre de 2026. Es la retención mensual estimada: no incluye aguinaldo ni salario vacacional,
-        topes de aportación, Fondo de Solidaridad ni deducción por vivienda. La liquidación anual puede dar otro resultado.
+        Fondo de Solidaridad ni deducción por vivienda. El aporte jubilatorio personal se calcula hasta el tope del BPS. La liquidación anual puede dar otro resultado.
       </p>
     </div>
   );
