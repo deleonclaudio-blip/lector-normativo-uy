@@ -20,7 +20,7 @@ export interface Valores {
   smn: Valor;
   ui: Valor;
   ur: Valor;
-  /** tope del aporte jubilatorio personal (el patronal no tiene tope) */
+  /** tope de los aportes jubilatorios, personal y patronal (Decreto 399/995, art. 48) */
   topeJub: Valor;
 }
 

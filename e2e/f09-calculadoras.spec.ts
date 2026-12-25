@@ -27,15 +27,17 @@ test("F09-E1 calculadoras sin resultados absurdos ante valores límite", async (
   expect(malos).toEqual([]);
 });
 
-test("F09-E2 aportes: el 15% personal se paga hasta el tope; los patronales, sobre el sueldo entero", async ({ page }) => {
+test("F09-E2 aportes: los jubilatorios (7,5% y 15%) hasta el tope; los demás, sobre el sueldo entero", async ({ page }) => {
   await page.goto("/calcular/aportes-patronales");
   await page.getByLabel("Salario nominal mensual ($)").fill("400000");
-  await page.getByLabel("Tope del aporte jubilatorio personal ($)").fill("288836");
+  await page.getByLabel("Tope de los aportes jubilatorios ($)").fill("288836");
   await page.getByRole("button", { name: /ver detalle/ }).click();
   const main = page.locator("main");
   await expect(main).toContainText("Jubilación (15% sobre el tope de $ 288.836)");
   await expect(main).toContainText("43.325"); // 288.836 × 15%
-  await expect(main).toContainText("30.000"); // 400.000 × 7,5%, sin tope
+  await expect(main).toContainText("Jubilación (7,5% sobre el tope de $ 288.836)");
+  await expect(main).toContainText("21.663"); // 288.836 × 7,5% = 21.662,70
+  await expect(main).toContainText("20.000"); // FONASA patronal: 400.000 × 5%, sin tope
   await expect(main).toContainText("FRL patronal (0,10%)");
   await expect(main).not.toContainText("60.000"); // 400.000 × 15% sin tope: el error de antes
 });

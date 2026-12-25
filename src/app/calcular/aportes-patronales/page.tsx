@@ -42,8 +42,10 @@ export default function AportesPatronalesPage() {
     const sector = SECTORES[sectorIdx];
     const fonasa = FONASA_CATS[fonasaIdx];
 
-    // Aportes patronales (% sobre el salario nominal entero: no tienen tope; Decreto 399/995)
-    const jubilacionP = S * 0.075;       // 7,5%
+    const topeado = S > topeN;
+    // Jubilatorio patronal: 7,5% (Ley 18.083, art. 87) hasta el tope (Decreto 399/995, art. 48: el mismo nivel C).
+    // Los demás aportes patronales, sobre el salario entero.
+    const jubilacionP = Math.min(S, topeN) * 0.075;
     const fonasaP = S * 0.05;            // 5%
     const frlP = S * 0.001;              // 0,10% FRL desde 2019 (Ley 19.670, art. 17)
     const fonGarantia = S * 0.00025;     // 0.025% Fondo garantía créditos laborales
@@ -51,7 +53,6 @@ export default function AportesPatronalesPage() {
     const totalPatronal = jubilacionP + fonasaP + frlP + fonGarantia + bseP;
 
     // Aportes del trabajador (a título informativo)
-    const topeado = S > topeN;
     const jubilacionT = Math.min(S, topeN) * 0.15; // 15% hasta el tope (Ley 16.713, art. 7; Ley 20.130, art. 22)
     const tasaFonasa = tasaFonasaPersonal(S, bpcN, fonasa.conyuge, fonasa.hijos);
     const fonasaT = S * tasaFonasa;
@@ -97,7 +98,7 @@ export default function AportesPatronalesPage() {
           </div>
         </div>
         <div>
-          <label htmlFor="aportes-patronales-5" className={lbl}>Tope del aporte jubilatorio personal ($)</label>
+          <label htmlFor="aportes-patronales-5" className={lbl}>Tope de los aportes jubilatorios ($)</label>
           <input id="aportes-patronales-5" className={inp} type="number" min="0" placeholder={paraInput(TOPE_JUB())} value={tope} onChange={e => setTope(e.target.value)} />
         </div>
         <div>
@@ -147,7 +148,7 @@ export default function AportesPatronalesPage() {
                 <div>
                   <p className="font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-cyan)" }}>// aportes patronales</p>
                   {[
-                    [`Jubilación (7,5%, sin tope)`, r.patronal.jubilacionP],
+                    [r.topeado ? `Jubilación (7,5% sobre el tope de $ ${fmtValor(r.topeN)})` : `Jubilación (7,5%)`, r.patronal.jubilacionP],
                     [`FONASA patronal (5%)`, r.patronal.fonasaP],
                     [`BSE accidentes (${r.sector.bse}%)`, r.patronal.bseP],
                     [`FRL patronal (0,10%)`, r.patronal.frlP],
@@ -179,9 +180,9 @@ export default function AportesPatronalesPage() {
         )}
       </div>
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
-        Aportes patronales sobre el salario entero (sin tope). El aporte jubilatorio personal del 15% se paga hasta el tope
+        Los aportes jubilatorios se calculan hasta el tope: el patronal del 7,5% (Decreto 399/995, art. 48) y el personal del 15%
         (nivel C de la Ley 16.713, art. 7, o nivel B de la Ley 20.130, art. 22; valor del BPS: bps.gub.uy, «Valores actuales»);
-        lo que supera el tope es ahorro voluntario. FRL 0,10% de cada parte desde 2019. Tasas BSE aproximadas según sector;
+        lo que supera el tope es ahorro voluntario del trabajador. FONASA, FRL y Fondo de Garantía, sobre el salario entero. FRL 0,10% de cada parte desde 2019. Tasas BSE aproximadas según sector;
         verificar con BSE (bse.com.uy).
       </p>
     </div>

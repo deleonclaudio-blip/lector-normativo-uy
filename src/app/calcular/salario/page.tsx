@@ -28,8 +28,9 @@ function calc(i: Inputs) {
   const ir = irpfDependienteMensual({ nominal: sal, bpc, aportesPersonales: bpsTotal, hijos });
   const liquido = sal - bpsTotal - ir.irpf;
 
-  // Costo empleador (aproximado, sin tope): jubilatorio 7,5% + FONASA 5% + FRL 0,10% + FGCL 0,025%; sin seguro de accidentes (BSE)
-  const bpsPatronal = sal * (0.075 + 0.05 + 0.001 + 0.00025);
+  // Costo empleador (aproximado): jubilatorio 7,5% hasta el tope (Decreto 399/995, art. 48) + FONASA 5% + FRL 0,10%
+  // + FGCL 0,025% sobre el salario entero; sin seguro de accidentes (BSE)
+  const bpsPatronal = Math.min(sal, TOPE_JUB()) * 0.075 + sal * (0.05 + 0.001 + 0.00025);
   const costoTotal = sal + bpsPatronal;
 
   return { bpsJub, bpsFonasa, tasaFonasa, bpsFrl, bpsTotal, ir, irpf: ir.irpf, liquido, bpsPatronal, costoTotal };
