@@ -51,3 +51,14 @@ test("F09-E3 aportes: en el régimen de transición los jubilatorios van sin top
   await expect(main).toContainText("30.000"); // 400.000 × 7,5%
   await expect(main).toContainText("60.000"); // 400.000 × 15%
 });
+
+test("F09-E4 intereses: el recargo por mora del BPS es 0,80% mensual capitalizable (≈9,91% anual, compuesto)", async ({ page }) => {
+  await page.goto("/calcular/intereses");
+  await page.getByLabel("Capital ($)").fill("100000");
+  await page.getByLabel("Desde").fill("2025-01-01");
+  await page.getByLabel("Hasta").fill("2026-01-01");
+  await page.getByLabel("Referencia de tasa").selectOption("9.91");
+  await expect(page.getByLabel("Tasa anual nominal (%)")).toHaveValue("9.91");
+  await expect(page.getByLabel("Modalidad")).toHaveValue("compuesto");
+  await expect(page.locator("main")).toContainText("9.910");
+});

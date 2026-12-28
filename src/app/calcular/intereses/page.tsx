@@ -11,7 +11,8 @@ const TASAS = [
   { label: "Manual", value: "" },
   { label: "Tasa legal BCU (verificar en bcu.gub.uy)", value: "48" },
   { label: "Mora DGI (verificar en dgi.gub.uy)", value: "120" },
-  { label: "Mora BPS (verificar en bps.gub.uy)", value: "36" },
+  // BPS, «Valores actuales» (dic. 2026): recargo por mora 0,80% mensual capitalizable cuatrimestralmente → (1 + 4 × 0,8%)³ − 1 ≈ 9,91% anual
+  { label: "Recargo por mora BPS: 0,80% mensual, capitaliza cada 4 meses (≈9,91% anual; interés compuesto)", value: "9.91" },
 ];
 
 export default function InteresesPage() {
@@ -29,6 +30,7 @@ export default function InteresesPage() {
   function handlePreset(v: string) {
     setPreset(v);
     if (v) setTasaAnual(v);
+    if (v === "9.91") setModalidad("compuesto");
   }
 
   const r = useMemo(() => {
