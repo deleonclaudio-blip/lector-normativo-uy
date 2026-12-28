@@ -1,5 +1,5 @@
-# Actualiza BPC, UI, UR y salario mínimo de las calculadoras desde las fuentes oficiales (INE e IMPO),
-# los controla, los guarda en src/data/valores.json y publica la app. Si algo no cierra, el valor queda
+# Actualiza BPC, UI, UR, salario mínimo y tope jubilatorio de las calculadoras desde las fuentes oficiales (INE, IMPO y BPS),
+# controla contra el BPS la BFC, el recargo por mora y las tasas jubilatorias; los controla, los guarda en src/data/valores.json y publica la app. Si algo no cierra, el valor queda
 # como estaba y la tarea termina en rojo: GitHub avisa por correo.
 name: Valores de las calculadoras
 

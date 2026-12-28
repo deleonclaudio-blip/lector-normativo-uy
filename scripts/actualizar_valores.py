@@ -6,15 +6,20 @@
 - BPC: serie del INE (planilla .xlsx). Un valor con vigencia futura va a "proximos".
 - UR: tabla de IMPO (impo.com.uy/valores), último mes publicado, con su decreto.
 - Salario mínimo: no hay serie oficial descargable; solo pasa a vigente los "proximos" cuya fecha llegó.
+- BPS («Valores actuales» y «Tasas»): actualiza el tope de los aportes jubilatorios; compara BPC, salario
+  mínimo y UR con los de arriba, y avisa si cambian la BFC, el recargo por mora o las tasas jubilatorias
+  (de esos dependen tablas y calculadoras que hay que revisar a mano; ver REFERENCIA_BPS).
 
 Cada valor nuevo se controla contra el anterior (topes de variación y coincidencia de la serie).
 Si un control falla, ese valor queda como estaba, el problema se anota en valores-errores.txt
 y la tarea de GitHub termina en rojo (GitHub avisa por correo). Lo que pasó los controles se guarda igual.
 
 Uso: python3 scripts/actualizar_valores.py [ruta del json]
-Para probar sin red: VALORES_UI_XLS, VALORES_BPC_XLSX, VALORES_UR_HTML con rutas a archivos locales.
+Para probar sin red: VALORES_UI_XLS, VALORES_BPC_XLSX, VALORES_UR_HTML, VALORES_BPS_HTML y VALORES_BPS_TASAS_HTML
+con rutas a archivos locales.
 """
 import datetime as dt
+import gzip
 import html
 import json
 import os
@@ -26,6 +31,17 @@ from zoneinfo import ZoneInfo
 UI_URL = "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/UI/Unidad%20Indexada.xls"
 BPC_URL = "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/BPC/BPC.xlsx"
 UR_URL = "https://www.impo.com.uy/valores"
+BPS_URL = "https://www.bps.gub.uy/bps/valores.jsp?contentid=5478"
+BPS_FUENTE = "https://www.bps.gub.uy/5478/valores-actuales.html"
+BPS_TASAS_URL = "https://www.bps.gub.uy/835/tasas.html"
+# Valores del BPS que la app usa fijos en el código. Si la tarea avisa que cambiaron, hay que actualizar
+# lo que se indica y después este número.
+REFERENCIA_BPS = {
+    "bfc": (1847.96, "la tabla de src/app/calcular/bps-autonomo/page.tsx (categorías en BFC)"),
+    "mora": (0.80, "el recargo por mora del BPS en src/app/calcular/intereses/page.tsx"),
+    "personal": (15.0, "el aporte jubilatorio personal (15%) de salario y aportes patronales"),
+    "patronal": (7.5, "el aporte jubilatorio patronal (7,5%) de salario y aportes patronales"),
+}
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"]
 DIAS_SERIE_UI = 40
 
@@ -40,7 +56,9 @@ def bajar(url: str, local_env: str) -> bytes:
             return f.read()
     req = urllib.request.Request(url, headers={"User-Agent": "CADEF-valores/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+        datos = r.read()
+    # el BPS manda la página comprimida aunque no se le pida
+    return gzip.decompress(datos) if datos[:2] == b"\x1f\x8b" else datos
 
 
 def fmt(n: float, dec: int) -> str:
@@ -175,6 +193,101 @@ def actualizar_ur(v: dict, hoy: dt.date) -> None:
     ur.update(valor=valor, mes=mes, norma=norma, fuente=UR_URL)
 
 
+# ---------- BPS ----------
+def numero_bps(texto: str) -> float | None:
+    m = re.search(r"(\d[\d.]*(?:,\d+)?)", texto)
+    return float(m.group(1).replace(".", "").replace(",", ".")) if m else None
+
+
+def filas_bps(pagina: str) -> list[list[str]]:
+    filas = []
+    for tr in re.findall(r"(?is)<tr.*?</tr>", pagina):
+        celdas = [re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", c))).strip() for c in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)]
+        if any(celdas):
+            filas.append(celdas)
+    return filas
+
+
+def vigente_en(x: dict, dia: str) -> float:
+    r = (x.get("desde", ""), x["valor"])
+    for p in x.get("proximos", []):
+        if r[0] < p["desde"] <= dia:
+            r = (p["desde"], p["valor"])
+    return r[1]
+
+
+def actualizar_bps(v: dict, hoy: dt.date) -> None:
+    try:
+        filas = filas_bps(bajar(BPS_URL, "VALORES_BPS_HTML").decode("utf-8", "replace"))
+    except Exception as e:  # noqa: BLE001
+        return errores.append(f"BPS: no pude bajar «Valores actuales» ({e})")
+    cab = next((f for f in filas if f and f[0].lower().startswith("indicador")), None)
+    if not cab or len(cab) < 2:
+        return errores.append("BPS: no encontré la tabla de «Valores actuales» (¿cambió la página?)")
+    # mes de cada columna: el BPS muestra el mes anterior y el actual, sin año
+    columnas = []
+    for nombre in cab[1:]:
+        n = nombre.strip().lower().replace("septiembre", "setiembre")
+        if n not in MESES:
+            return errores.append(f"BPS: columna «{nombre}» que no es un mes")
+        m = MESES.index(n) + 1
+        columnas.append(f"{hoy.year - (1 if m > hoy.month else 0)}-{m:02d}")
+    tabla = {f[0]: f[1:] for f in filas if f is not cab}
+
+    def serie(patron: str) -> list[tuple[str, float]]:
+        fila = next((vals for k, vals in tabla.items() if re.match(patron, k, re.I)), None)
+        if fila is None:
+            errores.append(f"BPS: falta la fila «{patron}» en «Valores actuales» (¿cambió la página?)")
+            return []
+        return [(mes, n) for mes, c in zip(columnas, fila) if (n := numero_bps(c)) is not None]
+
+    # tope de los aportes jubilatorios: el que cambia lo carga la tarea
+    tope = v["topeJub"]
+    for mes, valor in serie(r"Topes Art.*16\.?713.*- *C\b"):
+        if valor == tope["valor"]:
+            continue
+        desde = f"{mes}-01"
+        if desde <= tope["desde"]:
+            errores.append(f"BPS: el tope de {mes} es {fmt(valor, 0)} y la app tiene {fmt(tope['valor'], 0)} desde {tope['desde']}; no cambio nada")
+        elif abs(valor / tope["valor"] - 1) > 0.15 or not 150000 <= valor <= 800000:
+            errores.append(f"BPS: tope {fmt(valor, 0)} en {mes} cambia demasiado respecto de {fmt(tope['valor'], 0)}; no lo cargo")
+        else:
+            cambios.append(f"Tope jubilatorio {fmt(tope['valor'], 0)} → {fmt(valor, 0)} (BPS, desde {mes})")
+            tope.update(valor=int(valor) if valor == int(valor) else valor, desde=desde, fuente=BPS_FUENTE)
+        break
+
+    # doble control de lo que llega del INE y de IMPO
+    for clave, prefijo in (("bpc", "Base de Prestaciones y Contribuciones"), ("smn", "Salario m.nimo nacional")):
+        for mes, valor in serie(prefijo):
+            app = vigente_en(v[clave], f"{mes}-01")
+            if abs(valor - app) > 0.5:
+                errores.append(f"BPS: {clave.upper()} de {mes} es {fmt(valor, 0)} y la app tiene {fmt(app, 0)}; revisar")
+    for mes, valor in serie("Unidad Reajustable"):
+        if mes == v["ur"]["mes"] and abs(valor - v["ur"]["valor"]) > 0.005:
+            errores.append(f"BPS: la UR de {mes} es {fmt(valor, 2)} y la app tiene {fmt(v['ur']['valor'], 2)}; revisar")
+
+    # valores fijos en el código: solo se avisa
+    def comparar(clave: str, valor: float, donde: str) -> None:
+        ref, que = REFERENCIA_BPS[clave]
+        if abs(valor - ref) > 0.0001:
+            errores.append(f"BPS: {donde} pasó de {fmt(ref, 2)} a {fmt(valor, 2)}; hay que actualizar {que}")
+
+    for mes, valor in serie("Base Ficta de Contribuci")[-1:]:
+        comparar("bfc", valor, f"la BFC ({mes})")
+    for mes, valor in serie("Recargo por mora")[-1:]:
+        comparar("mora", valor, f"el recargo por mora mensual ({mes})")
+
+    try:
+        tasas = filas_bps(bajar(BPS_TASAS_URL, "VALORES_BPS_TASAS_HTML").decode("utf-8", "replace"))
+    except Exception as e:  # noqa: BLE001
+        return errores.append(f"BPS: no pude bajar «Tasas» ({e})")
+    fila = next((f for f in tasas if f and f[0].lower().startswith("aporte jubilatorio") and len(f) >= 3), None)
+    if not fila or numero_bps(fila[1]) is None or numero_bps(fila[2]) is None:
+        return errores.append("BPS: no encontré la fila «Aporte jubilatorio» en «Tasas» (¿cambió la página?)")
+    comparar("personal", numero_bps(fila[1]), "la tasa jubilatoria personal")
+    comparar("patronal", numero_bps(fila[2]), "la tasa jubilatoria patronal")
+
+
 # ---------- próximos que ya rigen ----------
 def promover(v: dict, hoy: dt.date) -> None:
     for clave in ("bpc", "smn"):
@@ -201,6 +314,7 @@ def main() -> int:
     actualizar_ui(v, hoy)
     actualizar_bpc(v, hoy)
     actualizar_ur(v, hoy)
+    actualizar_bps(v, hoy)
     promover(v, hoy)
     v["revisado"] = iso(hoy)
     with open(ruta, "w", encoding="utf-8") as f:
