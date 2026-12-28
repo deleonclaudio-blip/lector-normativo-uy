@@ -41,3 +41,13 @@ test("F09-E2 aportes: los jubilatorios (7,5% y 15%) hasta el tope; los demás, s
   await expect(main).toContainText("FRL patronal (0,10%)");
   await expect(main).not.toContainText("60.000"); // 400.000 × 15% sin tope: el error de antes
 });
+
+test("F09-E3 aportes: en el régimen de transición los jubilatorios van sin tope", async ({ page }) => {
+  await page.goto("/calcular/aportes-patronales");
+  await page.getByLabel("Salario nominal mensual ($)").fill("400000");
+  await page.getByLabel(/Régimen de transición/).check();
+  await page.getByRole("button", { name: /ver detalle/ }).click();
+  const main = page.locator("main");
+  await expect(main).toContainText("30.000"); // 400.000 × 7,5%
+  await expect(main).toContainText("60.000"); // 400.000 × 15%
+});

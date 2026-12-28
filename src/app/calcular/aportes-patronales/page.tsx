@@ -31,12 +31,14 @@ export default function AportesPatronalesPage() {
   const [tope, setTope] = useState(paraInput(TOPE_JUB()));
   const [sectorIdx, setSectorIdx] = useState(0);
   const [fonasaIdx, setFonasaIdx] = useState(0);
+  // régimen de transición (no incorporados al mixto): aportes jubilatorios sobre todo el sueldo (Manual de materia gravada del BPS, cap. I)
+  const [transicion, setTransicion] = useState(false);
   const [verDetalle, setVerDetalle] = useState(false);
 
   const r = useMemo(() => {
     const S = pos(salario) || 0;
     const bpcN = pos(bpc) || BPC();
-    const topeN = pos(tope) || TOPE_JUB();
+    const topeN = transicion ? Infinity : pos(tope) || TOPE_JUB();
     if (!S) return null;
 
     const sector = SECTORES[sectorIdx];
@@ -47,7 +49,7 @@ export default function AportesPatronalesPage() {
     // Los demás aportes patronales, sobre el salario entero.
     const jubilacionP = Math.min(S, topeN) * 0.075;
     const fonasaP = S * 0.05;            // 5%
-    const frlP = S * 0.001;              // 0,10% FRL desde 2019 (Ley 19.670, art. 17)
+    const frlP = S * 0.001;              // 0,10% FRL desde 2019 (Ley 19.689, art. 17)
     const fonGarantia = S * 0.00025;     // 0.025% Fondo garantía créditos laborales
     const bseP = S * (sector.bse / 100); // BSE accidentes (variable por sector)
     const totalPatronal = jubilacionP + fonasaP + frlP + fonGarantia + bseP;
@@ -73,7 +75,7 @@ export default function AportesPatronalesPage() {
       sector,
       fonasa: { ...fonasa, tasa: Math.round(tasaFonasa * 1000) / 10 },
     };
-  }, [salario, bpc, tope, sectorIdx, fonasaIdx]);
+  }, [salario, bpc, tope, transicion, sectorIdx, fonasaIdx]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -99,7 +101,11 @@ export default function AportesPatronalesPage() {
         </div>
         <div>
           <label htmlFor="aportes-patronales-5" className={lbl}>Tope de los aportes jubilatorios ($)</label>
-          <input id="aportes-patronales-5" className={inp} type="number" min="0" placeholder={paraInput(TOPE_JUB())} value={tope} onChange={e => setTope(e.target.value)} />
+          <input id="aportes-patronales-5" className={inp} type="number" min="0" placeholder={paraInput(TOPE_JUB())} value={tope} onChange={e => setTope(e.target.value)} disabled={transicion} />
+          <label className="mt-2 flex items-center gap-2 font-mono text-xs text-ink-muted">
+            <input type="checkbox" checked={transicion} onChange={e => setTransicion(e.target.checked)} />
+            Régimen de transición (no incorporado al régimen mixto): sin tope
+          </label>
         </div>
         <div>
           <label htmlFor="aportes-patronales-3" className={lbl}>Sector de actividad (tasa BSE)</label>
@@ -182,7 +188,9 @@ export default function AportesPatronalesPage() {
       <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
         Los aportes jubilatorios se calculan hasta el tope: el patronal del 7,5% (Decreto 399/995, art. 48) y el personal del 15%
         (nivel C de la Ley 16.713, art. 7, o nivel B de la Ley 20.130, art. 22; valor del BPS: bps.gub.uy, «Valores actuales»);
-        lo que supera el tope es ahorro voluntario del trabajador. FONASA, FRL y Fondo de Garantía, sobre el salario entero. FRL 0,10% de cada parte desde 2019. Tasas BSE aproximadas según sector;
+        lo que supera el tope es ahorro voluntario del trabajador. Quienes quedaron en el régimen de transición aportan sin tope.
+        FONASA, FRL y Fondo de Garantía, sobre el salario entero (Manual de materia gravada del BPS, ed. diciembre 2024).
+        No incluye el complemento de cuota mutual (CCM), que se suma cuando los aportes no cubren la cuota. FRL 0,10% de cada parte desde 2019. Tasas BSE aproximadas según sector;
         verificar con BSE (bse.com.uy).
       </p>
     </div>
