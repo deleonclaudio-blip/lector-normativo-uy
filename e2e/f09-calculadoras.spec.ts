@@ -62,3 +62,13 @@ test("F09-E4 intereses: el recargo por mora del BPS es 0,80% mensual capitalizab
   await expect(page.getByLabel("Modalidad")).toHaveValue("compuesto");
   await expect(page.locator("main")).toContainText("9.910");
 });
+
+test("F09-E5 el transcriptor está aparte, con el micrófono permitido para el propio sitio", async ({ page }) => {
+  const r = await page.goto("/calcular/transcriptor");
+  expect(new URL(page.url()).pathname).toBe("/transcriptor");
+  expect(r?.headers()["permissions-policy"]).toContain("microphone=(self)");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Transcriptor/i);
+  await page.goto("/calcular");
+  await expect(page.locator("main")).not.toContainText("Transcriptor");
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Transcriptor" })).toBeVisible();
+});

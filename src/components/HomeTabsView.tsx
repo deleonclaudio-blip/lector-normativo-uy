@@ -94,7 +94,6 @@ const CALCS: Array<{ href: string; label: string; sub: string }> = [
   { href: "/calcular/milesimas-ph",          label: "Milésimas PH",         sub: "prop. horizontal" },
   { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccion.",       sub: "prorrateo superficie" },
   { href: "/calcular/honorarios-automotor",  label: "Hon. automotor",       sub: "% pactado" },
-  { href: "/calcular/transcriptor",          label: "Transcriptor",          sub: "voz a texto" },
 ];
 
 function CalcSVG({ color }: { color: string }) {

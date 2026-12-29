@@ -15,7 +15,7 @@ export function MobileMenu({ links }: { links: Array<{ href: string; label: stri
   return (
     <details
       ref={ref}
-      className="relative sm:hidden"
+      className="relative lg:hidden"
       onKeyDown={(e) => {
         if (e.key === "Escape" && ref.current) {
           ref.current.open = false;

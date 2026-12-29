@@ -23,6 +23,7 @@ const NAV = [
   { href: "/explorar", label: "Explorar" },
   { href: "/sentencias", label: "Sentencias" },
   { href: "/calcular", label: "Calcular" },
+  { href: "/transcriptor", label: "Transcriptor" },
   { href: "/favoritos", label: "Favoritos" },
   { href: "/notas", label: "Notas" },
   { href: "/importar", label: "Importar" },
@@ -84,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <Link
                   key={l.href}
                   href={l.href}
-                  className="nav-link hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent sm:inline-block"
+                  className="nav-link hidden font-mono text-xs tracking-widest uppercase text-ink-muted hover:text-accent lg:inline-block"
                 >
                   {l.label}
                 </Link>
