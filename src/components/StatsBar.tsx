@@ -44,12 +44,17 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
       }}
     >
       {stats.map((s, i) => {
+        // el que no lleva a ninguna página es solo un dato: sin borde ni efecto al pasar el mouse
         const Box = s.href ? Link : "div";
         return (
         <Box
           key={s.label}
           href={s.href as string}
-          className={`calc-card border-glow-pulse group block rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft ${s.href ? "" : "cursor-default"}`}
+          className={
+            s.href
+              ? "calc-card border-glow-pulse group block rounded border border-line bg-surface px-3 py-2.5 text-center hover:border-accent hover:bg-accent-soft"
+              : "block rounded border border-transparent px-3 py-2.5 text-center"
+          }
           style={{
             boxShadow: "inset 0 0 0 1px rgba(var(--accent-c),0.04)",
             transitionDelay: visible ? `${i * 60}ms` : "0ms",
@@ -57,7 +62,7 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
         >
           <p
             className="font-mono text-lg font-bold tabular-nums leading-none transition-all group-hover:drop-shadow-[0_0_10px_rgba(var(--accent-c),0.7)]"
-            style={{ color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.45)" }}
+            style={s.href ? { color: "var(--color-accent)", textShadow: "0 0 10px rgba(var(--accent-c),0.45)" } : { color: "var(--color-ink)" }}
           >
             <CountUp value={s.value} run={visible} />
           </p>
