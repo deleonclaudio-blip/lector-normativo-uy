@@ -117,7 +117,7 @@ export default function UsufructoPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Tabla orientativa NO verificada en fuente oficial. Para el ITP, el valor de la nuda propiedad, el usufructo y el uso y habitación se calcula con las normas del Impuesto al Patrimonio (Título 19 art. 5 T.O. 2023), cuya tabla por edad está en la reglamentación; contrastar estos porcentajes con ella antes de usarlos.
       </p>
     </div>

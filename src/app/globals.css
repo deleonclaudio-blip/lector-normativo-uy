@@ -19,6 +19,9 @@
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-reading: 1.0625rem;
+  /* etiquetas y metadatos: 13 px (antes 11) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
   --container-reading: 42rem;
 
   /* ── Tokens de jerarquía de superficie (Linear-inspired) ── */
@@ -501,4 +504,15 @@ mark[data-current] {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
+}
+
+/* notas al pie de las calculadoras: letra de texto, no de máquina, y renglones de largo cómodo */
+.nota-calc {
+  border-left: 1px solid var(--color-line);
+  padding-left: 0.75rem;
+  max-width: 70ch;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
 }

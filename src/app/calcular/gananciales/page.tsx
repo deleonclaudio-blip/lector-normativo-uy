@@ -98,7 +98,7 @@ export default function GanancialePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Código Civil, sociedad legal de bienes (arts. 1938 y ss.; gananciales, art. 1955). Aplica al régimen legal supletorio; la separación de bienes requiere capitulaciones o separación judicial.
       </p>
     </div>

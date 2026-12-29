@@ -101,7 +101,7 @@ export default function PatrimonioPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Tasa según el T.O. 2023 de la DGI, Título 14, art. 53 lit. A (verificado en IMPO en diciembre de 2026): las franjas bajan
         0,10% por año desde 2016, con un piso de 0,10%, así que desde 2024 la tasa es 0,10% en todas. El mínimo no imponible lo fija
         un decreto cada año: ingresalo desde la DGI. No incluye valuaciones fiscales (valor real, fictos), exenciones ni núcleo familiar.

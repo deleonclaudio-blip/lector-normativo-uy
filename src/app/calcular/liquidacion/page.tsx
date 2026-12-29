@@ -167,7 +167,7 @@ export default function LiquidacionPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Indemnización: un mes de remuneración por año o fracción, con máximo de seis (Ley 10.489 art. 4); no corresponde por notoria mala conducta (Ley 12.597 art. 10). La ley limita a tres meses a quien tiene derecho a jubilación (art. 4, con la definición del art. 5 de la Ley 12.597): no se aplica aquí. La jurisprudencia suele integrar la base con las incidencias de aguinaldo, licencia y salario vacacional; ingresalas en el salario si corresponde. Aguinaldo: 1/12 de lo percibido desde el 1/12 o el 1/6 anterior (Ley 12.840). Licencia: 20 días anuales más uno cada cuatro años desde el quinto (Ley 12.590 arts. 1-2), jornal = sueldo/30 (art. 10), pago de lo no gozado al egreso (art. 9). Salario vacacional: 100% del jornal líquido (Ley 16.101 art. 4). Uruguay no tiene preaviso legal general. Montos nominales salvo el salario vacacional; no incluye trabajadores jornaleros ni regímenes especiales (domésticos, rurales, despido abusivo, embarazo, enfermedad, etc.).
       </p>
     </div>

@@ -145,7 +145,7 @@ export default function ComputoPenaPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Cómputo aproximado (1 mes = 30 días). Las fracciones siguen el art. 328 del CPP de 1980 (texto verificado en IMPO); la
         libertad condicional del art. 327 no depende de una fracción de la pena. Para causas del CPP 2017 y hechos alcanzados por la
         Ley 19.889 rigen otras reglas, con exclusiones según el delito: verificar el régimen aplicable y el expediente.

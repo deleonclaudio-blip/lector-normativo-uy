@@ -24,7 +24,7 @@ export function NotesSidebar({ notes }: { notes: NoteSummary[] }) {
           aria-label={`Ver ${notes.length} nota${notes.length !== 1 ? "s" : ""}`}
         >
           <span style={{ color: "var(--color-accent)" }}>✎</span>
-          <span className="text-[0.65rem] font-bold text-ink">{notes.length}</span>
+          <span className="text-[0.7rem] font-bold text-ink">{notes.length}</span>
         </button>
       ) : (
         <aside
@@ -54,13 +54,13 @@ export function NotesSidebar({ notes }: { notes: NoteSummary[] }) {
                         .getElementById(n.anchor!)
                         ?.scrollIntoView({ behavior: "smooth", block: "start" })
                     }
-                    className="block font-mono text-[0.6rem] uppercase tracking-widest hover:underline text-left transition-colors"
+                    className="block font-mono text-[0.7rem] uppercase tracking-widest hover:underline text-left transition-colors"
                     style={{ color: "var(--color-accent)" }}
                   >
                     {n.sectionLabel}
                   </button>
                 ) : (
-                  <span className="block font-mono text-[0.6rem] uppercase tracking-widest text-ink-muted">
+                  <span className="block font-mono text-[0.7rem] uppercase tracking-widest text-ink-muted">
                     {n.sectionLabel}
                   </span>
                 )}

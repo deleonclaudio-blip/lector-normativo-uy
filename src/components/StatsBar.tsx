@@ -34,8 +34,10 @@ export function StatsBar({ stats }: { stats: Stat[] }) {
   return (
     <div
       ref={ref}
-      className="grid grid-cols-3 gap-2 sm:grid-cols-5"
+      className="grid gap-2"
       style={{
+        // tantas columnas como recuadros (hasta 5); en el celular, hasta 3 por fila
+        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${stats.length > 3 ? "6.5rem" : "5rem"}), 1fr))`,
         opacity: visible ? 1 : 0,
         transform: visible ? "translateY(0)" : "translateY(12px)",
         transition: "opacity 0.45s ease-out, transform 0.45s ease-out",

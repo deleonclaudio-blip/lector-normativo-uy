@@ -86,7 +86,7 @@ export default function ComisionPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Comisión habitual: 3% por parte en ventas. En arrendamientos varía según plazo y acuerdo. Verificar con la inmobiliaria.
       </p>
     </div>

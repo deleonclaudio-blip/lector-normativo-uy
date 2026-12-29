@@ -105,7 +105,7 @@ export default function ItpPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Título 19 T.O. 2023. Tasas (art. 7): enajenante 2%, adquirente 2%, demás contribuyentes 4%, herederos y legatarios en línea recta 3%. Monto imponible (art. 5 A): valor real fijado por Catastro, actualizado por IPC; en enajenaciones, promesas y cesiones, si ese valor supera el precio, se toma el precio. En negocios gratuitos paga el beneficiario (art. 3). No contempla exoneraciones, usufructo o nuda propiedad, ni fracciones de padrón.
       </p>
     </div>

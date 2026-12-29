@@ -102,7 +102,7 @@ export default function IrpfIndependientePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">Según el T.O. 2023 de la DGI (Título 7, arts. 45, 48 y 49) y el Decreto 148/007 (art. 60), verificados en IMPO en diciembre
+      <p className="nota-calc">Según el T.O. 2023 de la DGI (Título 7, arts. 45, 48 y 49) y el Decreto 148/007 (art. 60), verificados en IMPO en diciembre
         de 2026. Los aportes a la seguridad social se pagan aparte (Caja Profesional o BPS) y aquí solo se descuentan como deducción.
         Si también tenés sueldo, la escala se aplica a la suma de ambas rentas en la liquidación anual: este cálculo puede quedarse corto.</p>
     </div>

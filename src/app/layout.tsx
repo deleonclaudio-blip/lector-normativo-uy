@@ -4,6 +4,7 @@ import { Suspense, ViewTransition } from "react";
 import { Inter } from "next/font/google";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SearchForm } from "@/components/SearchForm";
+import { OutsideHome } from "@/components/OutsideHome";
 import { CadefLogo } from "@/components/CadefLogo";
 import { FONT_KEY, FONT_STEPS } from "@/lib/fontSize";
 import { logoutAction } from "@/app/login/actions";
@@ -67,7 +68,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
 
             <div className="hidden flex-1 sm:block">
-              <SearchForm />
+              <OutsideHome>
+                <SearchForm />
+              </OutsideHome>
             </div>
 
             <nav aria-label="Principal" className="ml-auto flex items-center gap-3 text-sm sm:ml-0">

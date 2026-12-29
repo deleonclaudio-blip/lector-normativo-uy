@@ -83,7 +83,7 @@ export default function IassPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Escala del T.O. 2023 de la DGI, Título 12, art. 8 (Ley 18.314 y modificativas), verificada en IMPO en diciembre de 2026: hasta
         108 BPC anuales exento, de 108 a 180 BPC 6% (desde 2025), de 180 a 600 BPC 24% y más de 600 BPC 30%. Aquí se usa por mes
         (dividida entre 12). La BPC del cálculo anual es el promedio del año; el núcleo familiar y otras pasividades pueden cambiar el resultado.

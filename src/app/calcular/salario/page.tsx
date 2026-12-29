@@ -120,7 +120,7 @@ export default function SalarioPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Escala y deducciones del IRPF según el T.O. 2023 de la DGI (Título 7, arts. 48 y 49) y el Decreto 148/007 (art. 60), y tasas
         FONASA del BPS, verificadas en diciembre de 2026. Es la retención mensual estimada: no incluye aguinaldo ni salario vacacional,
         Fondo de Solidaridad ni deducción por vivienda. El aporte jubilatorio personal se calcula hasta el tope del BPS. La liquidación anual puede dar otro resultado.

@@ -167,7 +167,7 @@ export default function ValoresPage() {
         </ul>
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         BPC, salario mínimo, UI y UR se revisan cada lunes contra las fuentes
         oficiales (IMPO, INE, MTSS, BPS). El resto: verificar en DGI
         (dgi.gub.uy) y BPS (bps.gub.uy).

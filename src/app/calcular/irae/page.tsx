@@ -71,7 +71,7 @@ export default function IraePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Título 4 T.O. 2023, art. 23: tasa 25% sobre la renta neta fiscal. Cálculo simplificado: no incluye ajuste por inflación, pérdidas fiscales de ejercicios anteriores ni exoneraciones (Ley de Inversiones, zonas francas, etc.). Pagos mínimos mensuales: art. 116 del Título 4, con franjas según los ingresos del ejercicio anterior expresados en UI; los montos vigentes están en la planilla “Pagos mensuales del IRAE” que publica la DGI cada año.
       </p>
     </div>

@@ -100,7 +100,7 @@ export default function IrpfCat1Page() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         T.O. 2023 de la DGI, Título 7, art. 37 (verificado en IMPO, diciembre de 2026). Hay exoneraciones (art. 38): por ejemplo, intereses de títulos de deuda pública, y transmisiones de hasta 30.000 UI.
       </p>
     </div>

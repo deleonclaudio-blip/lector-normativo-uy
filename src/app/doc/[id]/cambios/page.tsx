@@ -191,7 +191,7 @@ export default async function CambiosPage({ params }: { params: Promise<{ id: st
                             style={{ borderColor: "var(--color-vig-derogado-border)", background: "var(--color-vig-derogado-bg)" }}
                           >
                             <div
-                              className="mb-2 font-mono text-[0.6rem] uppercase tracking-widest font-bold"
+                              className="mb-2 font-mono text-[0.7rem] uppercase tracking-widest font-bold"
                               style={{ color: "var(--color-vig-derogado-text)" }}
                             >
                               Antes
@@ -203,7 +203,7 @@ export default async function CambiosPage({ params }: { params: Promise<{ id: st
                             style={{ borderColor: "rgba(var(--accent-c),0.25)", background: "rgba(var(--accent-c),0.04)" }}
                           >
                             <div
-                              className="mb-2 font-mono text-[0.6rem] uppercase tracking-widest font-bold"
+                              className="mb-2 font-mono text-[0.7rem] uppercase tracking-widest font-bold"
                               style={{ color: "var(--color-accent)" }}
                             >
                               Después

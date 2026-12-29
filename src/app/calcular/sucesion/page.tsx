@@ -95,7 +95,7 @@ export default function SucesionPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Código Civil. Art. 887: con un hijo la porción legitimaria es la mitad; con dos, dos tercios; con tres o más, tres cuartos, dividida por partes iguales; sin descendientes, la mitad para los ascendientes. El cónyuge no es legitimario (art. 885): tiene porción conyugal sólo si carece de lo necesario (art. 874); con descendientes se lo cuenta entre los hijos y recibe la legítima rigorosa de uno; en los demás órdenes, la cuarta parte (art. 881). A ella se imputan sus bienes y su mitad de gananciales (arts. 878-879). Partir del acervo líquido, una vez liquidada la sociedad conyugal y pagadas las deudas. No calcula mejoras, colaciones, derecho real de habitación (art. 881-1) ni sucesión intestada.
       </p>
     </div>

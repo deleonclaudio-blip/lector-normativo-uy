@@ -126,7 +126,7 @@ export default function InteresesPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Las tasas son orientativas. Verificar vigentes en BCU (bcu.gub.uy), DGI (dgi.gub.uy) y BPS (bps.gub.uy).
       </p>
     </div>

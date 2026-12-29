@@ -128,7 +128,7 @@ export default function IrpfFraccionamientoPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Título 7 T.O. y Decreto 148/007. Prorrateo por superficie es el criterio más común; verificar si aplica otro criterio (valor catastral relativo). La tasa del 12% es para personas físicas. Verificar con contador.
       </p>
     </div>

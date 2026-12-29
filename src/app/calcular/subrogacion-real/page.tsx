@@ -109,7 +109,7 @@ export default function SubrogacionRealPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Código Civil: son gananciales los bienes adquiridos a título oneroso a costa del caudal común (art. 1955); no lo es el inmueble debidamente subrogado a otro propio (art. 1957). El reparto proporcional al valor actual que hace esta calculadora es un criterio de cálculo, no una regla legal verificada: la forma de liquidar el aporte propio (recompensa a valor nominal, actualizado o proporcional) debe contrastarse con la doctrina y jurisprudencia aplicables.
       </p>
     </div>

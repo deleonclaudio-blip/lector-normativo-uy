@@ -115,7 +115,7 @@ export default function DonacionInoficiosaPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Código Civil. Art. 887: porción legitimaria de 1/2, 2/3 o 3/4 según haya uno, dos o tres o más hijos; sin descendientes, la mitad para los ascendientes. El cónyuge no es legitimario (art. 885). Art. 889: la porción se calcula sobre el líquido hereditario más el valor de las donaciones (acervo imaginario, art. 1108 y ss.). Art. 890: antes de reducir donaciones se reducen las disposiciones testamentarias. Supone una sola donación y ningún legado. La inoficiosidad no anula la donación de pleno derecho: requiere acción de reducción.
       </p>
     </div>

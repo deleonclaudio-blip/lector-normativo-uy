@@ -107,7 +107,7 @@ export default function HorasExtraPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Ley 15.996 art. 1: recargo del 100% en días hábiles y del 150% en feriados o días de descanso, sobre el valor hora de los días laborales; fracciones menores de 30 minutos se computan como media hora y las mayores como una hora (art. 2). Ley 19.313 arts. 3-4: sobretasa nocturna mínima del 20% (o la mayor del laudo) cuando se trabajan más de cinco horas consecutivas en horario nocturno. El valor hora depende del laudo y de la jornada: 200 horas equivale a 25 jornadas de 8 horas. No incluye el pago por trabajar en feriados pagos.
       </p>
     </div>

@@ -117,7 +117,7 @@ export default function IrpfInmueblePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">T.O. 2023 de la DGI, Título 7: renta (art. 29), tasa 12% (art. 37) y exoneraciones (art. 38), verificados en IMPO en
+      <p className="nota-calc">T.O. 2023 de la DGI, Título 7: renta (art. 29), tasa 12% (art. 37) y exoneraciones (art. 38), verificados en IMPO en
         diciembre de 2026. El ficto del 15% solo puede elegirse para inmuebles no rurales adquiridos antes del 1/7/2007. El precio
         nunca puede ser menor que el valor real de Catastro. Exoneración de vivienda permanente (lit. L): operación de hasta 1.200.000 UI,
         al menos 50% reinvertido en una nueva vivienda permanente de hasta 1.800.000 UI, dentro de 12 meses. También están exoneradas

@@ -4,7 +4,7 @@ test.describe("F01 buscar por texto y leer el artículo", () => {
   test("F01-H1 de la búsqueda al artículo", async ({ page }) => {
     await page.goto("/");
     await checkA11y(page, "inicio");
-    await page.getByRole("searchbox", { name: "Buscar en las normas" }).first().fill("imparciales");
+    await page.getByLabel("Buscar en las normas").first().fill("imparciales");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "1 artículo" })).toBeVisible();
     await checkA11y(page, "resultados");

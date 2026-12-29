@@ -106,7 +106,7 @@ export default function DesempleoPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Decreto-Ley 15.180: despido, 66/57/50/45/42/40% del promedio nominal de los seis meses anteriores (art. 7.1); suspensión total, 50% durante cuatro meses (arts. 6.1 y 7.2). Mínimo 1 BPC para 25 jornadas de 8 horas (art. 7.7); máximos de 11 a 6 BPC por despido y 8 BPC por suspensión (art. 7.8); suplemento del 20% (art. 7.10). Desde 2021 los topes se ajustan por BPC tras convertir los vigentes a 2020 (Ley 19.003 art. 1), por lo que los montos en pesos que publica el BPS pueden diferir levemente. No incluye jornaleros, trabajo reducido, extensiones ni requisitos de acceso.
       </p>
     </div>

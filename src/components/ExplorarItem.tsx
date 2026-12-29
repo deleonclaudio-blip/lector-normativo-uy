@@ -37,10 +37,10 @@ export function ExplorarItem({
                 className="px-3 py-1.5"
                 style={{ borderTop: i ? "1px solid rgba(var(--accent-c),0.06)" : undefined }}
               >
-                <p className="font-mono leading-none" style={{ fontSize: "0.62rem", color: "var(--color-accent)", opacity: 0.8 }}>
+                <p className="font-mono leading-none" style={{ fontSize: "0.7rem", color: "var(--color-accent)", opacity: 0.8 }}>
                   Art. {p.number}{p.heading ? ` · ${p.heading}` : ""}
                 </p>
-                <p className="mt-0.5 font-serif text-ink-muted leading-snug line-clamp-1" style={{ fontSize: "0.68rem" }}>
+                <p className="mt-0.5 font-serif text-ink-muted leading-snug line-clamp-1" style={{ fontSize: "0.75rem" }}>
                   {p.preview}
                 </p>
               </li>

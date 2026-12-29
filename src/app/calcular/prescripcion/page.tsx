@@ -184,7 +184,7 @@ export default function PrescripcionPage() {
 
           <ResultBlock r={rAccion} plazoLabel={accion.anios ? `${accion.anios} años` : `${accion.meses} meses`} />
 
-          <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+          <p className="nota-calc">
             No incluye causas de suspensión o interrupción (demanda judicial, reconocimiento de deuda). Verificar caso por caso.
           </p>
         </>
@@ -304,7 +304,7 @@ export default function PrescripcionPage() {
             plazoLabel={rDelito?.tramo ? `${plazoTexto(rDelito.tramo)} (CP ${rDelito.tramo.cita})` : ""}
           />
 
-          <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+          <p className="nota-calc">
             Se cuenta desde la fecha indicada. El punto de partida lo fija el art. 119 CP: consumación; en la tentativa, el día en que
             se suspendió la ejecución; en los delitos continuados, el último hecho; en los permanentes, el cese (con regla especial
             para los delitos del art. 272 y siguientes). No considera la interrupción por orden de arresto o denuncia (art. 120) ni por

@@ -12,36 +12,8 @@ type Doc = {
 
 type TabId = "normas" | "calcular";
 
-// Color palette for document tiles
-const PALETTES = {
-  red:    { bg: "#1f0808", border: "#ef4444", text: "#f87171" },
-  green:  { bg: "#071a07", border: "#22c55e", text: "#4ade80" },
-  blue:   { bg: "#07071a", border: "#3b82f6", text: "#60a5fa" },
-  gold:   { bg: "#1a1407", border: "#eab308", text: "#facc15" },
-  teal:   { bg: "#071818", border: "#14b8a6", text: "#2dd4bf" },
-  violet: { bg: "#120718", border: "#a855f7", text: "#c084fc" },
-  indigo: { bg: "#07071a", border: "#6366f1", text: "#818cf8" },
-  orange: { bg: "#1a0e07", border: "#f97316", text: "#fb923c" },
-  cyan:   { bg: "#071820", border: "#38bdf8", text: "#7dd3fc" },
-  accent: { bg: "#071a10", border: "#4ade80", text: "#4ade80" },
-} as const;
-
-type PaletteKey = keyof typeof PALETTES;
-
-function docPalette(doc: Doc): PaletteKey {
-  const id = doc.id.toLowerCase();
-  const s = (doc.shortTitle ?? "").toLowerCase();
-  if ((id.includes("penal") || s === "cp") && !id.includes("proceso") && !id.includes("militar")) return "red";
-  if (id.includes("proceso-penal") || id.includes("proceso_penal") || s === "cpp") return "green";
-  if (id.includes("civil") || s === "cc") return "blue";
-  if (id.includes("constitu")) return "gold";
-  if (id.includes("tribut") || s === "ct") return "teal";
-  if (id.includes("comercio") || s === "cco") return "violet";
-  if (id.includes("proceso") || s === "cgp" || s === "cpc") return "indigo";
-  if (id.includes("trabajo") || id.includes("laboral")) return "orange";
-  if (id.includes("militar") || id.includes("militar")) return "cyan";
-  return "accent";
-}
+// Un solo estilo de tarjeta: el color queda para la vigencia (el punto de cada norma)
+const TILE = { bg: "#071a10", border: "#4ade80", text: "#4ade80" };
 
 function DocSVG({ id, color }: { id: string; color: string }) {
   const lower = id.toLowerCase();
@@ -88,41 +60,41 @@ function DocSVG({ id, color }: { id: string; color: string }) {
   );
 }
 
-const CALCS: Array<{ href: string; label: string; sub: string; palette: PaletteKey }> = [
-  { href: "/calcular/liquidacion",       label: "Liquidación",           sub: "egreso laboral",       palette: "orange" },
-  { href: "/calcular/salario",           label: "Salario líquido",        sub: "BPS · IRPF",           palette: "green" },
-  { href: "/calcular/honorarios",        label: "Honorarios",             sub: "arancel CAU",          palette: "violet" },
-  { href: "/calcular/itp",               label: "ITP",                    sub: "transmisiones", palette: "blue" },
-  { href: "/calcular/sucesion",          label: "Sucesión",               sub: "legítima",             palette: "indigo" },
-  { href: "/calcular/comision",          label: "Comisión",               sub: "inmobiliaria",         palette: "teal" },
-  { href: "/calcular/irpf-inmueble",     label: "IRPF inmueble",          sub: "venta",                palette: "gold" },
-  { href: "/calcular/irpf-independiente",label: "IRPF independiente",     sub: "anticipo mensual",   palette: "orange" },
-  { href: "/calcular/iass",              label: "IASS",                   sub: "jubilaciones",         palette: "violet" },
-  { href: "/calcular/patrimonio",        label: "Patrimonio",             sub: "IP persona física",    palette: "cyan" },
-  { href: "/calcular/alquiler",          label: "Reajuste alquiler",      sub: "Ley 14.219",           palette: "green" },
-  { href: "/calcular/valores",           label: "Valores tributarios",    sub: "BPC · UI · SMN",       palette: "accent" },
-  { href: "/calcular/intereses",         label: "Intereses moratorios",   sub: "mora simple/compuesto",  palette: "red" },
-  { href: "/calcular/reajuste",          label: "Reajuste IPC / UI",      sub: "actualización histórica", palette: "cyan" },
-  { href: "/calcular/plazos",            label: "Plazos procesales",      sub: "CGP · CPP · Laboral",    palette: "indigo" },
-  { href: "/calcular/irpf-cat1",         label: "IRPF Cat. I",            sub: "dividendos · intereses",  palette: "gold" },
-  { href: "/calcular/aportes-patronales",label: "Aportes patronales",     sub: "costo empleador total",  palette: "orange" },
-  { href: "/calcular/horas-extra",       label: "Horas extra",            sub: "Ley 15.996",             palette: "orange" },
-  { href: "/calcular/desempleo",         label: "Desempleo",              sub: "BPS subsidio",           palette: "blue" },
-  { href: "/calcular/bps-autonomo",      label: "BPS unipersonal",        sub: "tabla oficial BPS",        palette: "teal" },
-  { href: "/calcular/irae",              label: "IRAE",                   sub: "25% / mínimo patrimonio",palette: "cyan" },
-  { href: "/calcular/prescripcion",      label: "Prescripción",           sub: "civil · laboral · penal",palette: "red" },
-  { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/3 · 1/2 · 2/3",       palette: "indigo" },
-  { href: "/calcular/pension-alimenticia",label: "Pensión alim.",         sub: "CNA arts. 48-59",        palette: "violet" },
-  { href: "/calcular/gananciales",       label: "Gananciales",            sub: "sociedad conyugal",      palette: "gold" },
-  { href: "/calcular/actualizacion-dl14500", label: "Actual. D.L. 14.500", sub: "IPC · obligaciones",palette: "teal" },
-  { href: "/calcular/actualizacion-ur",      label: "Actual. por UR",       sub: "ajuste salarial",         palette: "green" },
-  { href: "/calcular/usufructo",             label: "Usufructo",            sub: "nuda prop. · DGI/ITP",    palette: "violet" },
-  { href: "/calcular/donacion-inoficiosa",   label: "Don. inoficiosa",      sub: "CC art. 887",             palette: "red" },
-  { href: "/calcular/subrogacion-real",      label: "Subrogación real",     sub: "soc. conyugal",           palette: "orange" },
-  { href: "/calcular/milesimas-ph",          label: "Milésimas PH",         sub: "prop. horizontal",        palette: "blue" },
-  { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccion.",       sub: "prorrateo superficie",    palette: "gold" },
-  { href: "/calcular/honorarios-automotor",  label: "Hon. automotor",       sub: "% pactado",               palette: "cyan" },
-  { href: "/calcular/transcriptor",          label: "Transcriptor",          sub: "voz a texto",             palette: "accent" },
+const CALCS: Array<{ href: string; label: string; sub: string }> = [
+  { href: "/calcular/liquidacion",       label: "Liquidación",           sub: "egreso laboral" },
+  { href: "/calcular/salario",           label: "Salario líquido",        sub: "BPS · IRPF" },
+  { href: "/calcular/honorarios",        label: "Honorarios",             sub: "arancel CAU" },
+  { href: "/calcular/itp",               label: "ITP",                    sub: "transmisiones" },
+  { href: "/calcular/sucesion",          label: "Sucesión",               sub: "legítima" },
+  { href: "/calcular/comision",          label: "Comisión",               sub: "inmobiliaria" },
+  { href: "/calcular/irpf-inmueble",     label: "IRPF inmueble",          sub: "venta" },
+  { href: "/calcular/irpf-independiente",label: "IRPF independiente",     sub: "anticipo mensual" },
+  { href: "/calcular/iass",              label: "IASS",                   sub: "jubilaciones" },
+  { href: "/calcular/patrimonio",        label: "Patrimonio",             sub: "IP persona física" },
+  { href: "/calcular/alquiler",          label: "Reajuste alquiler",      sub: "Ley 14.219" },
+  { href: "/calcular/valores",           label: "Valores tributarios",    sub: "BPC · UI · SMN" },
+  { href: "/calcular/intereses",         label: "Intereses moratorios",   sub: "mora simple/compuesto" },
+  { href: "/calcular/reajuste",          label: "Reajuste IPC / UI",      sub: "actualización histórica" },
+  { href: "/calcular/plazos",            label: "Plazos procesales",      sub: "CGP · CPP · Laboral" },
+  { href: "/calcular/irpf-cat1",         label: "IRPF Cat. I",            sub: "dividendos · intereses" },
+  { href: "/calcular/aportes-patronales",label: "Aportes patronales",     sub: "costo empleador total" },
+  { href: "/calcular/horas-extra",       label: "Horas extra",            sub: "Ley 15.996" },
+  { href: "/calcular/desempleo",         label: "Desempleo",              sub: "BPS subsidio" },
+  { href: "/calcular/bps-autonomo",      label: "BPS unipersonal",        sub: "tabla oficial BPS" },
+  { href: "/calcular/irae",              label: "IRAE",                   sub: "25% / mínimo patrimonio" },
+  { href: "/calcular/prescripcion",      label: "Prescripción",           sub: "civil · laboral · penal" },
+  { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/3 · 1/2 · 2/3" },
+  { href: "/calcular/pension-alimenticia",label: "Pensión alim.",         sub: "CNA arts. 48-59" },
+  { href: "/calcular/gananciales",       label: "Gananciales",            sub: "sociedad conyugal" },
+  { href: "/calcular/actualizacion-dl14500", label: "Actual. D.L. 14.500", sub: "IPC · obligaciones" },
+  { href: "/calcular/actualizacion-ur",      label: "Actual. por UR",       sub: "ajuste salarial" },
+  { href: "/calcular/usufructo",             label: "Usufructo",            sub: "nuda prop. · DGI/ITP" },
+  { href: "/calcular/donacion-inoficiosa",   label: "Don. inoficiosa",      sub: "CC art. 887" },
+  { href: "/calcular/subrogacion-real",      label: "Subrogación real",     sub: "soc. conyugal" },
+  { href: "/calcular/milesimas-ph",          label: "Milésimas PH",         sub: "prop. horizontal" },
+  { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccion.",       sub: "prorrateo superficie" },
+  { href: "/calcular/honorarios-automotor",  label: "Hon. automotor",       sub: "% pactado" },
+  { href: "/calcular/transcriptor",          label: "Transcriptor",          sub: "voz a texto" },
 ];
 
 function CalcSVG({ color }: { color: string }) {
@@ -142,6 +114,8 @@ function VigDot({ vigencia }: { vigencia?: string }) {
   return (
     <span
       title={title}
+      role="img"
+      aria-label={title}
       style={{
         position: "absolute",
         top: 8,
@@ -159,7 +133,6 @@ function VigDot({ vigencia }: { vigencia?: string }) {
 
 function Tile({
   href,
-  palette,
   abbrev,
   label,
   sub,
@@ -167,14 +140,13 @@ function Tile({
   vigencia,
 }: {
   href: string;
-  palette: PaletteKey;
   abbrev?: string;
   label: string;
   sub?: string;
   icon: React.ReactNode;
   vigencia?: string;
 }) {
-  const p = PALETTES[palette];
+  const p = TILE;
   const [hovered, setHovered] = useState(false);
   return (
     <Link
@@ -200,7 +172,7 @@ function Tile({
           </p>
         )}
         <p
-          className="font-mono text-xs font-semibold uppercase tracking-wide leading-tight truncate"
+          className="font-mono text-xs font-semibold uppercase tracking-wide leading-snug line-clamp-2"
           style={{ color: abbrev ? p.text + "cc" : p.text }}
         >
           {label}
@@ -256,26 +228,34 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
             </code>
           </div>
         ) : (
+          <>
+          {docs.some((d) => d.vigencia && d.vigencia !== "vigente") && (
+            <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-ink-muted">
+              <span><span aria-hidden="true" style={{ color: "var(--color-vig-parcial)" }}>●</span> con artículos derogados</span>
+              {docs.some((d) => d.vigencia === "derogado") && (
+                <span><span aria-hidden="true" style={{ color: "var(--color-vig-derogado)" }}>●</span> derogada</span>
+              )}
+            </p>
+          )}
           <div className="stagger-list grid grid-cols-1 gap-3 sm:grid-cols-2">
             {docs.map((doc) => {
-              const pk = docPalette(doc);
               return (
                 <Tile
                   key={doc.id}
                   href={`/doc/${doc.id}`}
-                  palette={pk}
                   abbrev={doc.shortTitle ?? undefined}
                   label={
                     doc.shortTitle
                       ? doc.title.replace(new RegExp(doc.shortTitle, "i"), "").replace(/[–—·\-:]/g, "").trim() || doc.title
                       : doc.title
                   }
-                  icon={<DocSVG id={doc.id} color={PALETTES[pk].border} />}
+                  icon={<DocSVG id={doc.id} color={TILE.border} />}
                   vigencia={doc.vigencia}
                 />
               );
             })}
           </div>
+          </>
         )}
         </div>
       )}
@@ -287,10 +267,9 @@ export function HomeTabsView({ docs }: { docs: Doc[] }) {
             <Tile
               key={c.href}
               href={c.href}
-              palette={c.palette}
               label={c.label}
               sub={c.sub}
-              icon={<CalcSVG color={PALETTES[c.palette].border} />}
+              icon={<CalcSVG color={TILE.border} />}
             />
           ))}
         </div>

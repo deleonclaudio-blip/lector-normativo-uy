@@ -157,6 +157,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   // sin código indicado y con citas al «CPP» a secas: se avisa, con la sugerencia si la hay
   const citesBareCpp = Boolean(judgment && !judgment.cpp && cited?.proposals.some((p) => /^CPP(,|$)/.test(p.label)));
   const cppGuess = citesBareCpp ? guessCpp(judgmentText, judgment?.iue ?? undefined) : null;
+  const pendingCites = cited?.proposals.filter((p) => p.status === "propuesta").length ?? 0;
   const history = judgment ? caseHistory(db, id) : [];
   const previousId = judgment ? previousInstance(db, id) : null;
   const previousLabel = previousId ? instanceLabel(db, previousId) : null;
@@ -185,18 +186,59 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           <FavoriteButton documentId={doc.id} sectionId={null} active={favs.has("")} what={judgment ? "la sentencia" : "la norma"} />
         </h1>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <CiteButton documentId={doc.id} sectionId={null} />
-          {judgment && (
+          {judgment ? (
             <>
               <Link href={`/sentencias/nueva?id=${doc.id}`} className="font-mono text-xs text-accent underline hover:no-underline">
                 Editar datos
               </Link>
               <JudgmentDelete documentId={doc.id} />
             </>
+          ) : (
+            <details className="relative">
+              <summary className="cursor-pointer list-none font-mono text-xs text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+                Más acciones ▾
+              </summary>
+              <ul className="absolute left-0 z-20 mt-2 min-w-48 space-y-1 rounded border border-line bg-surface p-2 font-mono text-xs shadow-lg">
+                {[
+                  ["indice", "Índice"],
+                  ["imprimir", "Imprimir"],
+                  ["exportar", "Exportar .txt"],
+                  ["exportar-notas", "Exportar notas"],
+                  ["cambios", "Ver cambios"],
+                ].map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={`/doc/${doc.id}/${href}`} className="block rounded px-2 py-1.5 text-ink hover:bg-paper hover:text-accent">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </div>
 
+        {!judgment && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-sm text-ink-muted">
+            {doc.number && <span className="text-ink">N.º {doc.number}{doc.year ? ` (${doc.year})` : ""}</span>}
+            {doc.promulgatedAt && <span>Promulgación: {formatCivilDate(doc.promulgatedAt)}</span>}
+            {doc.publishedAt && <span>Publicación: {formatCivilDate(doc.publishedAt)}</span>}
+            <span>{articleCount} artículos</span>
+            {(vigStats.derogado > 0 || vigStats.parcial > 0) && (
+              <span className="flex flex-wrap gap-1.5">
+                <span className="rounded border border-line px-1.5 py-0.5 text-xs" style={{ color: "var(--color-accent)" }}>{vigStats.vigente} vigentes</span>
+                {vigStats.parcial > 0 && (
+                  <span className="rounded border px-1.5 py-0.5 text-xs" style={{ color: "var(--color-vig-parcial-text)", borderColor: "var(--color-vig-parcial-border)" }}>{vigStats.parcial} con cambios</span>
+                )}
+                {vigStats.derogado > 0 && (
+                  <span className="rounded border px-1.5 py-0.5 text-xs" style={{ color: "var(--color-vig-derogado-text)", borderColor: "var(--color-vig-derogado-border)" }}>{vigStats.derogado} derogados</span>
+                )}
+              </span>
+            )}
+          </p>
+        )}
+        {judgment && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded border border-line bg-surface px-4 py-3">
           {judgment && (
             <>
@@ -263,67 +305,14 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               )}
             </>
           )}
-          {doc.number && !judgment && (
-            <>
-              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Número</dt>
-              <dd className="font-mono text-xs text-ink">
-                {doc.number}{doc.year ? ` (${doc.year})` : ""}
-              </dd>
-            </>
-          )}
-          {doc.promulgatedAt && !judgment && (
-            <>
-              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Promulgación</dt>
-              <dd className="font-mono text-xs text-ink">{formatCivilDate(doc.promulgatedAt)}</dd>
-            </>
-          )}
-          {doc.publishedAt && (
+          {doc.publishedAt && judgment && (
             <>
               <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Publicación</dt>
               <dd className="font-mono text-xs text-ink">{formatCivilDate(doc.publishedAt)}</dd>
             </>
           )}
-          {!judgment && (
-            <>
-              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Artículos</dt>
-              <dd className="font-mono text-xs text-ink space-y-0.5">
-                <span>
-                  {articleCount} ·{" "}
-                  <Link href={`/doc/${doc.id}/indice`} className="text-accent underline hover:no-underline">
-                    ver índice
-                  </Link>
-                  {" · "}
-                  <Link href={`/doc/${doc.id}/imprimir`} className="text-accent underline hover:no-underline">
-                    imprimir
-                  </Link>
-                  {" · "}
-                  <Link href={`/doc/${doc.id}/exportar`} className="text-accent underline hover:no-underline">
-                    exportar .txt
-                  </Link>
-                  {" · "}
-                  <Link href={`/doc/${doc.id}/exportar-notas`} className="text-accent underline hover:no-underline">
-                    exportar notas
-                  </Link>
-                  {" · "}
-                  <Link href={`/doc/${doc.id}/cambios`} className="text-accent underline hover:no-underline">
-                    ver cambios
-                  </Link>
-                </span>
-                {(vigStats.derogado > 0 || vigStats.parcial > 0) && (
-                  <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-ink-muted">
-                    <span style={{ color: "var(--color-accent)" }}>{vigStats.vigente} vigentes</span>
-                    {vigStats.parcial > 0 && (
-                      <span style={{ color: "var(--color-vig-parcial-text)" }}>{vigStats.parcial} con cambios</span>
-                    )}
-                    {vigStats.derogado > 0 && (
-                      <span style={{ color: "var(--color-vig-derogado-text)" }}>{vigStats.derogado} derogados</span>
-                    )}
-                  </span>
-                )}
-              </dd>
-            </>
-          )}
         </dl>
+        )}
 
         {judgment?.summary && (
           <section aria-labelledby="resumen" className="rounded border border-line bg-surface px-4 py-3">
@@ -336,30 +325,33 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           </section>
         )}
         <SourceBox doc={doc} />
-        {judgment && (
-          <CaseHistory
-            documentId={doc.id}
-            history={history}
-            candidates={sameIueCandidates(db, id, history)}
-            previousLabel={previousLabel}
-            decidedAt={judgment.decidedAt}
-            previousId={previousId}
-          />
+        {judgment ? (
+          <nav aria-label="Accesos rápidos de la sentencia" className="flex flex-wrap gap-2 font-mono text-xs">
+            <a href="#texto" className="rounded border border-line px-2.5 py-1.5 text-accent hover:bg-surface">↓ Texto</a>
+            {cited && cited.proposals.length > 0 && (
+              <a href="#citas-detectadas" className="rounded border border-line px-2.5 py-1.5 text-ink hover:bg-surface">
+                Citas detectadas ({cited.proposals.length}
+                {pendingCites > 0 && <span style={{ color: "var(--color-accent)" }}> · {pendingCites} por revisar</span>})
+              </a>
+            )}
+            <a href="#historia-caso" className="rounded border border-line px-2.5 py-1.5 text-ink hover:bg-surface">Historia del caso ({history.length})</a>
+            <a href="#herramientas" className="rounded border border-line px-2.5 py-1.5 text-ink hover:bg-surface">
+              Notas y vínculos ({docNotes.length + (linksBySection.get("") ?? []).length})
+            </a>
+          </nav>
+        ) : (
+          <>
+            {docNotes.length > 0 && (
+              <section aria-label="Notas sobre la norma" className="space-y-2">
+                {docNotes.map((n) => <NoteItem key={n.id} note={n} />)}
+              </section>
+            )}
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+              <NoteEditor documentId={doc.id} sectionId={null} label="+ Nota sobre toda la norma" />
+              <LinksPanel documentId={doc.id} sectionId={null} impoRefs={[]} manual={linksBySection.get("") ?? []} />
+            </div>
+          </>
         )}
-        <section aria-label="Notas sobre la norma" className="space-y-2">
-          {docNotes.map((n) => (
-            <NoteItem key={n.id} note={n} />
-          ))}
-          <NoteEditor documentId={doc.id} sectionId={null} label={judgment ? "+ Nota sobre la sentencia" : "+ Nota sobre toda la norma"} />
-        </section>
-        <LinksPanel
-          documentId={doc.id}
-          sectionId={null}
-          impoRefs={[]}
-          manual={linksBySection.get("") ?? []}
-          defaultOpen={Boolean(judgment)}
-        />
-        {cited && <CitationsPanel documentId={doc.id} proposals={cited.proposals} />}
       </header>
 
       {/* antes del texto: así el aviso queda al alcance del teclado, aunque se vea abajo */}
@@ -368,21 +360,21 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       </Suspense>
       <div className="sticky top-[3.6rem] z-[5] -mx-2 border-y border-line bg-paper/95 px-2 py-2 backdrop-blur-sm"
            style={{ borderColor: "rgba(var(--accent-c),0.1)" }}>
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <DocFind query={query} total={hits} />
           </div>
           <ArticleFilter />
           {!judgment && vigStats.derogado > 0 && <CollapseDerogated count={vigStats.derogado} />}
           <FontSize />
-          <span className="hidden sm:flex items-center gap-1 font-mono text-[0.6rem] opacity-30 select-none" aria-hidden="true">
+          <span className="hidden sm:flex items-center gap-1 font-mono text-[0.7rem] opacity-30 select-none" aria-hidden="true">
             <kbd className="rounded border border-line px-1">j</kbd>
             <kbd className="rounded border border-line px-1">k</kbd>
           </span>
         </div>
       </div>
 
-      <div className="pb-16">
+      <div id="texto" className={`scroll-mt-28 ${judgment ? "pb-8" : "pb-16"}`}>
         {sections.map((s) =>
           s.level !== "articulo" && s.level !== "disposicion" && s.sourceState === "missing_in_source" ? null : s.level === "articulo" ||
             s.level === "disposicion" ? (
@@ -415,6 +407,24 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
           ),
         )}
       </div>
+      {judgment && (
+        <section id="herramientas" aria-label="Herramientas de la sentencia" className="scroll-mt-28 space-y-4 border-t border-line pt-6 pb-16">
+          {cited && <div id="citas-detectadas" className="scroll-mt-28"><CitationsPanel documentId={doc.id} proposals={cited.proposals} /></div>}
+          <CaseHistory
+            documentId={doc.id}
+            history={history}
+            candidates={sameIueCandidates(db, id, history)}
+            previousLabel={previousLabel}
+            decidedAt={judgment.decidedAt}
+            previousId={previousId}
+          />
+          <section aria-label="Notas sobre la sentencia" className="space-y-2">
+            {docNotes.map((n) => <NoteItem key={n.id} note={n} />)}
+            <NoteEditor documentId={doc.id} sectionId={null} label="+ Nota sobre la sentencia" />
+          </section>
+          <LinksPanel documentId={doc.id} sectionId={null} impoRefs={[]} manual={linksBySection.get("") ?? []} defaultOpen />
+        </section>
+      )}
     </div>
   );
 }
@@ -454,43 +464,44 @@ function SourceBox({ doc }: { doc: Doc }) {
       </aside>
     );
   }
+  const stale = doc.source === "impo" ? staleDays(doc.fetchedAt) : null;
   return (
-    <aside aria-label="Fuente y vigencia" className="rounded border border-line bg-surface px-4 py-3 font-mono text-xs space-y-1">
-      <p className="text-ink-muted">
-        <span style={{ color: "var(--color-accent)", opacity: 0.6 }}>// </span>
-        Texto al {formatInstant(doc.fetchedAt) ?? "—"}
-        {doc.sourceLegend ? ` · IMPO: «${doc.sourceLegend}»` : ""}
-      </p>
-      {doc.source === "impo" && staleDays(doc.fetchedAt) !== null && (
-        <p className="font-semibold" style={{ color: "var(--color-accent)" }}>
-          Sin verificar hace {staleDays(doc.fetchedAt)} días — puede haber cambiado.
+    <aside aria-label="Fuente y vigencia" className="font-mono text-xs">
+      {stale !== null && (
+        <p className="mb-1 font-semibold" style={{ color: "var(--color-accent)" }}>
+          Sin verificar hace {stale} días — puede haber cambiado.
         </p>
       )}
-      <p className="text-ink-muted">
-        Versión no oficial.
-        {doc.sourceUrl && (
-          <>
-            {" "}
-            <a href={doc.sourceUrl} className="text-accent underline hover:no-underline" target="_blank" rel="noreferrer">
-              Ver en IMPO
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-baseline gap-x-2 text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="inline-block shrink-0 transition-transform group-open:rotate-90">▸</span>
+          <span className="min-w-0">
+            Texto al {formatInstant(doc.fetchedAt) ?? "—"}
+            {doc.sourceLegend ? ` · IMPO: «${doc.sourceLegend}»` : ""} · versión no oficial
+          </span>
+        </summary>
+        <div className="mt-2 space-y-2 rounded border border-line bg-surface px-4 py-3">
+          {doc.sourceUrl && (
+            <p>
+              <a href={doc.sourceUrl} className="text-accent underline hover:no-underline" target="_blank" rel="noreferrer">
+                Ver en IMPO
+              </a>
+            </p>
+          )}
+          {doc.source === "impo" && <p className="text-ink-muted leading-relaxed">Fuente: IMPO – Centro de Información Oficial, base de normas. {IMPO_CHANGES}.</p>}
+          {doc.source === "impo" && doc.sourceUrl && <UpdateButton sourceUrl={doc.sourceUrl} documentId={doc.id} />}
+        </div>
+      </details>
+        {/* la atribución que pide la licencia queda siempre a la vista */}
+        {doc.source === "impo" && (
+          <p className="mt-1 pl-[1.1rem] text-ink-muted">
+            Fuente: IMPO, bajo la{" "}
+            <a href={IMPO_LICENSE_URL} className="underline hover:no-underline" target="_blank" rel="noreferrer">
+              {IMPO_LICENSE_NAME}
             </a>
-          </>
+            .
+          </p>
         )}
-      </p>
-      {doc.source === "impo" && (
-        <p className="text-ink-muted opacity-60 leading-relaxed">
-          Fuente: IMPO – Centro de Información Oficial, base de normas, bajo la{" "}
-          <a href={IMPO_LICENSE_URL} className="underline hover:no-underline" target="_blank" rel="noreferrer">
-            {IMPO_LICENSE_NAME}
-          </a>
-          . {IMPO_CHANGES}.
-        </p>
-      )}
-      {doc.source === "impo" && doc.sourceUrl && (
-        <p>
-          <UpdateButton sourceUrl={doc.sourceUrl} documentId={doc.id} />
-        </p>
-      )}
     </aside>
   );
 }

@@ -75,7 +75,7 @@ export default function HonorariosAutomotorPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         No hay en esta app una fuente oficial verificada del arancel notarial para automotores, por eso no se propone un porcentaje: ingresá el que fije el arancel vigente de la Asociación de Escribanos del Uruguay o el pactado. No incluye tributos de la transferencia (impuesto municipal, tasas registrales).
       </p>
     </div>

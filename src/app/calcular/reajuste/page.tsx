@@ -136,7 +136,7 @@ export default function ReajustePage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         IPC: obtener variación acumulada en ine.gub.uy · Valores UI: bcu.gub.uy/estadisticas/series-estadisticas
       </p>
     </div>

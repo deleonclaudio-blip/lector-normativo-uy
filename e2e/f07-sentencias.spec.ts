@@ -28,7 +28,7 @@ test.describe("F07 sentencias: carga, citas detectadas e historia del caso", () 
       texto: "Se aplican los arts. 266 y 81 bis del CPP.\nEl art. 310 del Código Penal y la Ley N° 19.889.",
     });
     await checkA11y(page, "sentencia");
-    await expect(page.getByText(/3 por revisar/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Herramientas de la sentencia" }).getByText(/3 por revisar/)).toBeVisible();
     await expect(page.getByText("la norma no está cargada")).toBeVisible();
     await page.getByRole("button", { name: "Descartar CP, art. 310" }).click();
     await page.getByRole("button", { name: "Vincular las 2" }).click();
@@ -142,7 +142,7 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 88\/2019/ })).toBeVisible();
     await expect(page.getByText("CPP de 1980 (Decreto-Ley 15.032)")).toBeVisible();
     // el CPP de 1980 no está cargado en la base de prueba: la cita se lista como no cargada (panel cerrado)
-    await page.getByText(/^Citas detectadas/).click();
+    await page.getByRole("region", { name: "Herramientas de la sentencia" }).getByText(/^Citas detectadas/).click();
     await expect(page.getByText("CPP 1980, art. 266")).toBeVisible();
 
     // sin indicar: «CPP» vuelve a ser el de 2017, y la ficha avisa con la sugerencia

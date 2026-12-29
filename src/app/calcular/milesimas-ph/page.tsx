@@ -96,7 +96,7 @@ export default function MilesimasPHPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Ley 10.751: el derecho de cada propietario sobre los bienes comunes es proporcional al valor de su unidad, fijado por acuerdo o, en su defecto, por el aforo (art. 4), y en la misma proporción contribuye a los gastos comunes salvo pacto (art. 5). Si el reglamento usa superficie o puntos, ingresalos en lugar del valor.
       </p>
     </div>

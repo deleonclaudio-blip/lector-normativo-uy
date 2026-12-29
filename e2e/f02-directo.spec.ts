@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 const go = async (page: import("@playwright/test").Page, q: string) => {
   await page.goto("/");
-  await page.getByRole("searchbox", { name: "Buscar en las normas" }).first().fill(q);
+  await page.getByLabel("Buscar en las normas").first().fill(q);
   await page.keyboard.press("Enter");
 };
 

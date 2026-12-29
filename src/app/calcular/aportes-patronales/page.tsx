@@ -185,7 +185,7 @@ export default function AportesPatronalesPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Los aportes jubilatorios se calculan hasta el tope: el patronal del 7,5% (Decreto 399/995, art. 48) y el personal del 15%
         (nivel C de la Ley 16.713, art. 7, o nivel B de la Ley 20.130, art. 22; valor del BPS: bps.gub.uy, «Valores actuales»);
         lo que supera el tope es ahorro voluntario del trabajador. Quienes quedaron en el régimen de transición aportan sin tope.

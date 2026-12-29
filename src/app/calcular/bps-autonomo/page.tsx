@@ -76,7 +76,7 @@ export default function BpsAutonomoPage() {
           <span className="font-mono text-xl font-bold" style={{ color: "var(--color-accent)" }}>{fmt(total)}</span>
         </div>
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Montos de la tabla oficial del BPS (Industria y Comercio, empresas unipersonales sin dependientes, vigencia enero de 2026),
         consultada en diciembre de 2026. Incluyen aporte jubilatorio, FONASA y FRL. Cambian cada enero con la BFC: verificar en
         bps.gub.uy. Otras afiliaciones (profesionales universitarios, rural, construcción) tienen otras tablas.

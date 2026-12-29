@@ -79,7 +79,7 @@ export default function ActualizacionURPage() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         La UR se fija cada mes por decreto del Poder Ejecutivo, según la variación del índice medio de salarios (IMS). Se usa para actualizar obligaciones laborales, arrendamientos y cuotas de organismos públicos.
       </p>
     </div>

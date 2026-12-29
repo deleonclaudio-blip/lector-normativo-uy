@@ -78,6 +78,17 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
           </h1>
           {all > 0 && <span className="font-mono text-xs text-ink-muted">[{nf.format(all)}]</span>}
         </div>
+        <div className="flex items-center gap-3">
+        <details className="relative">
+          <summary className="cursor-pointer list-none font-mono text-xs text-ink-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+            Herramientas ▾
+          </summary>
+          <ul className="absolute right-0 z-20 mt-2 w-64 space-y-1 rounded border border-line bg-surface p-2 font-mono text-xs shadow-lg">
+            <li><Link href="/sentencias/fechas" className="block rounded px-2 py-1.5 text-ink hover:bg-paper hover:text-accent">Revisar y corregir fechas</Link></li>
+            <li><Link href="/sentencias/bjn" className="block rounded px-2 py-1.5 text-ink hover:bg-paper hover:text-accent">BJN: tipo, resumen y nuevas</Link></li>
+            <li><Link href="/sentencias/tribunales" className="block rounded px-2 py-1.5 text-ink hover:bg-paper hover:text-accent">Unificar tribunales</Link></li>
+          </ul>
+        </details>
         <Link
           href="/sentencias/nueva"
           className="rounded border px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wide transition-all hover:shadow-[0_0_10px_rgba(var(--accent-c),0.3)]"
@@ -85,6 +96,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
         >
           + Cargar sentencia
         </Link>
+        </div>
       </div>
 
       {all === 0 ? (
@@ -112,11 +124,11 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
               </Link>
             </p>
           )}
-          <form method="get" action="/sentencias" role="search" aria-label="Filtrar sentencias" className="grid gap-2 sm:grid-cols-[minmax(11rem,1fr)_minmax(0,13rem)_auto_auto] sm:items-end">
+          <form method="get" action="/sentencias" role="search" aria-label="Filtrar sentencias" className="grid gap-2 sm:grid-cols-[minmax(15rem,1.5fr)_minmax(0,1fr)_auto_auto] sm:items-end">
             <label className="flex flex-col gap-1">
-              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Número, IUE, sede, redactor o palabras</span>
+              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Buscar</span>
               {cite && <input type="hidden" name="cita" value={citeParam} />}
-              <input type="search" name="q" defaultValue={filter.q} placeholder="Ej.: 1234/2023 · IUE 88-22/2017 · SCJ homicidio" className={fieldClass} />
+              <input type="search" name="q" defaultValue={filter.q} placeholder="Número, IUE, sede, redactor o palabras" className={fieldClass} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">Tribunal</span>
@@ -173,18 +185,7 @@ export default async function JudgmentsPage({ searchParams }: PageProps<"/senten
             </label>
             <label className="flex items-center gap-2 sm:order-last sm:col-span-4 font-mono text-xs text-ink-muted">
               <input type="checkbox" name="fecha" value="revisar" defaultChecked={filter.dateCheck} className="accent-[var(--color-accent)]" />
-              Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto) ·{" "}
-              <Link href="/sentencias/fechas" className="underline hover:text-accent">
-                revisar y corregir
-              </Link>{" "}
-              ·{" "}
-              <Link href="/sentencias/bjn" className="underline hover:text-accent">
-                BJN: tipo, resumen y nuevas
-              </Link>{" "}
-              ·{" "}
-              <Link href="/sentencias/tribunales" className="underline hover:text-accent">
-                unificar tribunales
-              </Link>
+              Solo las que tienen la fecha a verificar (la registrada no coincide con la del texto)
             </label>
             <div className="flex items-center gap-3">
               <button

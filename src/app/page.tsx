@@ -51,13 +51,13 @@ export default function HomePage() {
     { label: "artículos",  value: totalArts },
     { label: "notas",      value: totalNotas,  href: "/notas" },
     { label: "favoritos",  value: totalFavs,   href: "/favoritos" },
-  ];
+  ].filter((x) => x.value > 0); // un recuadro en cero no informa nada
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
       {/* Logo */}
-      <div className="pt-2 pb-1">
-        <CadefLogo variant="full" className="w-full max-w-sm h-auto" />
+      <div className="pb-1">
+        <CadefLogo variant="full" className="w-full max-w-[15rem] sm:max-w-[18rem] h-auto" />
       </div>
 
       {news.length > 0 && (

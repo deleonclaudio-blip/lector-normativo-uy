@@ -93,7 +93,7 @@ export default function CalcIndex() {
         </section>
       ))}
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Cálculos orientativos. Verificar con valores oficiales vigentes antes de aplicar.
       </p>
     </div>

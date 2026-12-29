@@ -37,10 +37,10 @@ export function DocToc({ headings }: { headings: TocHeading[] }) {
   return (
     <nav
       aria-label="Estructura del documento"
-      className="hidden xl:block fixed right-4 top-[7rem] w-[13.5rem] max-h-[calc(100vh-8rem)] overflow-y-auto pb-6"
+      className="hidden xl:block fixed left-[calc(50%+23rem)] top-[7rem] w-[min(16rem,calc(50vw-24.5rem))] max-h-[calc(100vh-8rem)] overflow-y-auto pb-6"
       style={{ borderLeft: "1px solid rgba(var(--accent-c),0.08)", paddingLeft: "0.625rem" }}
     >
-      <span className="block font-mono text-[0.6rem] uppercase tracking-widest mb-1.5" style={{ color: "var(--color-accent)", opacity: 0.4 }}>
+      <span className="block font-mono text-xs uppercase tracking-widest mb-2" style={{ color: "var(--color-accent)", opacity: 0.7 }}>
         // estructura
       </span>
       {headings.map((h) => {
@@ -52,12 +52,12 @@ export function DocToc({ headings }: { headings: TocHeading[] }) {
             key={h.anchor}
             href={`#${h.anchor}`}
             title={label}
-            className="block py-[0.2rem] font-mono leading-snug truncate transition-colors hover:opacity-100"
+            className="block py-1 font-mono leading-snug line-clamp-2 transition-colors hover:opacity-100"
             style={{
-              fontSize: "0.7rem",
+              fontSize: "0.75rem",
               paddingLeft: `${indent * 0.6}rem`,
               color: isActive ? "var(--color-accent)" : "var(--color-ink-muted)",
-              opacity: isActive ? 1 : 0.65,
+              opacity: isActive ? 1 : 0.8,
               textShadow: isActive ? "0 0 8px rgba(var(--accent-c),0.35)" : "none",
             }}
           >

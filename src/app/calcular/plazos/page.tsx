@@ -137,7 +137,7 @@ export default function PlazosPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Cómputo según CGP arts. 93-95: empieza el día hábil siguiente a la notificación; hasta 15 días cuentan sólo los hábiles; más de 15 días son corridos pero no corren durante las ferias judiciales (25/12 al 31/1 y 1 al 15/7, LOT art. 86) ni la Semana de Turismo; en meses o años se cuentan todos los días; si vence en día inhábil se prorroga al siguiente hábil. Inhábiles: sábados, domingos, feriados (1/1, 6/1, Carnaval, 1/5, 19/6, 18/7, 25/8, 2/11, 25/12 y los trasladables 19/4, 18/5 y 12/10, movidos al lunes según la regla de las Leyes 16.805 y 17.414, no verificada en IMPO por acceso restringido), ferias y Turismo. No considera días declarados inhábiles por la Suprema Corte, plazos por horas, ni reglas especiales (amparo y medidas urgentes durante la feria, plazos del CPP en audiencia).
       </p>
     </div>

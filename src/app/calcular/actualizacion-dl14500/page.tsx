@@ -78,7 +78,7 @@ export default function ActualizacionDL14500Page() {
         )}
       </div>
 
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Decreto-Ley 14.500, arts. 1-2: en las obligaciones de dar sumas de dinero reclamadas en un proceso, la desvalorización se calcula comparando el IPC del mes de nacimiento (o de exigibilidad, si hay plazo o condición) con el del mes anterior a la extinción. No incluye intereses.
       </p>
     </div>

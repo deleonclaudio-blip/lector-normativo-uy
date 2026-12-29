@@ -267,7 +267,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explorar
                         {d.source === "impo" && staleDays(d.fetchedAt) !== null && (
                           <span className="flex items-center gap-1.5">
                             <span
-                              className="rounded px-1 font-mono text-[0.6rem] font-bold"
+                              className="rounded px-1 font-mono text-[0.7rem] font-bold"
                               style={{ color: "var(--color-accent)", background: "rgba(var(--accent-c),0.08)", border: "1px solid rgba(var(--accent-c),0.2)" }}
                               title={`Sin verificar hace ${staleDays(d.fetchedAt)} días`}
                             >

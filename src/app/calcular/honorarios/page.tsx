@@ -122,7 +122,7 @@ export default function HonorariosPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Arancel del Colegio de Abogados del Uruguay (Vademécum CAU 2024). Escala Básica del art. 8 en UR; incrementos y reducciones del art. 9; IVA siempre a cargo de quien paga (art. 6). El arancel es de carácter gremial: fija mínimos éticos y sirve de pauta en la regulación judicial, que no está obligada por él. No contempla los aumentos del art. 9 lit. k (complejidad, actuación fuera de sede), asuntos no apreciables en dinero, familia, penal ni el art. 13.
       </p>
     </div>

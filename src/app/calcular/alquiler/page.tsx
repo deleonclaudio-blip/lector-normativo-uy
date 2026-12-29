@@ -99,7 +99,7 @@ export default function AlquilerPage() {
           </>
         )}
       </div>
-      <p className="font-mono text-xs text-ink-muted border-l border-line pl-3">
+      <p className="nota-calc">
         Índices disponibles en INE (ine.gub.uy) y BCU (bcu.gub.uy). Se aplica a los arrendamientos regidos por el Decreto-Ley 14.219; la URA es el promedio de la UR del mes y los dos anteriores (art. 14).
       </p>
     </div>
