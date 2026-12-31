@@ -27,6 +27,9 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet xlrd==2.0.1 openpyxl==3.1.5
 
+      - name: Pruebas de la actualización (sin red)
+        run: python3 scripts/probar_valores.py
+
       - name: Bajar y controlar los valores
         id: valores
         run: |
@@ -39,8 +42,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Control de la app sobre el archivo
-        run: npx vitest run test/valores.test.ts
+      # todas las pruebas, las mismas que antes de publicar: si algo falla, no se guarda nada
+      - name: Control de la app con los valores nuevos
+        run: npm test
 
       - name: Guardar y publicar
         env:
@@ -63,5 +67,5 @@ jobs:
         if: steps.valores.outputs.codigo != '0'
         run: |
           echo "::error::Algún valor no pasó los controles y quedó como estaba:"
-          cat valores-errores.txt
+          cat valores-errores.txt || true
           exit 1

@@ -120,6 +120,11 @@ export default function InteresesPage() {
             Usalo solo para deudas con el BPS. Es el recargo que informa desde el {dma(MORA.desde)} hasta el {dma(MORA.hasta)} (<a href={MORA.fuente} target="_blank" rel="noreferrer" className="underline hover:text-accent">Valores actuales</a>), aplicado a todo el período. Para otros meses puede ser distinto: verificalo.
           </p>
         )}
+        {tasa === "bps" && hasta > MORA.hasta && (
+          <p role="status" className="font-mono text-xs text-ink border-l-2 border-accent pl-3">
+            El recargo del BPS no está revisado para el {dma(hasta)}: se usa el último, que valía hasta el {dma(MORA.hasta)}. Confirmalo en «Valores actuales» del BPS; si cambió, elegí «Ingresar otra tasa».
+          </p>
+        )}
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-1">

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { hoyLocal, pos, tasaFonasaPersonal } from "@/lib/calc";
-import { APORTES, BPC, ESCALAS_REVISADAS_HASTA, TOPE_JUB, VALORES, fmtValor, mesTexto, uiEn, valorEn, type Vigente } from "@/lib/valores";
+import { APORTES, BPC, ESCALAS_REVISADAS_HASTA, GARANTIA, TOPE_JUB, VALORES, fmtValor, mesTexto, uiEn, valorEn, type TasasFonasa, type Vigente } from "@/lib/valores";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -26,10 +26,11 @@ export function CampoFecha({ id, label, fecha, setFecha }: { id: string; label: 
   );
 }
 
-export function Fuente({ v }: { v: Pick<Vigente<unknown>, "norma" | "fuente" | "desde"> }) {
+export function Fuente({ v }: { v: Pick<Vigente<unknown>, "norma" | "fuente" | "desde" | "revisado"> }) {
   return (
     <>
       <a href={v.fuente} target="_blank" rel="noreferrer" className="underline hover:text-accent">{v.norma}</a>, desde el {fechaCorta(v.desde)}
+      {v.revisado && ` (última revisión: ${fechaCorta(v.revisado)})`}
     </>
   );
 }
@@ -87,40 +88,38 @@ export function useAportes(fecha: string) {
   const manual = escrito.fecha === fecha ? escrito.t : {};
   const set = (k: Campo, x: string) => setEscrito({ fecha, t: { ...manual, [k]: x } });
   const v = valorEn(APORTES, fecha);
+  const g = valorEn(GARANTIA, fecha);
+  // las que no están revisadas para la fecha se piden a mano
+  const faltan = CAMPOS.filter(([k]) => !(k === "garantia" ? g : v));
+  const escritas = Object.fromEntries(faltan.map(([k]) => [k, pos(manual[k] ?? "")])) as Record<Campo, number>;
   let tasas: TasasResueltas | null = null;
-  if (v) {
-    const { fonasa, ...t } = v.valor;
-    tasas = { ...fraccion(t), fonasaPersonal: (n, b, c, h) => tasaFonasaPersonal(n, b, c, h, fonasa) };
-  } else {
-    const { fonasa, ...t } = Object.fromEntries(CAMPOS.map(([k]) => [k, pos(manual[k] ?? "")])) as Record<Campo, number>;
-    if ([fonasa, ...Object.values(t)].every((x) => x >= 0 && x <= 100)) tasas = { ...fraccion(t), fonasaPersonal: () => fonasa / 100 };
+  if (Object.values(escritas).every((x) => x >= 0 && x <= 100)) {
+    const { fonasa, ...t } = { ...v?.valor, ...(g && { garantia: g.valor }), ...escritas } as Record<Exclude<Campo, "fonasa">, number> & { fonasa: number | TasasFonasa };
+    tasas = { ...fraccion(t), fonasaPersonal: (n, b, c, h) => (typeof fonasa === "number" ? fonasa / 100 : tasaFonasaPersonal(n, b, c, h, fonasa)) };
   }
-  return { fecha, v, manual, set, tasas };
+  return { fecha, v, g, faltan, manual, set, tasas };
 }
 
 const fraccion = <K extends string>(t: Record<K, number>) => Object.fromEntries(Object.entries<number>(t).map(([k, x]) => [k, x / 100])) as Record<K, number>;
 
 export function CamposAportes({ id, a }: { id: string; a: ReturnType<typeof useAportes> }) {
   if (!a.fecha) return null;
-  if (a.v) return <p className="font-mono text-xs text-ink-muted">Tasas de aportes: <Fuente v={a.v} />.</p>;
-  const ultima = APORTES.findLast((x) => x.hasta < a.fecha);
-  const ref = (k: Campo) => {
-    if (!ultima) return null;
-    const x = ultima.valor[k];
-    return typeof x === "number" ? `${num(x)}%` : `de ${num(x.hasta25Bpc.sinConyuge)}% a ${num(x.mas25Bpc.conyugeHijos)}%`;
-  };
+  const ley = a.v && <p className="font-mono text-xs text-ink-muted">Tasas de aportes fijadas por ley: <Fuente v={a.v} />.{a.g && <> Fondo de Garantía: <Fuente v={a.g} />.</>}</p>;
+  if (!a.faltan.length) return ley;
+  const ultima = GARANTIA.findLast((x) => x.hasta < a.fecha);
   return (
     <div className="space-y-3">
+      {ley}
       <p role="status" className={avisoCls}>
-        Faltan las tasas de aportes para el {fechaCorta(a.fecha)}: no están revisadas para esa fecha. Confirmalas en{" "}
-        <a href="https://www.bps.gub.uy" target="_blank" rel="noreferrer" className="underline hover:text-accent">bps.gub.uy</a> y escribilas.
+        {a.v ? "Falta la tasa del Fondo de Garantía" : "Faltan las tasas de aportes"} para el {fechaCorta(a.fecha)}: no hay un dato revisado para esa fecha. Confirmalo en{" "}
+        <a href="https://www.bps.gub.uy" target="_blank" rel="noreferrer" className="underline hover:text-accent">bps.gub.uy</a> y escribilo.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        {CAMPOS.map(([k, label]) => (
+        {a.faltan.map(([k, label]) => (
           <div key={k}>
             <label htmlFor={`${id}-${k}`} className={lbl}>{label}</label>
             <input id={`${id}-${k}`} className={inp} type="number" min="0" max="100" step="any" value={a.manual[k] ?? ""} onChange={(e) => a.set(k, e.target.value)} />
-            {ultima && <p className="font-mono text-xs text-ink-muted mt-1">Hasta el {fechaCorta(ultima.hasta)}: {ref(k)}</p>}
+            {k === "garantia" && ultima && <p className="font-mono text-xs text-ink-muted mt-1">Hasta el {fechaCorta(ultima.hasta)}: {num(ultima.valor)}% ({ultima.norma})</p>}
           </div>
         ))}
       </div>

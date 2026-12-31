@@ -149,18 +149,20 @@ Hay valores que cambian con el tiempo. Revisalos antes de usar un resultado:
 | --- | --- | --- |
 | IPC | Reajuste e intereses | `npm run update-ipc` (ver abajo) |
 | BPC | Salario, aportes patronales, desempleo, IASS, IRPF independiente y Valores tributarios | Sola, cada lunes: `src/data/valores.json` |
-| Tasas de aportes | Salario, aportes patronales y liquidación de egreso | `src/lib/valores.ts` |
+| Tasas de aportes fijadas por ley | Salario, aportes patronales y liquidación de egreso | `src/lib/valores.ts`. No vencen: se muestran con su norma y la fecha de la última revisión |
+| Tasa del Fondo de Garantía | Salario y aportes patronales | `src/lib/valores.ts`, por año |
 | Tabla del BPS | BPS unipersonal | `src/lib/valores.ts` |
 | Salario mínimo | Valores tributarios | A mano, en `src/data/valores.json` («proximos»); la tarea de los lunes lo pasa a vigente |
 | Tope jubilatorio | Salario, aportes patronales y Valores tributarios | Solo, cada lunes: `src/data/valores.json` |
-| Recargo por mora del BPS | Intereses | `src/lib/valores.ts` (la tarea avisa si cambió) |
+| Recargo por mora del BPS | Intereses | `src/lib/valores.ts` (la tarea avisa si cambió). Para una fecha sin revisar, la pantalla lo avisa |
 | UR y UI | Actualización por UR, honorarios, IRPF fraccionamiento, IRPF inmueble y Reajuste por UI | Solas, cada lunes: `src/data/valores.json`. Se ofrecen con su fecha; no se completan solas |
 | Tasa del BSE | Aportes patronales | No se guarda: está en la póliza de cada empresa |
 
 Hay un solo sistema: los datos están en `src/data/valores.json` (y las tablas, en `src/lib/valores.ts`) y todo se lee por
 `src/lib/valores.ts`, con las fechas en que rige cada valor, su norma y su enlace. Las calculadoras usan el que corresponde a la
 fecha del cálculo. Si no hay uno revisado para esa fecha, avisan y piden escribirlo a mano: no usan el anterior. Cuando un valor
-deja de regir, la tarea de los lunes lo guarda en «anteriores».
+deja de regir, la tarea de los lunes lo guarda en «anteriores»; de la UI guarda también los días pasados. Si una fuente falla,
+queda el valor anterior, *Valores tributarios* dice cuál no se pudo confirmar y la tarea termina en rojo (GitHub avisa por correo).
 
 ## Días declarados inhábiles
 
@@ -222,7 +224,8 @@ escribe todas tus notas en `export/notas-AAAA-MM-DD.md`, agrupadas por norma y a
 notas). También se descargan desde *Notas*.
 
 La base publicada se respalda desde el propio servidor con `scripts/respaldo-produccion.cjs` (las instrucciones están en el
-archivo). Los respaldos y las exportaciones contienen tus notas y sentencias: no los subas al repositorio.
+archivo). La copia semanal encriptada va en un repositorio privado aparte.
+Los respaldos y las exportaciones contienen tus notas y sentencias: no los subas al repositorio.
 
 ## Usarlo en los chats de Claude (skill)
 

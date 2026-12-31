@@ -3,7 +3,8 @@
  * - BPC, salario mínimo, tope jubilatorio, UI y UR: en src/data/valores.json, que actualiza la tarea de los lunes.
  * - Tasas de aportes, tabla de unipersonales y recargo del BPS: acá abajo; la tarea avisa si el BPS las cambia.
  * Cada valor rige de `desde` a `hasta`. Fuera de esas fechas no hay valor: la app avisa y lo pide, nunca usa el anterior
- * por su cuenta ni estima uno.
+ * por su cuenta ni estima uno. Las tasas que fija la ley sin plazo no vencen (`SIN_PLAZO`): se usan con la fecha de su última
+ * revisión a la vista.
  */
 import datos from "@/data/valores.json";
 
@@ -13,7 +14,11 @@ export interface Vigente<T> {
   valor: T;
   norma: string;
   fuente: string;
+  revisado?: string; // AAAA-MM-DD de la última revisión, si no tiene plazo
 }
+
+/** `hasta` de lo que la ley fija sin plazo. */
+export const SIN_PLAZO = "9999-12-31";
 
 /** Un valor tal como está en valores.json. */
 export interface Dato {
@@ -25,11 +30,13 @@ export interface Dato {
   fuente: string;
   anteriores?: Dato[]; // los que rigieron antes, del más viejo al más nuevo
   proximos?: Dato[]; // ya fijados, que rigen más adelante
-  serie?: Record<string, number>; // UI: próximos días (AAAA-MM-DD → valor), publicados de antemano por el INE
+  serie?: Record<string, number>; // UI: los demás días guardados (AAAA-MM-DD → valor), pasados y los que el INE publica de antemano
 }
 
 export interface Valores {
   revisado: string;
+  /** fuentes que fallaron o no coincidieron en la última revisión: quedó el valor anterior */
+  sinConfirmar?: string[];
   bpc: Dato;
   smn: Dato;
   ui: Dato;
@@ -84,26 +91,30 @@ export interface TasasAportes {
   jubilatorioPatronal: number;
   fonasaPatronal: number;
   frlPatronal: number;
-  garantia: number;
 }
 
 export const APORTES: Vigente<TasasAportes>[] = [
   {
-    // la más nueva de estas tasas rige desde 2019 (FRL y Fondo de Garantía)
+    // la más nueva de estas tasas rige desde 2019 (FRL). El Poder Ejecutivo puede subir el FRL hasta 0,125% (mismo art. 17)
     desde: "2019-01-01",
-    hasta: "2026-12-31",
+    hasta: SIN_PLAZO,
+    revisado: "2026-12-31",
     valor: {
       jubilatorio: 15, // Ley 16.713 art. 181
       frl: 0.1, // Ley 19.689 art. 17: Fondo de Reconversión Laboral, 0,10% desde el 1/1/2019
-      fonasa: { hasta25Bpc: { sinConyuge: 3, conConyuge: 5 }, mas25Bpc: { solo: 4.5, hijos: 6, conyuge: 6.5, conyugeHijos: 8 } }, // BPS, tasas FONASA
+      fonasa: { hasta25Bpc: { sinConyuge: 3, conConyuge: 5 }, mas25Bpc: { solo: 4.5, hijos: 6, conyuge: 6.5, conyugeHijos: 8 } }, // Ley 18.211 art. 61 lits. A a C, más 2% por cónyuge (art. 66)
       jubilatorioPatronal: 7.5, // Ley 18.083 art. 87
       fonasaPatronal: 5, // Ley 18.211 art. 61
       frlPatronal: 0.1, // Ley 19.689 art. 17
-      garantia: 0.025, // Ley 19.690 art. 10
     },
-    norma: "Leyes 16.713 art. 181, 18.083 art. 87, 18.211 arts. 61 y 66, 19.689 art. 17 (FRL) y 19.690 art. 10; tasas de FONASA según el BPS",
-    fuente: "https://www.bps.gub.uy/10314/tasas-fonasa.html",
+    norma: "Leyes 16.713 art. 181, 18.083 art. 87, 18.211 arts. 61 y 66 (FONASA) y 19.689 art. 17 (FRL)",
+    fuente: "https://www.impo.com.uy/bases/leyes/18211-2007/61",
   },
+];
+
+/** Aporte patronal al Fondo de Garantía de Créditos Laborales, en %. El Poder Ejecutivo puede reducirlo o suspenderlo: se revisa por año. */
+export const GARANTIA: Vigente<number>[] = [
+  { desde: "2019-01-01", hasta: "2026-12-31", valor: 0.025, norma: "Ley 19.690 art. 10", fuente: "https://www.impo.com.uy/bases/leyes/19690-2018/10" },
 ];
 
 /** Escalas del IRPF y del IASS y demás tasas del T.O. 2023 (en lib/calc.ts): hasta cuándo están revisadas. */
@@ -164,7 +175,7 @@ export const fechaTexto = (iso: string) => iso.split("-").reverse().join("/");
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const RANGOS: Record<keyof Omit<Valores, "revisado">, [number, number, number]> = {
+const RANGOS: Record<keyof Omit<Valores, "revisado" | "sinConfirmar">, [number, number, number]> = {
   // mínimo, máximo, decimales permitidos
   bpc: [4000, 20000, 0],
   smn: [15000, 80000, 0],
@@ -186,8 +197,9 @@ export function fuenteOficial(url: string): boolean {
 
 const dias = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86400000;
 
-function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, errores: string[], esProximo = false) {
-  const p = esProximo ? `${nombre}.proximo` : nombre;
+function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, errores: string[], rol: "vigente" | "proximo" | "anterior" = "vigente") {
+  const esProximo = rol !== "vigente";
+  const p = esProximo ? `${nombre}.${rol}` : nombre;
   const [min, max, dec] = RANGOS[nombre];
   if (typeof v?.valor !== "number" || !Number.isFinite(v.valor)) return void errores.push(`${p}: falta el valor numérico`);
   if (v.valor < min || v.valor > max) errores.push(`${p}: ${v.valor} fuera de rango (${min}–${max})`);
@@ -199,7 +211,7 @@ function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, erro
     else if (Math.abs(dias(v.fecha, revisado)) > 45) errores.push(`${p}: la fecha ${v.fecha} está a más de 45 días de la revisión`);
   } else if (nombre === "ur") {
     if (!v.mes || !MES.test(v.mes)) errores.push(`${p}: falta el mes AAAA-MM`);
-    else if (dias(`${v.mes}-01`, revisado) > 120 || dias(`${v.mes}-01`, revisado) < -40) errores.push(`${p}: el mes ${v.mes} no es reciente`);
+    else if (rol !== "anterior" && (dias(`${v.mes}-01`, revisado) > 120 || dias(`${v.mes}-01`, revisado) < -40)) errores.push(`${p}: el mes ${v.mes} no es reciente`);
   } else if (!v.desde || !FECHA.test(v.desde)) errores.push(`${p}: falta la fecha desde AAAA-MM-DD`);
   else if (!esProximo && v.desde > revisado) errores.push(`${p}: rige desde ${v.desde}, después de la revisión; va en "proximos"`);
   const proximos = v.proximos ?? [];
@@ -208,7 +220,7 @@ function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, erro
     if (esProximo) errores.push(`${p}: un próximo no puede tener próximos`);
     let previo = v;
     for (const [i, x] of proximos.entries()) {
-      validarUno(nombre, x, revisado, errores, true);
+      validarUno(nombre, x, revisado, errores, "proximo");
       if (x.desde && previo.desde && x.desde <= previo.desde) errores.push(`${p}.proximos[${i}]: tiene que regir después del anterior`);
       const salto = Math.abs(x.valor / previo.valor - 1);
       if (salto > 0.25) errores.push(`${p}.proximos[${i}]: cambia ${(salto * 100).toFixed(1)}% respecto del anterior, demasiado`);
@@ -217,17 +229,20 @@ function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, erro
   }
   let antes: Dato | null = null;
   for (const [i, x] of (v.anteriores ?? []).entries()) {
-    validarUno(nombre, x, revisado, errores, true);
-    if (antes?.desde && x.desde && x.desde <= antes.desde) errores.push(`${p}.anteriores[${i}]: están desordenados`);
-    if (x.desde && v.desde && x.desde >= v.desde) errores.push(`${p}.anteriores[${i}]: tiene que ser anterior al vigente`);
+    validarUno(nombre, x, revisado, errores, "anterior");
+    const [d, previo, vigente] = [x, antes, v].map((y) => y?.desde ?? y?.mes); // la UR va por mes
+    if (previo && d && d <= previo) errores.push(`${p}.anteriores[${i}]: están desordenados`);
+    if (d && vigente && d >= vigente) errores.push(`${p}.anteriores[${i}]: tiene que ser anterior al vigente`);
     antes = x;
   }
   if (v.serie !== undefined) {
     if (nombre !== "ui") errores.push(`${p}: solo la UI lleva serie`);
     else {
-      let ant: [string, number] = [v.fecha ?? "", v.valor];
-      for (const [f, n] of Object.entries(v.serie).sort()) {
-        if (!FECHA.test(f) || f <= ant[0]) errores.push(`${p}.serie: fecha ${f} inválida o no posterior a ${ant[0]}`);
+      if (v.fecha && v.fecha in v.serie) errores.push(`${p}.serie: repite el ${v.fecha}`);
+      const [primero, ...resto] = Object.entries({ ...v.serie, [v.fecha ?? ""]: v.valor }).sort();
+      let ant = primero;
+      for (const [f, n] of [primero, ...resto]) {
+        if (!FECHA.test(f)) errores.push(`${p}.serie: fecha ${f} inválida`);
         else if (typeof n !== "number" || n < min || n > max || Math.abs(Math.round(n * 1e4) - n * 1e4) > 1e-6) errores.push(`${p}.serie: valor ${n} del ${f} inválido`);
         else if (Math.abs(n / ant[1] - 1) > 0.005 * Math.max(1, dias(ant[0], f))) errores.push(`${p}.serie: salto raro el ${f}`);
         ant = [f, n];

@@ -2,20 +2,33 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calcLiquidacion } from "@/lib/liquidacion";
-import { APORTES, BPC, MORA_BPS, moraBpsAnual, SMN, TOPE_JUB, UNIPERSONAL, VALORES, fuenteOficial, serieDe, uiEn, validarValores, valorEn, type Valores, type Vigente } from "@/lib/valores";
+import { APORTES, BPC, GARANTIA, MORA_BPS, moraBpsAnual, SMN, TOPE_JUB, UNIPERSONAL, VALORES, fuenteOficial, serieDe, uiEn, validarValores, valorEn, type Valores, type Vigente } from "@/lib/valores";
 
-const SERIES: Record<string, Vigente<unknown>[]> = { BPC, SMN, APORTES, UNIPERSONAL, TOPE_JUB, MORA_BPS };
+const SERIES: Record<string, Vigente<unknown>[]> = { BPC, SMN, APORTES, GARANTIA, UNIPERSONAL, TOPE_JUB, MORA_BPS };
+const CON_PLAZO = Object.entries(SERIES).filter(([n]) => n !== "APORTES"); // las tasas fijadas por ley no vencen
 
 describe("valores con vigencia, en un solo lugar", () => {
   it("31/12/2026: rige el valor revisado", () => {
     expect(valorEn(BPC, "2026-12-31")).toMatchObject({ valor: 6864, norma: "Decreto 11/026 art. 1" });
     expect(valorEn(SMN, "2026-12-31")?.valor).toBe(25383);
-    expect(valorEn(APORTES, "2026-12-31")?.valor).toMatchObject({ jubilatorio: 15, frl: 0.1, jubilatorioPatronal: 7.5, fonasaPatronal: 5, frlPatronal: 0.1, garantia: 0.025 });
+    expect(valorEn(APORTES, "2026-12-31")?.valor).toMatchObject({ jubilatorio: 15, frl: 0.1, jubilatorioPatronal: 7.5, fonasaPatronal: 5, frlPatronal: 0.1 });
+    expect(valorEn(GARANTIA, "2026-12-31")?.valor).toBe(0.025);
     expect(valorEn(UNIPERSONAL, "2026-12-31")?.valor[0]).toMatchObject({ gravado: 20328, totales: [9502, 8833, 10394, 9725, 5143, 4594] });
   });
-  it("1/1/2027: sin valor revisado no devuelve el anterior", () => {
-    for (const [n, s] of Object.entries({ BPC, APORTES, UNIPERSONAL, TOPE_JUB, MORA_BPS })) expect(valorEn(s, "2027-01-01"), n).toBeNull();
-    expect(valorEn(SMN, "2028-01-01")).toBeNull();
+  it("después de la última vigencia cargada no devuelve la anterior", () => {
+    for (const [n, s] of CON_PLAZO) expect(valorEn(s, new Date(Date.parse(s.at(-1)!.hasta) + 86_400_000).toISOString().slice(0, 10)), n).toBeNull();
+  });
+  it("1/1/2027: los valores de 2026 ya no rigen, esté o no cargado el nuevo", () => {
+    for (const [n, s] of Object.entries(SERIES)) expect(valorEn(s, "2026-12-31"), n).not.toBeNull();
+    for (const [n, s] of Object.entries({ BPC, SMN, TOPE_JUB })) expect(valorEn(s, "2027-01-01")?.desde ?? "2027-01-01", n).toBe("2027-01-01");
+  });
+  it("las tasas fijadas por ley siguen en 2027, con norma y fecha de última revisión", () => {
+    for (const f of ["2026-12-31", "2027-01-01", "2027-12-31"]) {
+      const v = valorEn(APORTES, f)!;
+      expect(v.valor).toEqual({ jubilatorio: 15, frl: 0.1, jubilatorioPatronal: 7.5, fonasaPatronal: 5, frlPatronal: 0.1, fonasa: { hasta25Bpc: { sinConyuge: 3, conConyuge: 5 }, mas25Bpc: { solo: 4.5, hijos: 6, conyuge: 6.5, conyugeHijos: 8 } } });
+      expect(v.revisado).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(v.norma).toMatch(/16\.713 art\. 181.*18\.083 art\. 87.*18\.211 arts\. 61 y 66.*19\.689 art\. 17/);
+    }
   });
   it("antes de la primera vigencia y sin fecha, tampoco", () => {
     for (const s of Object.values(SERIES)) {
@@ -141,8 +154,20 @@ describe("valores de las calculadoras (src/data/valores.json)", () => {
 
 it("un valor anterior desordenado o posterior al vigente se rechaza", () => {
   const v = copia();
-  v.smn.anteriores = [{ ...v.smn.anteriores![0], desde: "2026-08-01" }];
+  v.smn.anteriores = [{ ...v.smn.anteriores![0], desde: v.smn.desde }];
   expect(validarValores(v).join()).toMatch(/anterior al vigente/);
+});
+
+it("la UI de los días pasados y las UR anteriores se guardan y pasan el control", () => {
+  const v = copia();
+  v.revisado = "2027-01-04";
+  v.ui = { ...v.ui, valor: 6.7486, fecha: "2027-01-04", serie: { "2026-12-28": 6.7441, "2026-12-29": 6.7447, "2027-01-05": 6.7493 } };
+  v.ur = { ...v.ur, mes: "2026-12", valor: 1950, anteriores: [{ valor: 1800, mes: "2025-01", norma: "Decreto 1/025", fuente: v.ur.fuente }, { valor: 1948.97, mes: "2026-11", norma: "Decreto 299/026", fuente: v.ur.fuente }] };
+  expect(validarValores(v).filter((e) => /^u[ir]/.test(e))).toEqual([]);
+  expect(uiEn("2026-12-28", v.ui)?.valor).toBe(6.7441);
+  expect(uiEn("2027-01-05", v.ui)?.valor).toBe(6.7493);
+  v.ur.anteriores!.reverse();
+  expect(validarValores(v).join()).toMatch(/ur.anteriores\[1\]: están desordenados/);
 });
 
 it("recargo del BPS: 0,80% mensual capitalizado cada cuatro meses es 9,91% anual", () => {

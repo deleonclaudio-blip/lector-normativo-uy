@@ -25,6 +25,11 @@ export default function ValoresPage() {
           Valores tributarios
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Los que rigen en la fecha que elijas, con su norma · revisados el {fechaTexto(VALORES.revisado)}</p>
+        {!!VALORES.sinConfirmar?.length && (
+          <p role="status" className="font-mono text-xs text-ink mt-2">
+            En esa revisión no se pudo confirmar: {VALORES.sinConfirmar.join(", ")}. Queda el último valor confirmado; verificalo en la fuente.
+          </p>
+        )}
       </div>
 
       <ValoresTributarios />

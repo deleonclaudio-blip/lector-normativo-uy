@@ -11,13 +11,16 @@
   (de esos dependen tablas y calculadoras que hay que revisar a mano; ver REFERENCIA_BPS).
 
 Cada valor nuevo se controla contra el anterior (topes de variación y coincidencia de la serie).
-Si un control falla, ese valor queda como estaba, el problema se anota en valores-errores.txt
-y la tarea de GitHub termina en rojo (GitHub avisa por correo). Lo que pasó los controles se guarda igual.
+Si un control o una fuente falla, ese valor queda como estaba, el problema se anota en valores-errores.txt,
+la app muestra qué no se pudo confirmar ("sinConfirmar") y la tarea de GitHub termina en rojo (GitHub avisa por
+correo). Lo que pasó los controles se guarda igual. Nada se pisa: lo que deja de regir queda guardado con su fecha.
+Pruebas, sin red: python3 scripts/probar_valores.py
 
 Uso: python3 scripts/actualizar_valores.py [ruta del json]
 Para probar sin red: VALORES_UI_XLS, VALORES_BPC_XLSX, VALORES_UR_HTML, VALORES_BPS_HTML y VALORES_BPS_TASAS_HTML
 con rutas a archivos locales.
 """
+import copy
 import datetime as dt
 import gzip
 import html
@@ -71,13 +74,10 @@ def iso(d: dt.date) -> str:
 
 
 # ---------- UI ----------
-def actualizar_ui(v: dict, hoy: dt.date) -> None:
+def leer_ui() -> dict[str, float]:
     import xlrd
 
-    try:
-        libro = xlrd.open_workbook(file_contents=bajar(UI_URL, "VALORES_UI_XLS"))
-    except Exception as e:  # noqa: BLE001
-        return errores.append(f"UI: no pude bajar o abrir la planilla del INE ({e})")
+    libro = xlrd.open_workbook(file_contents=bajar(UI_URL, "VALORES_UI_XLS"))
     hoja = libro.sheet_by_index(0)
     serie: dict[str, float] = {}
     for r in range(hoja.nrows):
@@ -85,13 +85,22 @@ def actualizar_ui(v: dict, hoy: dt.date) -> None:
             continue
         f = xlrd.xldate_as_datetime(hoja.cell_value(r, 0), libro.datemode).date()
         serie[iso(f)] = round(hoja.cell_value(r, 1), 4)
+    return serie
+
+
+def actualizar_ui(v: dict, hoy: dt.date) -> None:
+    try:
+        serie = leer_ui()
+    except Exception as e:  # noqa: BLE001
+        return errores.append(f"UI: no pude bajar o abrir la planilla del INE ({e})")
     if len(serie) < 1000:
         return errores.append(f"UI: la planilla del INE trajo {len(serie)} filas; esperaba miles")
     ui = v["ui"]
-    # la serie tiene que coincidir con el valor que ya teníamos para esa fecha
-    previo = serie.get(ui.get("fecha", ""))
-    if previo is None or abs(previo - ui["valor"]) > 0.00005:
-        return errores.append(f"UI: la serie del INE da {previo} para el {ui.get('fecha')} y la app tenía {ui['valor']}; no cambio nada")
+    # la serie tiene que coincidir con todos los días que ya teníamos
+    guardados = {**ui.get("serie", {}), ui["fecha"]: ui["valor"]}
+    for f, valor in sorted(guardados.items()):
+        if f not in serie or abs(serie[f] - valor) > 0.00005:
+            return errores.append(f"UI: la serie del INE da {serie.get(f)} para el {f} y la app tenía {valor}; no cambio nada")
     hasta_hoy = [f for f in serie if f <= iso(hoy)]
     if not hasta_hoy:
         return errores.append("UI: la serie no llega a hoy")
@@ -102,14 +111,15 @@ def actualizar_ui(v: dict, hoy: dt.date) -> None:
     # controles: dentro del rango, y paso diario chico en toda la ventana que se guarda
     if not 5 <= nuevo <= 15:
         return errores.append(f"UI: {nuevo} fuera de rango")
-    ventana = sorted(f for f in serie if fecha <= f <= iso(hoy + dt.timedelta(days=DIAS_SERIE_UI)))
+    # desde el primer día guardado: los días pasados no se pierden
+    ventana = sorted(f for f in serie if min(guardados) <= f <= iso(hoy + dt.timedelta(days=DIAS_SERIE_UI)))
     for a, b in zip(ventana, ventana[1:]):
         if abs(serie[b] / serie[a] - 1) > 0.005:
             return errores.append(f"UI: salto raro en la serie entre {a} y {b}")
     if nuevo != ui["valor"]:
         cambios.append(f"UI {fmt(ui['valor'], 4)} → {fmt(nuevo, 4)} (INE {fecha})")
     ui.update(valor=nuevo, fecha=fecha, norma="INE, valor diario", fuente=UI_URL)
-    ui["serie"] = {f: serie[f] for f in ventana if f > fecha}
+    ui["serie"] = {f: serie[f] for f in ventana if f != fecha}
 
 
 # ---------- BPC ----------
@@ -160,7 +170,7 @@ def actualizar_ur(v: dict, hoy: dt.date) -> None:
         pagina = bajar(UR_URL, "VALORES_UR_HTML").decode("latin-1")
     except Exception as e:  # noqa: BLE001
         return errores.append(f"UR: no pude bajar la tabla de IMPO ({e})")
-    encontrado = None
+    meses_ur: dict[str, tuple[float, str]] = {}
     for tabla in re.findall(r"<table[^>]*>(.*?)</table>", pagina, re.S | re.I):
         anio = re.search(r"<caption>\s*A\S*O\s+(\d{4})", tabla, re.I)
         if not anio:
@@ -173,24 +183,22 @@ def actualizar_ur(v: dict, hoy: dt.date) -> None:
             m = re.search(r"([\d.]+,\d{2})", celdas[1])
             dec = re.search(r"(\d+)\s*/\s*(\d{3})", celdas[4])
             if mes in MESES and m and dec:
-                encontrado = (f"{anio.group(1)}-{MESES.index(mes) + 1:02d}", float(m.group(1).replace(".", "").replace(",", ".")), f"Decreto {dec.group(1)}/{dec.group(2)}")
-        if encontrado:
-            break  # la primera tabla con datos es la del año más reciente
-    if not encontrado:
+                meses_ur[f"{anio.group(1)}-{MESES.index(mes) + 1:02d}"] = (float(m.group(1).replace(".", "").replace(",", ".")), f"Decreto {dec.group(1)}/{dec.group(2)}")
+    if not meses_ur:
         return errores.append("UR: no encontré valores en la tabla de IMPO (¿cambió el formato?)")
-    mes, valor, norma = encontrado
     ur = v["ur"]
-    if mes < ur["mes"]:
-        return errores.append(f"UR: IMPO muestra {mes}, anterior al {ur['mes']} que ya tenía la app")
-    if mes == ur["mes"]:
-        if abs(valor - ur["valor"]) > 0.005:
-            errores.append(f"UR: IMPO da {valor} para {mes} y la app tenía {ur['valor']}; no cambio nada")
-        return
-    meses = (int(mes[:4]) - int(ur["mes"][:4])) * 12 + int(mes[5:]) - int(ur["mes"][5:])
-    if abs(valor / ur["valor"] - 1) > 0.03 * meses or not 1500 <= valor <= 5000:
-        return errores.append(f"UR: {valor} para {mes} cambia demasiado respecto de {ur['valor']}; no lo cargo")
-    cambios.append(f"UR {fmt(ur['valor'], 2)} → {fmt(valor, 2)} ({mes}, {norma})")
-    ur.update(valor=valor, mes=mes, norma=norma, fuente=UR_URL)
+    actual = meses_ur.get(ur["mes"])
+    if not actual or abs(actual[0] - ur["valor"]) > 0.005:
+        return errores.append(f"UR: IMPO da {actual and actual[0]} para {ur['mes']} y la app tenía {ur['valor']}; no cambio nada")
+    # todos los meses nuevos, en orden: si se publicaron dos juntos, ninguno se saltea
+    for mes in sorted(m for m in meses_ur if m > ur["mes"]):
+        valor, norma = meses_ur[mes]
+        meses = (int(mes[:4]) - int(ur["mes"][:4])) * 12 + int(mes[5:]) - int(ur["mes"][5:])
+        if mes > iso(hoy)[:7] or abs(valor / ur["valor"] - 1) > 0.03 * meses or not 1500 <= valor <= 5000:
+            return errores.append(f"UR: {valor} para {mes} no es razonable después de {ur['valor']} ({ur['mes']}); no lo cargo")
+        cambios.append(f"UR {fmt(ur['valor'], 2)} → {fmt(valor, 2)} ({mes}, {norma})")
+        archivar(ur)
+        ur.update(valor=valor, mes=mes, norma=norma, fuente=UR_URL)
 
 
 # ---------- BPS ----------
@@ -208,12 +216,10 @@ def filas_bps(pagina: str) -> list[list[str]]:
     return filas
 
 
-def vigente_en(x: dict, dia: str) -> float:
-    r = (x.get("desde", ""), x["valor"])
-    for p in x.get("proximos", []):
-        if r[0] < p["desde"] <= dia:
-            r = (p["desde"], p["valor"])
-    return r[1]
+def vigente_en(x: dict, dia: str) -> float | None:
+    """El valor que la app usa ese día, con la misma regla que serieDe en src/lib/valores.ts: ninguno pasa del 31/12."""
+    rigen = [p for p in [*x.get("anteriores", []), x, *x.get("proximos", [])] if p["desde"] <= dia]
+    return rigen[-1]["valor"] if rigen and rigen[-1]["desde"][:4] == dia[:4] else None
 
 
 def actualizar_bps(v: dict, hoy: dt.date) -> None:
@@ -244,7 +250,8 @@ def actualizar_bps(v: dict, hoy: dt.date) -> None:
     # tope de los aportes jubilatorios: el que cambia lo carga la tarea
     tope = v["topeJub"]
     for mes, valor in serie(r"Topes Art.*16\.?713.*- *C\b"):
-        if valor == tope["valor"]:
+        # igual al que la app usa ese mes, o al del año pasado que el BPS todavía no cambió
+        if valor in (vigente_en(tope, f"{mes}-01"), tope["valor"]):
             continue
         desde = f"{mes}-01"
         if desde <= tope["desde"]:
@@ -261,7 +268,10 @@ def actualizar_bps(v: dict, hoy: dt.date) -> None:
     for clave, prefijo in (("bpc", "Base de Prestaciones y Contribuciones"), ("smn", "Salario m.nimo nacional")):
         for mes, valor in serie(prefijo):
             app = vigente_en(v[clave], f"{mes}-01")
-            if abs(valor - app) > 0.5:
+            if app is None:
+                if valor != v[clave]["valor"]:
+                    errores.append(f"BPS: {clave.upper()} de {mes} es {fmt(valor, 0)} y la app todavía no tiene la de ese año; revisar")
+            elif abs(valor - app) > 0.5:
                 errores.append(f"BPS: {clave.upper()} de {mes} es {fmt(valor, 0)} y la app tiene {fmt(app, 0)}; revisar")
     for mes, valor in serie("Unidad Reajustable"):
         if mes == v["ur"]["mes"] and abs(valor - v["ur"]["valor"]) > 0.005:
@@ -292,7 +302,7 @@ def actualizar_bps(v: dict, hoy: dt.date) -> None:
 # ---------- vigencias ----------
 def archivar(x: dict) -> None:
     """El valor que deja de regir pasa a "anteriores": la app calcula también para fechas pasadas."""
-    x.setdefault("anteriores", []).append({k: x[k] for k in ("valor", "desde", "norma", "fuente")})
+    x.setdefault("anteriores", []).append({k: x[k] for k in ("valor", "desde", "mes", "norma", "fuente") if k in x})
 
 
 def promover(v: dict, hoy: dt.date) -> None:
@@ -318,12 +328,22 @@ def main() -> int:
         hoy = dt.date.fromisoformat(os.environ["VALORES_HOY"])
     with open(ruta, encoding="utf-8") as f:
         v = json.load(f)
-    actualizar_ui(v, hoy)
-    actualizar_bpc(v, hoy)
-    actualizar_ur(v, hoy)
-    actualizar_bps(v, hoy)
+    # primero lo que ya estaba fijado: el control del BPS compara contra lo que rige hoy
     promover(v, hoy)
+    for nombre, paso in (("UI", actualizar_ui), ("BPC", actualizar_bpc), ("UR", actualizar_ur), ("BPS", actualizar_bps)):
+        antes, n = copy.deepcopy(v), len(cambios)
+        try:
+            paso(v, hoy)
+        except Exception as e:  # noqa: BLE001 — una fuente rota no frena a las demás ni deja un valor a medias
+            v.clear()
+            v.update(antes)
+            del cambios[n:]
+            errores.append(f"{nombre}: la página o planilla no tiene la forma esperada ({type(e).__name__}: {e})")
+    promover(v, hoy)  # y lo nuevo que ya rige
     v["revisado"] = iso(hoy)
+    v.pop("sinConfirmar", None)
+    if errores:
+        v["sinConfirmar"] = list(dict.fromkeys(e.split(":")[0] for e in errores))
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(v, f, ensure_ascii=False, indent=2)
         f.write("\n")

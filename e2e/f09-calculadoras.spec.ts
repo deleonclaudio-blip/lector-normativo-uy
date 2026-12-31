@@ -120,9 +120,9 @@ test("F09-H4 donación inoficiosa: $0 es un dato, vacío no", async ({ page }) =
   await expect(main).toContainText("Completá el líquido hereditario");
 });
 
-// Valores con vigencia: 2026 está revisado; para 2027 la BPC, los aportes y la tabla del BPS no están cargados
+// Valores con vigencia: 2026 está revisado; para una fecha lejana no hay nada cargado (sirve también cuando se carguen los de 2027)
 const FIN_2026 = "2026-12-31";
-const INICIO_2027 = "2027-01-01";
+const SIN_VALORES = "2099-01-01";
 
 test("F09-H5 salario: usa la BPC y los aportes de la fecha; si faltan, avisa y los pide", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 31, 12));
@@ -138,25 +138,37 @@ test("F09-H5 salario: usa la BPC y los aportes de la fecha; si faltan, avisa y l
   await expect(main).toContainText("BPS jubilación (15%)");
   await expect(main).toContainText("BPS FONASA (4,5%)");
 
-  await page.getByLabel("Fecha del cálculo").fill(INICIO_2027);
+  await page.getByLabel("Fecha del cálculo").fill(SIN_VALORES);
   await expect(bpc).toHaveValue("");
-  await expect(main).toContainText("Falta la BPC para el 01/01/2027");
-  await expect(main).toContainText("Faltan las tasas de aportes para el 01/01/2027");
+  await expect(main).toContainText("Falta la BPC para el 01/01/2099");
+  await expect(main).toContainText("Tasas de aportes fijadas por ley: Leyes 16.713 art. 181"); // no vencen
+  await expect(main).toContainText(/última revisión: \d{2}\/\d{2}\/\d{4}/);
+  await expect(page.getByLabel("Jubilatorio personal")).toHaveCount(0);
+  await expect(main).toContainText("Falta la tasa del Fondo de Garantía para el 01/01/2099");
   await expect(main).not.toContainText("BPS jubilación (");
   await checkA11y(page, "salario sin valores revisados");
   await bpc.fill("7000");
   await expect(main).toContainText("Faltan las tasas de aportes: completalas");
-  for (const [campo, x] of [["Jubilatorio personal", "15"], ["FONASA personal", "4.5"], ["FRL personal", "0.1"], ["Jubilatorio patronal", "7.5"], ["FONASA patronal", "5"], ["FRL patronal", "0.1"]])
-    await page.getByLabel(campo).fill(x);
-  await expect(main).not.toContainText("BPS jubilación ("); // falta uno: todavía no
   await page.getByLabel("Fondo de garantía").fill("0.025");
-  await expect(main).toContainText("Falta el tope jubilatorio para el 01/01/2027");
+  await expect(main).toContainText("Falta el tope jubilatorio para el 01/01/2099");
   await expect(main).not.toContainText("BPS jubilación (");
   await page.getByLabel("Tope de los aportes jubilatorios ($)").fill("300000");
   await expect(main).toContainText("BPS jubilación (15%)");
+  await expect(main).toContainText("BPS FONASA (4,5%)");
+
+  // antes de 2019 no hay ninguna revisada: se piden todas
+  await page.getByLabel("Fecha del cálculo").fill("2018-12-31");
+  await expect(main).toContainText("Faltan las tasas de aportes para el 31/12/2018");
+  await bpc.fill("3848");
+  await page.getByLabel("Tope de los aportes jubilatorios ($)").fill("150000");
+  for (const [campo, x] of [["Jubilatorio personal", "15"], ["FONASA personal", "4.5"], ["FRL personal", "0.1"], ["Jubilatorio patronal", "7.5"], ["FONASA patronal", "5"], ["FRL patronal", "0.1"]])
+    await page.getByLabel(campo).fill(x);
+  await expect(main).not.toContainText("BPS jubilación ("); // falta una: todavía no
+  await page.getByLabel("Fondo de garantía").fill("0.025");
+  await expect(main).toContainText("BPS jubilación (15%)");
 
   await page.getByLabel("Fecha del cálculo").fill(FIN_2026);
-  await expect(bpc).toHaveValue("6864"); // lo escrito para 2027 no se arrastra
+  await expect(bpc).toHaveValue("6864"); // lo escrito para la otra fecha no se arrastra
 });
 
 test("F09-H6 BPC según la fecha en todas las calculadoras que la usan", async ({ page }) => {
@@ -176,9 +188,9 @@ test("F09-H6 BPC según la fecha en todas las calculadoras que la usan", async (
     await page.getByLabel(fecha, { exact: true }).fill(FIN_2026);
     await expect(bpc, href).toHaveValue("6864");
     await expect(main).not.toContainText("Falta la BPC");
-    await page.getByLabel(fecha, { exact: true }).fill(INICIO_2027);
+    await page.getByLabel(fecha, { exact: true }).fill(SIN_VALORES);
     await expect(bpc, href).toHaveValue("");
-    await expect(main).toContainText("Falta la BPC para el 01/01/2027");
+    await expect(main).toContainText("Falta la BPC para el 01/01/2099");
     await expect(main).not.toContainText(/6\.864|48\.048|61\.776/);
     if (href !== "/calcular/valores") await expect(main).toContainText("Falta la BPC: completala");
     await bpc.fill("7000");
@@ -193,8 +205,8 @@ test("F09-H7 tabla del BPS y Valores tributarios según la fecha", async ({ page
   const mes = page.getByLabel("Mes de cargo (cualquier día)");
   await mes.fill(FIN_2026);
   await expect(main).toContainText(/Total a pagar\s*\$\s*10\.504/);
-  await mes.fill(INICIO_2027);
-  await expect(main).toContainText("Falta la tabla del BPS para el 01/01/2027");
+  await mes.fill(SIN_VALORES);
+  await expect(main).toContainText("Falta la tabla del BPS para el 01/01/2099");
   await expect(main).not.toContainText("Total a pagar");
   await checkA11y(page, "BPS sin tabla");
   await page.getByLabel("Total según la tabla del BPS ($)").fill("11000");
@@ -208,16 +220,16 @@ test("F09-H7 tabla del BPS y Valores tributarios según la fecha", async ({ page
   await expect(main).toContainText("$ 25.383");
   await expect(main).toContainText("7 BPC / mes ($ 48.048)");
   await checkA11y(page, "valores tributarios");
-  await page.getByLabel("Fecha", { exact: true }).fill(INICIO_2027);
+  await page.getByLabel("Fecha", { exact: true }).fill("2027-01-01");
   await expect(main).not.toContainText("$ 25.383");
   await expect(main).toContainText("$ 26.300");
   await expect(main).toContainText("Decreto 333/026 art. 1");
-  await expect(main).toContainText("Falta la BPC para el 01/01/2027"); // la BPC de 2027 no está publicada
+  await expect(main).not.toContainText("6.864"); // la BPC de 2026 no pasa a 2027
   await page.getByLabel("Fecha", { exact: true }).fill("2027-06-30");
   await expect(main).toContainText("$ 26.300");
   await page.getByLabel("Fecha", { exact: true }).fill("2027-07-01");
   await expect(main).toContainText("$ 27.150");
-  await page.getByLabel("Fecha", { exact: true }).fill("2028-01-01");
+  await page.getByLabel("Fecha", { exact: true }).fill(SIN_VALORES);
   await expect(main).not.toContainText("$ 27.150");
   await expect(main).toContainText("sin valor revisado a esa fecha: ver IMPO");
   await page.getByLabel("BPC a esa fecha ($)").fill("7000");
@@ -263,8 +275,12 @@ test("F09-H9 liquidación: descuentos según la fecha de egreso", async ({ page 
   await page.getByLabel("Fecha de ingreso").fill("2021-01-01");
   await page.getByLabel("Fecha de egreso").fill(FIN_2026);
   await expect(main).toContainText("Salario vacacional (líquido, 80.4%)");
-  await page.getByLabel("Fecha de egreso").fill(INICIO_2027);
-  await expect(page.getByRole("status")).toContainText("No hay tasas de aportes revisadas para el 01/01/2027");
+  await expect(main).toContainText("última revisión");
+  await page.getByLabel("Fecha de egreso").fill("2027-01-01"); // las tasas fijadas por ley no vencen
+  await expect(main).toContainText("Salario vacacional (líquido, 80.4%)");
+  await page.getByLabel("Fecha de ingreso").fill("2015-01-01");
+  await page.getByLabel("Fecha de egreso").fill("2018-12-31");
+  await expect(page.getByRole("status")).toContainText("No hay tasas de aportes revisadas para el 31/12/2018");
   await expect(main).not.toContainText("Salario vacacional (líquido");
   await page.getByLabel("Descuentos personales (%)").fill("20");
   await expect(main).toContainText("Salario vacacional (líquido, 80.0%)");
@@ -327,6 +343,9 @@ test("F09-E4 intereses: el recargo por mora del BPS es 0,80% mensual capitalizab
   await expect(page.locator("main")).toContainText("9.910");
   await expect(page.locator("main")).toContainText("Usalo solo para deudas con el BPS");
   await expect(page.locator("main")).toContainText("Para otros meses puede ser distinto");
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await page.getByLabel("Fecha de pago").fill("2099-01-01");
+  await expect(page.getByRole("status")).toContainText("El recargo del BPS no está revisado para el 01/01/2099");
   await page.getByLabel("Tasa", { exact: true }).selectOption("legal"); // vuelve al D.L. 14.500 completo
   await expect(page.getByLabel("Modalidad")).toHaveValue("simple");
   await expect(page.getByLabel("Valor sobre el que corre el interés")).toHaveValue("ipc");
