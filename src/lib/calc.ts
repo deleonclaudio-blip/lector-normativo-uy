@@ -1,3 +1,5 @@
+import type { TasasFonasa } from "@/lib/valores";
+
 export function fmt(n: number): string {
   return new Intl.NumberFormat("es-UY", {
     style: "currency",
@@ -63,13 +65,14 @@ export function deduccionHijosMensual(hijos: number, hijosDiscapacidad: number, 
 }
 
 /**
- * FONASA personal (BPS, tasas vigentes): con remuneración de hasta 2,5 BPC, 3% (5% con cónyuge a cargo);
- * por encima: 4,5% sin hijos, 6% con hijos, 6,5% con cónyuge, 8% con cónyuge e hijos.
+ * FONASA personal, en fracción: la tasa depende de si la remuneración supera 2,5 BPC y de la situación familiar.
+ * Las tasas (en %) salen de lib/valores.ts, según la fecha.
  */
-export function tasaFonasaPersonal(nominalMensual: number, bpc: number, conyuge: boolean, conHijos: boolean): number {
-  if (nominalMensual <= 2.5 * bpc) return conyuge ? 0.05 : 0.03;
-  if (conyuge) return conHijos ? 0.08 : 0.065;
-  return conHijos ? 0.06 : 0.045;
+export function tasaFonasaPersonal(nominalMensual: number, bpc: number, conyuge: boolean, conHijos: boolean, t: TasasFonasa): number {
+  const { hasta25Bpc: a, mas25Bpc: b } = t;
+  if (nominalMensual <= 2.5 * bpc) return (conyuge ? a.conConyuge : a.sinConyuge) / 100;
+  if (conyuge) return (conHijos ? b.conyugeHijos : b.conyuge) / 100;
+  return (conHijos ? b.hijos : b.solo) / 100;
 }
 
 /**

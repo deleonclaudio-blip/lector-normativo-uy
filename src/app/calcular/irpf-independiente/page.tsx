@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
+import { AvisoEscalas, CampoBpc, useBpc } from "@/components/Valores";
 import { deduccionHijosMensual, fmt, irpfCat2, tasaDeducciones, pos } from "@/lib/calc";
 
 interface Inputs {
@@ -9,16 +9,14 @@ interface Inputs {
   aportesMes: string;
   retencionesMes: string;
   hijos: string;
-  bpc: string;
 }
 
-function calc(i: Inputs) {
+function calc(i: Inputs, bpc: number) {
   const ing = pos(i.ingresosMes) || 0;
   const aportes = Math.max(0, pos(i.aportesMes) || 0);
   const ret = Math.max(0, pos(i.retencionesMes) || 0);
   const hijos = Math.max(0, parseInt(i.hijos) || 0);
-  const bpc = pos(i.bpc) || BPC();
-  if (!ing) return null;
+  if (!ing || !bpc) return null;
 
   // Renta computable: ingresos menos 30% de gastos fictos (T.O. 2023, Título 7, art. 45)
   const gastosFictos = ing * 0.30;
@@ -38,8 +36,9 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function IrpfIndependientePage() {
-  const [s, setS] = useState<Inputs>({ ingresosMes: "", aportesMes: "", retencionesMes: "0", hijos: "0", bpc: paraInput(BPC()) });
-  const r = useMemo(() => calc(s), [s]);
+  const [s, setS] = useState<Inputs>({ ingresosMes: "", aportesMes: "", retencionesMes: "0", hijos: "0" });
+  const b = useBpc();
+  const r = useMemo(() => calc(s, b.bpc), [s, b.bpc]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -70,17 +69,15 @@ export default function IrpfIndependientePage() {
             <label htmlFor="irpf-independiente-3" className={lbl}>Hijos menores a cargo</label>
             <input id="irpf-independiente-3" className={inp} type="number" min="0" placeholder="0" value={s.hijos} onChange={e => setS(p => ({ ...p, hijos: e.target.value }))} />
           </div>
-          <div>
-            <label htmlFor="irpf-independiente-4" className={lbl}>BPC vigente ($)</label>
-            <input id="irpf-independiente-4" className={inp} type="number" min="0" placeholder={paraInput(BPC())} value={s.bpc} onChange={e => setS(p => ({ ...p, bpc: e.target.value }))} />
-          </div>
+          <CampoBpc id="irpf-independiente-4" b={b} />
         </div>
+        <AvisoEscalas fecha={b.fecha} />
       </div>
 
       <div className="rounded border border-line bg-surface p-4 space-y-1">
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// anticipo</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Completá los ingresos para ver el cálculo.</p>
+          <p className="font-mono text-xs text-ink-muted">{b.bpc ? "Completá los ingresos para ver el cálculo." : "Falta la BPC: completala para ver el cálculo."}</p>
         ) : (
           <>
             {[

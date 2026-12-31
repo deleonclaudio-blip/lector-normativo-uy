@@ -1,3 +1,4 @@
+import { textoTipo } from "@/lib/judgmentType";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -244,12 +245,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
             <>
               <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Sede</dt>
               <dd className="font-mono text-xs text-ink">{judgment.court}</dd>
-              {judgment.judgmentType && (
-                <>
-                  <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Tipo</dt>
-                  <dd className="font-mono text-xs text-ink">Sentencia {judgment.judgmentType}</dd>
-                </>
-              )}
+              <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Tipo</dt>
+              <dd className="font-mono text-xs text-ink">{judgment.judgmentType ? "Sentencia " : ""}{textoTipo(judgment.judgmentType, judgment.judgmentTypeAuto)}</dd>
               {judgment.decidedAt && (
                 <>
                   <dt className="font-mono text-xs uppercase tracking-wide text-ink-muted">Fecha</dt>

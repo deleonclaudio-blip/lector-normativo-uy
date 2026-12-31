@@ -317,6 +317,15 @@ describe("historia jurisprudencial", () => {
     expect(instanceOf("Juzgado Letrado de Rivera 2º")).toBe("Primera instancia");
     expect(instanceOf("Tribunal de Apelaciones en lo Penal 4º")).toBe("Segunda instancia");
     expect(instanceOf("Fiscalía")).toBeNull();
+    // las formas de la BJN, con y sin tildes, puntos y espacios
+    for (const t of ["Tribunal Apelaciones Penal 1º Tº", "Tribunal Apelaciones Familia 2 T", "TRIBUNAL DE APELACIONES EN LO CIVIL DE 1º TURNO", "Tribunal  Apelaciones Trabajo 2ºT", "TAC 7°"]) {
+      expect(instanceOf(t), t).toBe("Segunda instancia");
+    }
+    for (const t of ["Jdo.Ldo.Tacuarembó 1º Tº", "Jdo. Ldo. De Florida de 4° T", "Jdo Ldo Tacuarembo 1", "Juzgado Letrado de Tacuarembó", "JUZGADO LETRADO DE TACUAREMBO", "Sr. Jdo. Ldo. Paysandú"]) {
+      expect(instanceOf(t), t).toBe("Primera instancia");
+    }
+    expect(instanceOf("Suprema Corte de Justicia")).toBe("Suprema Corte");
+    expect(instanceOf("Tribunal de lo Contencioso Administrativo")).toBeNull();
   });
 });
 

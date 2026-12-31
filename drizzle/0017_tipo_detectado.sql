@@ -1,0 +1,1 @@
+ALTER TABLE `judgments` ADD `judgment_type_auto` integer;

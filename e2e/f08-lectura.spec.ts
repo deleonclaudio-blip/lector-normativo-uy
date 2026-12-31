@@ -1,4 +1,12 @@
+import type { Page } from "@playwright/test";
 import { expect, hydrated, test } from "./fixtures";
+
+/** El artículo guardado como posición de lectura en este navegador. */
+const guardada = (page: Page) =>
+  page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith("lector:posicion:"));
+    return k ? (JSON.parse(localStorage.getItem(k)!) as { anchor: string }).anchor : null;
+  });
 
 test.describe("F08 punto de lectura", () => {
   test("F08-H1 seguir leyendo en el inicio y al reabrir", async ({ page }) => {
@@ -34,5 +42,44 @@ test.describe("F08 punto de lectura", () => {
     expect(reached).toBe(true);
     await page.keyboard.press("Enter");
     await expect(page.locator("#art-266")).toBeInViewport();
+  });
+
+  test("F08-E2 moverse antes de que la página termine de cargar también guarda la posición", async ({ page }) => {
+    // el código de la app se retiene hasta después del movimiento: es lo que pasa en un equipo o una red lentos
+    let soltar = () => {};
+    const retenido = new Promise<void>((r) => (soltar = r));
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await retenido;
+      await route.continue();
+    });
+    await page.goto("/buscar?q=cpp 266", { waitUntil: "commit" });
+    await expect(page.locator("#art-266")).toBeInViewport();
+    const antes = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(antes);
+    soltar();
+    await expect.poll(() => guardada(page)).toBe("art-266");
+  });
+
+  test("F08-E3 salir enseguida después de moverse no pierde la posición", async ({ page }) => {
+    await page.goto("/buscar?q=cpp 266");
+    await hydrated(page);
+    const antes = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => page.evaluate(() => scrollY), { intervals: [10] }).toBeGreaterThan(antes);
+    await page.goto("/");
+    expect(await guardada(page)).toBe("art-266");
+  });
+
+  test("F08-E4 abrir un artículo sin moverse no pisa la posición guardada", async ({ page }) => {
+    await page.goto("/buscar?q=cpp 266");
+    await hydrated(page);
+    await page.mouse.wheel(0, 40);
+    await expect.poll(() => guardada(page)).toBe("art-266");
+    await page.goto("/buscar?q=cpp 81");
+    await hydrated(page);
+    await expect(page.locator("#art-81")).toBeInViewport();
+    await page.goto("/");
+    expect(await guardada(page)).toBe("art-266");
   });
 });

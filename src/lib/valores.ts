@@ -1,56 +1,153 @@
-// Valores que usan las calculadoras (BPC, salario mínimo, UI, UR), en un solo lugar: src/data/valores.json.
-// La tarea programada de los lunes actualiza ese archivo; validarValores() lo controla en las pruebas,
-// así que un valor fuera de rango o sin fuente oficial frena la publicación.
+/**
+ * Valores oficiales que cambian con el tiempo: un solo sistema, con vigencia y fuente.
+ * - BPC, salario mínimo, tope jubilatorio, UI y UR: en src/data/valores.json, que actualiza la tarea de los lunes.
+ * - Tasas de aportes, tabla de unipersonales y recargo del BPS: acá abajo; la tarea avisa si el BPS las cambia.
+ * Cada valor rige de `desde` a `hasta`. Fuera de esas fechas no hay valor: la app avisa y lo pide, nunca usa el anterior
+ * por su cuenta ni estima uno.
+ */
 import datos from "@/data/valores.json";
 
-export interface Valor {
+export interface Vigente<T> {
+  desde: string; // AAAA-MM-DD, inclusive
+  hasta: string; // AAAA-MM-DD, inclusive
+  valor: T;
+  norma: string;
+  fuente: string;
+}
+
+/** Un valor tal como está en valores.json. */
+export interface Dato {
   valor: number;
   desde?: string; // AAAA-MM-DD desde cuando rige
   fecha?: string; // AAAA-MM-DD del dato (UI, que cambia cada día)
   mes?: string; // AAAA-MM (UR, que cambia cada mes)
   norma: string;
   fuente: string;
-  proximos?: Valor[]; // valores ya fijados que rigen más adelante (por ejemplo, el salario mínimo de enero y el de julio)
-  serie?: Record<string, number>; // UI: valores de los próximos días (AAAA-MM-DD → valor), publicados de antemano por el INE
+  anteriores?: Dato[]; // los que rigieron antes, del más viejo al más nuevo
+  proximos?: Dato[]; // ya fijados, que rigen más adelante
+  serie?: Record<string, number>; // UI: próximos días (AAAA-MM-DD → valor), publicados de antemano por el INE
 }
 
 export interface Valores {
   revisado: string;
-  bpc: Valor;
-  smn: Valor;
-  ui: Valor;
-  ur: Valor;
-  /** tope de los aportes jubilatorios, personal y patronal (Decreto 399/995, art. 48) */
-  topeJub: Valor;
+  bpc: Dato;
+  smn: Dato;
+  ui: Dato;
+  ur: Dato;
+  /** tope de los aportes jubilatorios, personal y patronal */
+  topeJub: Dato;
 }
 
 export const VALORES = datos as Valores;
 
-const hoyIso = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" });
-
-/** El valor que rige hoy: el último de los próximos cuya fecha ya llegó, o el actual. */
-export function vigente(v: Valor, hoy = hoyIso()): Valor {
-  let r = v;
-  for (const p of v.proximos ?? []) if (p.desde && p.desde <= hoy && (!r.desde || p.desde > r.desde)) r = p;
-  return r;
+/** El valor que rige en esa fecha; null si no hay uno revisado. */
+export function valorEn<T>(serie: Vigente<T>[], fecha: string): Vigente<T> | null {
+  return serie.find((v) => fecha >= v.desde && fecha <= v.hasta) ?? null;
 }
 
-/** La UI del día: la de la serie del INE si llega hasta hoy; si no, el último valor guardado. */
-export function uiDelDia(v: Valor = VALORES.ui, hoy = hoyIso()): { valor: number; fecha: string } {
-  let r = { valor: v.valor, fecha: v.fecha ?? "" };
-  for (const [f, n] of Object.entries(v.serie ?? {})) if (f <= hoy && f > r.fecha) r = { valor: n, fecha: f };
-  return r;
+const diaAntes = (f: string) => new Date(Date.parse(f) - 86_400_000).toISOString().slice(0, 10);
+
+/** BPC, salario mínimo y tope se fijan por año: cada uno rige hasta el día antes del siguiente y nunca más allá del 31/12. */
+export function serieDe(d: Dato): Vigente<number>[] {
+  const xs = [...(d.anteriores ?? []), d, ...(d.proximos ?? [])];
+  return xs.map((x, i) => {
+    const finDeAnio = `${x.desde!.slice(0, 4)}-12-31`;
+    const siguiente = xs[i + 1] ? diaAntes(xs[i + 1].desde!) : finDeAnio;
+    return { desde: x.desde!, hasta: siguiente < finDeAnio ? siguiente : finDeAnio, valor: x.valor, norma: x.norma, fuente: x.fuente };
+  });
 }
 
-export const BPC = () => vigente(VALORES.bpc).valor;
-export const UI = () => uiDelDia().valor;
-export const UI_FECHA = () => uiDelDia().fecha;
-export const UR = () => vigente(VALORES.ur).valor;
-export const SMN = () => vigente(VALORES.smn).valor;
-export const TOPE_JUB = () => vigente(VALORES.topeJub).valor;
+/** Base de Prestaciones y Contribuciones, en pesos. */
+export const BPC = serieDe(VALORES.bpc);
+/** Salario mínimo nacional mensual, en pesos. */
+export const SMN = serieDe(VALORES.smn);
+/** Tope de los aportes jubilatorios, en pesos por mes. */
+export const TOPE_JUB = serieDe(VALORES.topeJub);
 
-/** Para inputs type=number: punto decimal, sin separador de miles. */
-export const paraInput = (n: number) => String(n);
+/** La UI de ese día exacto, si el INE ya la publicó y está cargada; si no, null. */
+export function uiEn(fecha: string, ui: Dato = VALORES.ui): { valor: number; fecha: string } | null {
+  const valor = fecha === ui.fecha ? ui.valor : ui.serie?.[fecha];
+  return valor ? { valor, fecha } : null;
+}
+
+/** Tasas de FONASA personal, en %: [sin cónyuge a cargo, con cónyuge a cargo], sin y con hijos. */
+export interface TasasFonasa {
+  hasta25Bpc: { sinConyuge: number; conConyuge: number };
+  mas25Bpc: { solo: number; hijos: number; conyuge: number; conyugeHijos: number };
+}
+
+/** Aportes de un dependiente de Industria y Comercio, en %. */
+export interface TasasAportes {
+  jubilatorio: number;
+  frl: number;
+  fonasa: TasasFonasa;
+  jubilatorioPatronal: number;
+  fonasaPatronal: number;
+  frlPatronal: number;
+  garantia: number;
+}
+
+export const APORTES: Vigente<TasasAportes>[] = [
+  {
+    // la más nueva de estas tasas rige desde 2019 (FRL y Fondo de Garantía)
+    desde: "2019-01-01",
+    hasta: "2026-12-31",
+    valor: {
+      jubilatorio: 15, // Ley 16.713 art. 181
+      frl: 0.1, // Ley 19.689 art. 17: Fondo de Reconversión Laboral, 0,10% desde el 1/1/2019
+      fonasa: { hasta25Bpc: { sinConyuge: 3, conConyuge: 5 }, mas25Bpc: { solo: 4.5, hijos: 6, conyuge: 6.5, conyugeHijos: 8 } }, // BPS, tasas FONASA
+      jubilatorioPatronal: 7.5, // Ley 18.083 art. 87
+      fonasaPatronal: 5, // Ley 18.211 art. 61
+      frlPatronal: 0.1, // Ley 19.689 art. 17
+      garantia: 0.025, // Ley 19.690 art. 10
+    },
+    norma: "Leyes 16.713 art. 181, 18.083 art. 87, 18.211 arts. 61 y 66, 19.689 art. 17 (FRL) y 19.690 art. 10; tasas de FONASA según el BPS",
+    fuente: "https://www.bps.gub.uy/10314/tasas-fonasa.html",
+  },
+];
+
+/** Escalas del IRPF y del IASS y demás tasas del T.O. 2023 (en lib/calc.ts): hasta cuándo están revisadas. */
+export const ESCALAS_REVISADAS_HASTA = "2026-12-31";
+
+export interface CategoriaUnipersonal {
+  cat: string;
+  bfc: number;
+  gravado: number;
+  /** SS 1, SS 15, SS 16, SS 17, SS 2/28/29/30 y no beneficiario del SNS (SS 9/99) */
+  totales: [number, number, number, number, number, number];
+}
+
+/** BPS, Industria y Comercio: empresas unipersonales sin dependientes. Pesos por mes. */
+export const UNIPERSONAL: Vigente<CategoriaUnipersonal[]>[] = [
+  {
+    desde: "2026-01-01",
+    hasta: "2026-12-31",
+    valor: [
+      { cat: "1.a", bfc: 11, gravado: 20328, totales: [9502, 8833, 10394, 9725, 5143, 4594] },
+      { cat: "2.a", bfc: 15, gravado: 27719, totales: [11173, 10504, 12065, 11396, 6814, 6265] },
+      { cat: "3.a", bfc: 20, gravado: 36959, totales: [13261, 12592, 14153, 13484, 8902, 8353] },
+      { cat: "4.a", bfc: 25, gravado: 46199, totales: [15349, 14680, 16241, 15572, 10990, 10441] },
+      { cat: "5.a", bfc: 30, gravado: 55439, totales: [17437, 16768, 18329, 17660, 13078, 12529] },
+      { cat: "6.a", bfc: 36, gravado: 66527, totales: [19944, 19275, 20836, 20167, 15585, 15036] },
+      { cat: "7.a", bfc: 42, gravado: 77614, totales: [22449, 21780, 23341, 22672, 18090, 17541] },
+      { cat: "8.a", bfc: 48, gravado: 88702, totales: [24955, 24286, 25847, 25178, 20596, 20047] },
+      { cat: "9.a", bfc: 54, gravado: 99790, totales: [27461, 26792, 28353, 27684, 23102, 22553] },
+      { cat: "10.a", bfc: 60, gravado: 110878, totales: [29967, 29298, 30859, 30190, 25608, 25059] },
+    ],
+    norma: "Tabla del BPS, vigencia enero de 2026",
+    fuente: "https://www.bps.gub.uy/6665/industria-y-comercio.html",
+  },
+];
+
+/**
+ * Recargo por mora del BPS, en % mensual capitalizable cada cuatro meses. Es el del mes revisado: cambia, y para otros
+ * períodos hay que verificarlo.
+ */
+export const MORA_BPS: Vigente<number>[] = [
+  { desde: "2026-12-01", hasta: "2026-12-31", valor: 0.8, norma: "BPS, «Valores actuales»", fuente: "https://www.bps.gub.uy/5478/valores-actuales.html" },
+];
+/** Tasa anual efectiva: tres capitalizaciones de cuatro meses, en %. */
+export const moraBpsAnual = (mensual: number) => Math.round((Math.pow(1 + (4 * mensual) / 100, 3) - 1) * 10_000) / 100;
 
 /** "6,7389" / "1.948,97" / "6.864" */
 export const fmtValor = (n: number, decimales = 0) =>
@@ -89,7 +186,7 @@ export function fuenteOficial(url: string): boolean {
 
 const dias = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86400000;
 
-function validarUno(nombre: keyof typeof RANGOS, v: Valor, revisado: string, errores: string[], esProximo = false) {
+function validarUno(nombre: keyof typeof RANGOS, v: Dato, revisado: string, errores: string[], esProximo = false) {
   const p = esProximo ? `${nombre}.proximo` : nombre;
   const [min, max, dec] = RANGOS[nombre];
   if (typeof v?.valor !== "number" || !Number.isFinite(v.valor)) return void errores.push(`${p}: falta el valor numérico`);
@@ -117,6 +214,13 @@ function validarUno(nombre: keyof typeof RANGOS, v: Valor, revisado: string, err
       if (salto > 0.25) errores.push(`${p}.proximos[${i}]: cambia ${(salto * 100).toFixed(1)}% respecto del anterior, demasiado`);
       previo = x;
     }
+  }
+  let antes: Dato | null = null;
+  for (const [i, x] of (v.anteriores ?? []).entries()) {
+    validarUno(nombre, x, revisado, errores, true);
+    if (antes?.desde && x.desde && x.desde <= antes.desde) errores.push(`${p}.anteriores[${i}]: están desordenados`);
+    if (x.desde && v.desde && x.desde >= v.desde) errores.push(`${p}.anteriores[${i}]: tiene que ser anterior al vigente`);
+    antes = x;
   }
   if (v.serie !== undefined) {
     if (nombre !== "ui") errores.push(`${p}: solo la UI lleva serie`);

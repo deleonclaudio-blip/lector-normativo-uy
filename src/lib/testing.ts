@@ -34,14 +34,23 @@ export function resetForTests(db: DB, root = process.cwd()) {
     for (const f of ["impo-revision.json", "impo-lote.json"]) rmSync(path.join(path.dirname(sqlite.name), f), { force: true });
   }
   sqlite.transaction(() => {
-    for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents"]) {
+    for (const t of ["text_citations", "citation_index_state", "dismissed_citations", "links", "notes", "favorites", "judgments", "import_runs", "sections", "documents", "nonworking_days", "portal_notices", "portal_sources"]) {
       sqlite.prepare(`delete from ${t}`).run();
     }
   })();
+  sqlite.exec(readFileSync(path.join(root, "drizzle/0015_declaraciones_2026.sql"), "utf8")); // las de 2026, otra vez pendientes
   for (const [file, url] of FIXTURES) {
     const raw = readFileSync(path.join(root, "test/fixtures", file));
     importNorm(db, parseImpoNorm(decodeImpoJson(raw)), url);
   }
+}
+
+/** El portal, desde las copias guardadas: las pruebas no salen a internet. */
+export async function pedirDePrueba(url: string, solo: "html" | "pdf", root = process.cwd()): Promise<string> {
+  if (solo === "pdf") return "%PDF-";
+  const { pathname, searchParams } = new URL(url);
+  const pagina = /^\/(novedades\/judiciales|circulares)$/.test(pathname) ? `-${searchParams.get("page") ?? 0}` : "";
+  return readFileSync(path.join(root, "test/fixtures/portal", `${pathname.slice(1).replaceAll("/", "_")}${pagina}.html`), "utf8");
 }
 
 export function countsForTests(db: DB) {

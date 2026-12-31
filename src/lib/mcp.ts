@@ -9,6 +9,7 @@ import { vigencia } from "@/lib/vigencia";
 import { formatCivilDate } from "@/lib/format";
 import { pliegue } from "@/lib/courts";
 import { IMPO_LICENSE_NAME } from "@/lib/impoLicense";
+import { textoTipo } from "@/lib/judgmentType";
 import { topicFacets } from "@/lib/judgmentTopics";
 import { citeTargetFor, citingJudgments, parseArticleRef } from "@/lib/judgmentCitations";
 import { isTreatyUrl } from "@/lib/impo/treaty";
@@ -191,13 +192,13 @@ function buscarSentencias(db: DB, args: Record<string, unknown>): Text {
   const lines: string[] = [];
   const sqlite = db.$client;
   const meta = sqlite.prepare(
-    "select court, judgment_number as num, decided_at as fecha, iue, matter, judgment_type as tipo from judgments where document_id = ?",
+    "select court, judgment_number as num, decided_at as fecha, iue, matter, judgment_type as tipo, judgment_type_auto as auto from judgments where document_id = ?",
   );
   const fmt = (id: string, snippet?: string) => {
-    const j = meta.get(id) as { court: string; num: string; fecha: string; iue: string | null; matter: string | null; tipo: string | null } | undefined;
+    const j = meta.get(id) as { court: string; num: string; fecha: string; iue: string | null; matter: string | null; tipo: string | null; auto: number | null } | undefined;
     if (!j) return;
     lines.push(
-      `- id ${id} · ${j.court} · Sentencia${j.tipo ? ` ${j.tipo}` : ""} N° ${j.num} · ${formatCivilDate(j.fecha)}${j.iue ? ` · IUE ${j.iue}` : ""}${j.matter ? ` · ${j.matter}` : ""}` +
+      `- id ${id} · ${j.court} · Sentencia${j.tipo ? ` ${textoTipo(j.tipo, j.auto)}` : ""} N° ${j.num} · ${formatCivilDate(j.fecha)}${j.iue ? ` · IUE ${j.iue}` : ""}${j.matter ? ` · ${j.matter}` : ""}` +
         (snippet ? `\n  «${clean(snippet).replace(/\s+/g, " ").trim()}»` : ""),
     );
   };
@@ -249,13 +250,13 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
   if (!id) return fail("Falta el id.");
   const j = db.$client
     .prepare(
-      `select d.title, d.source_url as url, j.court, j.judgment_number as num, j.decided_at as fecha, j.iue, j.matter, j.judges, j.cpp, j.judgment_type as tipo, j.summary, s.text
+      `select d.title, d.source_url as url, j.court, j.judgment_number as num, j.decided_at as fecha, j.iue, j.matter, j.judges, j.cpp, j.judgment_type as tipo, judgment_type_auto as auto, j.summary, s.text
        from judgments j join documents d on d.id = j.document_id
        left join sections s on s.document_id = d.id and s.key = 'sentencia'
        where j.document_id = ?`,
     )
     .get(id) as
-    | { title: string; url: string | null; court: string; num: string; fecha: string; iue: string | null; matter: string | null; judges: string | null; cpp: string | null; tipo: string | null; summary: string | null; text: string | null }
+    | { title: string; url: string | null; court: string; num: string; fecha: string; iue: string | null; matter: string | null; judges: string | null; cpp: string | null; tipo: string | null; auto: number | null; summary: string | null; text: string | null }
     | undefined;
   if (!j) return fail("No hay ninguna sentencia con ese id. Buscala con buscar_sentencias.");
   const text = j.text ?? "";
@@ -264,7 +265,7 @@ function leerSentencia(db: DB, args: Record<string, unknown>): Text {
   const head = [
     j.title,
     `Sede: ${j.court} · Número: ${j.num} · Fecha: ${formatCivilDate(j.fecha)}`,
-    j.tipo && `Tipo: sentencia ${j.tipo}`,
+    `Tipo: ${j.tipo ? "sentencia " : ""}${textoTipo(j.tipo, j.auto)}`,
     j.iue && `IUE: ${j.iue}`,
     j.matter && `Materia: ${j.matter}`,
     j.judges && `Ministros/redactor: ${j.judges}`,

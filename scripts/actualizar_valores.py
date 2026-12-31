@@ -37,10 +37,10 @@ BPS_TASAS_URL = "https://www.bps.gub.uy/835/tasas.html"
 # Valores del BPS que la app usa fijos en el código. Si la tarea avisa que cambiaron, hay que actualizar
 # lo que se indica y después este número.
 REFERENCIA_BPS = {
-    "bfc": (1847.96, "la tabla de src/app/calcular/bps-autonomo/page.tsx (categorías en BFC)"),
-    "mora": (0.80, "el recargo por mora del BPS en src/app/calcular/intereses/page.tsx"),
-    "personal": (15.0, "el aporte jubilatorio personal (15%) de salario y aportes patronales"),
-    "patronal": (7.5, "el aporte jubilatorio patronal (7,5%) de salario y aportes patronales"),
+    "bfc": (1847.96, "UNIPERSONAL en src/lib/valores.ts (categorías en BFC)"),
+    "mora": (0.80, "MORA_BPS en src/lib/valores.ts"),
+    "personal": (15.0, "APORTES (jubilatorio) en src/lib/valores.ts"),
+    "patronal": (7.5, "APORTES (jubilatorioPatronal) en src/lib/valores.ts"),
 }
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"]
 DIAS_SERIE_UI = 40
@@ -253,6 +253,7 @@ def actualizar_bps(v: dict, hoy: dt.date) -> None:
             errores.append(f"BPS: tope {fmt(valor, 0)} en {mes} cambia demasiado respecto de {fmt(tope['valor'], 0)}; no lo cargo")
         else:
             cambios.append(f"Tope jubilatorio {fmt(tope['valor'], 0)} → {fmt(valor, 0)} (BPS, desde {mes})")
+            archivar(tope)
             tope.update(valor=int(valor) if valor == int(valor) else valor, desde=desde, fuente=BPS_FUENTE)
         break
 
@@ -288,7 +289,12 @@ def actualizar_bps(v: dict, hoy: dt.date) -> None:
     comparar("patronal", numero_bps(fila[2]), "la tasa jubilatoria patronal")
 
 
-# ---------- próximos que ya rigen ----------
+# ---------- vigencias ----------
+def archivar(x: dict) -> None:
+    """El valor que deja de regir pasa a "anteriores": la app calcula también para fechas pasadas."""
+    x.setdefault("anteriores", []).append({k: x[k] for k in ("valor", "desde", "norma", "fuente")})
+
+
 def promover(v: dict, hoy: dt.date) -> None:
     for clave in ("bpc", "smn"):
         x = v[clave]
@@ -296,6 +302,7 @@ def promover(v: dict, hoy: dt.date) -> None:
         while prox and prox[0]["desde"] <= iso(hoy):
             p = prox.pop(0)
             cambios.append(f"{clave.upper()} pasa a {fmt(p['valor'], 0)} (rige desde {p['desde']})")
+            archivar(x)
             for k in ("valor", "desde", "norma", "fuente"):
                 x[k] = p[k]
         if prox:

@@ -1,31 +1,15 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, pos } from "@/lib/calc";
-
-interface Inputs { precio: string; tipo: "venta" | "arrendamiento"; pct: string; }
-
-function calc(i: Inputs) {
-  const p = pos(i.precio) || 0;
-  const pct = pos(i.pct) / 100 || (i.tipo === "venta" ? 0.03 : 0.05);
-  if (!p) return null;
-
-  // Venta: comisión usual 3% vendedor + 3% comprador
-  // Arrendamiento: 1 mes de alquiler (≈ 8.33%) vendedor + 1 mes comprador, o sobre el primer año
-  const comisionTotal = p * pct;
-  const comisionMitad = comisionTotal / 2;
-  const iva = comisionTotal * 0.22;
-  const totalConIva = comisionTotal + iva;
-
-  return { comisionTotal, comisionMitad, iva, totalConIva };
-}
+import { fmt } from "@/lib/calc";
+import { comisionInmobiliaria, type DatosComision } from "@/lib/comision";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function ComisionPage() {
-  const [s, setS] = useState<Inputs>({ precio: "", tipo: "venta", pct: "3" });
-  const r = useMemo(() => calc(s), [s]);
+  const [s, setS] = useState<DatosComision>({ precio: "", tipo: "venta", pct: "3" });
+  const r = useMemo(() => comisionInmobiliaria(s), [s]);
 
   function setTipo(tipo: "venta" | "arrendamiento") {
     setS(p => ({ ...p, tipo, pct: tipo === "venta" ? "3" : "5" }));
@@ -71,7 +55,7 @@ export default function ComisionPage() {
           <>
             {[
               ["Comisión total (sin IVA)", fmt(r.comisionTotal)],
-              ["A cargo de cada parte", fmt(r.comisionMitad)],
+              ["A cargo de cada parte", fmt(r.porParte)],
               ["IVA (22%)", fmt(r.iva)],
             ].map(([l, v]) => (
               <div key={l} className="flex justify-between items-baseline py-1.5 border-b border-line last:border-0">

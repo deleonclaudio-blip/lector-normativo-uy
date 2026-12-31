@@ -7,7 +7,7 @@ import { startTransition, type FormEvent } from "react";
 export function submitWithoutReset(action: (fd: FormData) => void) {
   return (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); // con el botón usado, si tiene nombre
     startTransition(() => action(fd));
   };
 }

@@ -69,7 +69,9 @@ export function safeNext(next: unknown): string {
   try {
     const base = "https://cadef.invalid";
     const u = new URL(next, base);
-    return u.origin === base ? u.pathname + u.search + u.hash : "/";
+    const path = u.pathname + u.search + u.hash;
+    // al normalizar, "/.//otro.sitio" queda "//otro.sitio": el navegador lo toma como otro sitio
+    return u.origin === base && !/^\/[/\\]/.test(path) ? path : "/";
   } catch {
     return "/";
   }

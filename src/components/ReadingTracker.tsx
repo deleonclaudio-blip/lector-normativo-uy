@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getPosition, hrefOf, popTrail, pushTrail, readTrail, savePosition, settleTrail, type ReadingSpot } from "@/lib/reading";
 
 /** Distancia desde arriba que tapan el encabezado y la barra de búsqueda (igual que scroll-padding-top). */
@@ -16,6 +16,16 @@ function currentArticle(): HTMLElement | null {
     if (el.getBoundingClientRect().bottom > top + 8) return el;
   }
   return null;
+}
+
+/** ¿La página ya no está donde el navegador la deja al abrirla (arriba o en el ancla)? */
+function movedBeforeLoad(): boolean {
+  const target = document.getElementById(location.hash.slice(1));
+  const margin = 24; // al cargar las letras todo se corre unos píxeles: eso no es moverse
+  if (!target) return scrollY > margin;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const resting = Math.min(max, scrollY + target.getBoundingClientRect().top - topOffset());
+  return Math.abs(scrollY - resting) > margin;
 }
 
 function scrollToAnchor(anchor: string) {
@@ -61,29 +71,51 @@ export function ReadingTracker({ documentId, docLabel }: { documentId: string; d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId]);
 
-  // seguimiento de la posición: solo después de que el usuario se mueve, para no pisar la guardada al cargar
-  useEffect(() => {
+  // seguimiento de la posición: solo después de que el usuario se mueve, para no pisar la guardada al cargar.
+  // En useLayoutEffect para soltar todo antes de que la página siguiente cambie el desplazamiento.
+  useLayoutEffect(() => {
     if (document.querySelectorAll("article[id][data-label]").length < 2) return;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: ReadingSpot | null = null;
+    const save = () => {
+      clearTimeout(timer);
+      if (pending) savePosition(localStorage, pending);
+      pending = null;
+    };
+    const track = () => {
+      frame = 0;
+      const spot = spotHere();
+      if (!spot.anchor) return;
+      if (resumeRef.current && spot.anchor === resumeRef.current.anchor) {
+        resumeRef.current = null;
+        setResume(null);
+      }
+      pending = spot;
+      clearTimeout(timer);
+      timer = setTimeout(save, 400);
+    };
     const onScroll = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const spot = spotHere();
-        if (!spot.anchor) return;
-        if (resumeRef.current && spot.anchor === resumeRef.current.anchor) {
-          resumeRef.current = null;
-          setResume(null);
-        }
-        clearTimeout(timer);
-        timer = setTimeout(() => savePosition(localStorage, spot), 400);
-      });
+      frame = requestAnimationFrame(track);
+    };
+    // al salir no se espera la pausa: lo último que se leyó se guarda ya
+    const onLeave = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        track();
+      }
+      save();
     };
     addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("pagehide", onLeave);
+    // la página se puede mover antes de que este código cargue: ese movimiento también cuenta
+    if (movedBeforeLoad()) onScroll();
     return () => {
       removeEventListener("scroll", onScroll);
+      removeEventListener("pagehide", onLeave);
       cancelAnimationFrame(frame);
-      clearTimeout(timer);
+      save();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId]);

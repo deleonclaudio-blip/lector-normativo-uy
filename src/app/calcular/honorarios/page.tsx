@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { UR, paraInput } from "@/lib/valores";
 import Link from "next/link";
+import { UsarUr } from "@/components/Valores";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
 // Escala Básica del Arancel del Colegio de Abogados del Uruguay, art. 8 (montos en UR)
@@ -50,7 +50,7 @@ const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
 export default function HonorariosPage() {
-  const [s, setS] = useState<Inputs>({ proceso: "ordinario", monto: "", ur: paraInput(UR()), segunda: false, casacion: false });
+  const [s, setS] = useState<Inputs>({ proceso: "ordinario", monto: "", ur: "", segunda: false, casacion: false });
   const r = useMemo(() => calc(s), [s]);
   const set = (k: keyof Inputs, v: string | boolean) => setS(p => ({ ...p, [k]: v }));
 
@@ -81,6 +81,8 @@ export default function HonorariosPage() {
           <div>
             <label htmlFor="honorarios-3" className={lbl}>Valor de la UR ($)</label>
             <input id="honorarios-3" className={inp} type="number" min="0" step="0.01" value={s.ur} onChange={e => set("ur", e.target.value)} />
+            <UsarUr usar={(x) => set("ur", x)} />
+            <p className="font-mono text-xs text-ink-muted mt-1">Cambia todos los meses: impo.com.uy/valores.</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-6">

@@ -98,6 +98,23 @@ const fake =
 describe("FT24 importar sentencias: enlaces", () => {
   const CAS = "https://www.poderjudicial.gub.uy/sentencias-de-casacion/26022026-aa-un-delito-de-homicidio";
 
+  it("un carácter inválido no interrumpe la importación y se conserva tal cual", async () => {
+    const malos = ["&#99999999;", "&#x110000;", "&#xFFFFFFFFFFFFFFFFFFFF;", "&#0;", "&#xD800;"];
+    for (const m of malos) expect(htmlToText(`<p>antes ${m} despu&#233;s</p>`)).toBe(`antes ${m} después`);
+    expect(htmlToText("&#65;&#x42;&#x10FFFF;&#128512;")).toBe("AB\u{10FFFF}😀");
+    const conMalo = CASACION_HTML.replace("Casación Penal”", "Casación &#99999999; Penal”").replace("<h2>", "<p>&#99999999;</p><h2>");
+    const r = await importJudgmentFromUrl(CAS, fake({ [CAS]: { body: conMalo } }));
+    expect(r.ok).toBe(true);
+    expect(r.values).toMatchObject({ iue: "2-8430/2022", decidedAt: "2026-02-26" });
+  });
+
+  it("un enlace al PDF mal formado no interrumpe la importación", async () => {
+    const body = CASACION_HTML.replace("/sites/default/files/2026-04/122%20sentencia.pdf", "https://%zz&#99999999;/x.pdf");
+    const r = await importJudgmentFromUrl(CAS, fake({ [CAS]: { body } }));
+    expect(r).toMatchObject({ ok: true, values: { iue: "2-8430/2022" } });
+    expect(r.notice).toContain("no tiene un PDF adjunto");
+  });
+
   it("lee la página de casación: carátula, IUE y PDF", async () => {
     expect(parseCasacionPage(CASACION_HTML, CAS)).toEqual({
       title: "26/02/2026 - “AA - Un delito de homicidio - Casación Penal”, IUE: 2-8430/2022",
@@ -171,8 +188,8 @@ const PAGE2 = paragraphsPage([
 
 describe("FT24 importar sentencias: PDF", () => {
   it("lee el PDF con párrafos por sangría", async () => {
-    const { text, pages } = await pdfToText(makePdf([PAGE1, PAGE2]));
-    expect(pages).toBe(2);
+    const { text, ...n } = await pdfToText(makePdf([PAGE1, PAGE2]));
+    expect(n).toEqual({ read: 2, total: 2, empty: 0 });
     expect(text).toContain("\n\nVISTOS:");
     expect(text).toContain("Turno.\n\nRESULTANDO:");
   });
@@ -200,6 +217,35 @@ describe("FT24 importar sentencias: PDF", () => {
     );
     expect(paras.at(-1)).toBe("II) En segunda instancia se confirmó la recurrida en todos sus términos.");
     expect(r.notice).toMatch(/Leí el PDF \(2 páginas\)/);
+    expect(r.partial).toBeUndefined();
+  });
+
+  describe("más de 300 páginas", { timeout: 20_000 }, () => {
+    const hojas = (n: number) => makePdf(Array.from({ length: n }, (_, i) => [{ x: 72, y: 700, text: `Contenido de la hoja ${i + 1}` }]));
+
+    it("300 justas: las lee todas", async () => {
+      const r = await judgmentFromPdf(hojas(300), "u");
+      expect(r.partial).toBeUndefined();
+      expect(r.notice).toMatch(/^Leí el PDF \(300 páginas\)/);
+    });
+
+    it("301: dice cuántas leyó y nunca que leyó todo", async () => {
+      const r = await judgmentFromPdf(hojas(301), "u");
+      expect(r.partial).toEqual({ read: 300, total: 301 });
+      expect(r.notice).toMatch(/^Leí 300 de las 301 páginas del PDF: el texto está incompleto\./);
+      expect(r.values?.text).toContain("hoja 300");
+      expect(r.values?.text).not.toContain("hoja 301");
+    });
+
+    it("escaneado: también dice cuántas leyó", async () => {
+      const r = await judgmentFromPdf(makePdf(Array.from({ length: 301 }, () => [])), "u");
+      expect(r).toMatchObject({ partial: { read: 300, total: 301 }, notice: expect.stringMatching(/^Leí 300 de las 301 páginas/) });
+    });
+  });
+
+  it("cuenta las páginas sin texto", async () => {
+    const r = await judgmentFromPdf(makePdf([PAGE1, [], PAGE2]), "u");
+    expect(r.notice).toMatch(/Leí el PDF \(3 páginas\)\. Sin texto seleccionable \(en blanco o escaneadas\): 1 página\./);
   });
 
   it("PDF escaneado, archivo que no es PDF", async () => {

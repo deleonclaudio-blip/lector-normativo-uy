@@ -1,7 +1,7 @@
 import { checkA11y, docHref, expect, hydrated, noHorizontalOverflow, test } from "./fixtures";
 
 // Todas las pantallas, vacías y con datos, en escritorio y teléfono.
-const SCREENS = ["/", "/buscar?q=pena", "/buscar?q=art%C3%ADculo&vista=normas", "/buscar?q=zzxqw", "/explorar", "/explorar?orden=anio", "/sentencias", "/sentencias/nueva", "/favoritos", "/notas"];
+const SCREENS = ["/", "/buscar?q=pena", "/buscar?q=art%C3%ADculo&vista=normas", "/buscar?q=zzxqw", "/explorar", "/explorar?orden=anio", "/sentencias", "/sentencias/nueva", "/favoritos", "/notas", "/calcular/plazos", "/calcular/plazos/inhabiles"];
 
 for (const [name, viewport] of [
   ["escritorio", { width: 1440, height: 900 }],
@@ -10,12 +10,16 @@ for (const [name, viewport] of [
   test.describe(`A11Y ${name}`, () => {
     test.use({ viewport });
 
-    test("todas las pantallas cumplen WCAG A/AA y no desbordan", async ({ page }) => {
-      for (const url of SCREENS) {
+    // una prueba por pantalla: juntas rozaban los 30 segundos y fallaban por tiempo, no por accesibilidad
+    for (const url of SCREENS) {
+      test(`${url} cumple WCAG A/AA y no desborda`, async ({ page }) => {
         await page.goto(url);
         await checkA11y(page, `${name} ${url}`);
         await noHorizontalOverflow(page);
-      }
+      });
+    }
+
+    test("norma e índice cumplen WCAG A/AA y no desbordan", async ({ page }) => {
       const cpp = await docHref(page, "CPP");
       await page.goto(cpp);
       await checkA11y(page, `${name} documento`);

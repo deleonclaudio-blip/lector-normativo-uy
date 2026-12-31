@@ -1,18 +1,10 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, pos } from "@/lib/calc";
-
-type Egreso = "despido" | "otro" | "malaconducta";
-
-interface Inputs {
-  tipo: Egreso;
-  salario: string;
-  ingreso: string;
-  egreso: string;
-  licAnterior: string;
-  descuentos: string;
-}
+import { fechaCorta } from "@/components/Valores";
+import { fmt } from "@/lib/calc";
+import { APORTES, valorEn } from "@/lib/valores";
+import { calcLiquidacion, type Antiguedad, type Egreso, type LiquidacionInputs as Inputs } from "@/lib/liquidacion";
 
 const IN0: Inputs = {
   tipo: "despido",
@@ -20,67 +12,18 @@ const IN0: Inputs = {
   ingreso: "",
   egreso: "",
   licAnterior: "0",
-  descuentos: "19.6",
+  descuentos: "",
 };
-
-const DIA = 86400000;
-
-function parseFecha(v: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
-}
-
-/** Días corridos entre dos fechas, ambas incluidas. */
-function diasIncl(a: Date, b: Date): number {
-  return Math.round((b.getTime() - a.getTime()) / DIA) + 1;
-}
-
-function calcLiquidacion(i: Inputs) {
-  const sal = pos(i.salario) || 0;
-  const ing = parseFecha(i.ingreso);
-  const egr = parseFecha(i.egreso);
-  if (!sal || !ing || !egr || egr < ing) return null;
-
-  const diasAnt = diasIncl(ing, egr);
-  const añosAnt = diasAnt / 365.25;
-  const jornal = sal / 30; // Ley 12.590 art. 10 A)
-  const desc = Math.min(100, Math.max(0, pos(i.descuentos) || 0)) / 100;
-
-  // Indemnización por despido: un mes por año o fracción, máximo seis (Ley 10.489 art. 4)
-  const añosComputables = Math.min(6, Math.ceil(añosAnt - 1e-9));
-  const indemnizacion = i.tipo === "despido" ? sal * añosComputables : 0;
-
-  // Aguinaldo: 1/12 de lo percibido desde el 1/12 o 1/6 anterior (Ley 12.840 arts. 2-3)
-  const y = egr.getUTCFullYear(), mo = egr.getUTCMonth();
-  let iniAg = mo >= 11 ? new Date(Date.UTC(y, 11, 1)) : mo >= 5 ? new Date(Date.UTC(y, 5, 1)) : new Date(Date.UTC(y - 1, 11, 1));
-  if (iniAg < ing) iniAg = ing;
-  const diasAg = diasIncl(iniAg, egr);
-  const aguinaldo = i.tipo === "malaconducta" ? 0 : (sal * diasAg / 30) / 12;
-
-  // Licencia generada en el año del egreso (Ley 12.590 arts. 1, 2 y 4)
-  const añosCompletos = Math.floor(añosAnt);
-  const diasExtra = añosCompletos >= 5 ? Math.floor((añosCompletos - 1) / 4) : 0;
-  const diasAnuales = 20 + diasExtra;
-  let iniAño = new Date(Date.UTC(y, 0, 1));
-  if (iniAño < ing) iniAño = ing;
-  const diasAñoEgr = diasIncl(iniAño, egr);
-  const diasAño = (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / DIA;
-  const licGenerada = Math.round((diasAnuales * diasAñoEgr / diasAño) * 100) / 100;
-  const licAnterior = Math.max(0, pos(i.licAnterior) || 0);
-  const diasLic = licGenerada + licAnterior;
-  const licencia = jornal * diasLic;
-  // Salario vacacional: 100% del jornal líquido (Ley 16.101 art. 4)
-  const salVacacional = jornal * (1 - desc) * diasLic;
-
-  const total = indemnizacion + aguinaldo + licencia + salVacacional;
-  return { diasAnt, añosAnt, añosComputables, indemnizacion, iniAg, diasAg, aguinaldo, diasAnuales, licGenerada, licAnterior, diasLic, licencia, salVacacional, total, desc };
-}
 
 const LABEL: Record<Egreso, string> = {
   despido: "Despido",
   otro: "Renuncia, jubilación, fallecimiento o acuerdo",
   malaconducta: "Despido por notoria mala conducta",
 };
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const fAntiguedad = (a: Antiguedad) =>
+  [a.anios > 0 && plural(a.anios, "año", "años"), a.diasRestantes > 0 && plural(a.diasRestantes, "día", "días")].filter(Boolean).join(" y ");
 
 const fFecha = (d: Date) => d.toISOString().slice(0, 10).split("-").reverse().join("/");
 
@@ -89,7 +32,12 @@ const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1
 
 export default function LiquidacionPage() {
   const [s, setS] = useState<Inputs>(IN0);
-  const r = useMemo(() => calcLiquidacion(s), [s]);
+  // descuentos: los que rigen a la fecha de egreso, salvo que se escriban a mano
+  const tasas = valorEn(APORTES, s.egreso);
+  const t = tasas?.valor;
+  const auto = t ? String(Math.round((t.jubilatorio + t.fonasa.mas25Bpc.solo + t.frl) * 1000) / 1000) : "";
+  const descuentos = s.descuentos || auto;
+  const r = useMemo(() => calcLiquidacion({ ...s, descuentos }), [s, descuentos]);
 
   function set(k: keyof Inputs, v: string | boolean) {
     setS((p) => ({ ...p, [k]: v }));
@@ -104,6 +52,22 @@ export default function LiquidacionPage() {
         </h1>
         <p className="font-mono text-xs text-ink-muted mt-0.5">Trabajador mensual · Leyes 10.489, 12.590, 12.840 y 16.101</p>
       </div>
+
+      <section aria-labelledby="liquidacion-ambito" className="rounded border border-accent bg-accent-soft p-4 space-y-2 text-sm text-ink">
+        <h2 id="liquidacion-ambito" className="font-mono text-xs font-bold uppercase tracking-widest text-accent">A quién se aplica</h2>
+        <p>
+          Solo a trabajadores de la actividad privada con <strong>sueldo mensual fijo</strong>.
+        </p>
+        <p>
+          <strong>No contempla otros regímenes</strong>; para estos casos no uses el resultado:
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Jornaleros y destajistas: la indemnización depende de los jornales trabajados cada año (Ley 10.570 art. 1 y Ley 12.597 arts. 1 a 4).</li>
+          <li>Trabajo doméstico: tiene derecho a indemnización desde los 90 días corridos de iniciada la relación (Ley 18.065 art. 7).</li>
+          <li>Zafrales, contratados para tareas transitorias y obreros a domicilio (Ley 10.570 art. 1), rurales, y remuneración variable.</li>
+          <li>Despidos con indemnización especial (embarazo, enfermedad, accidente) o abusivos.</li>
+        </ul>
+      </section>
 
       <div className="rounded border border-line bg-surface p-4 space-y-4">
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos</p>
@@ -133,8 +97,9 @@ export default function LiquidacionPage() {
           </div>
           <div>
             <label htmlFor="liquidacion-6" className={lbl}>Descuentos personales (%)</label>
-            <input id="liquidacion-6" className={inp} type="number" min="0" max="100" step="0.1" value={s.descuentos} onChange={e => set("descuentos", e.target.value)} />
-            <p className="font-mono text-xs text-ink-muted mt-1">Para el salario vacacional, que se calcula sobre el líquido. 19,6% = jubilación 15% + FONASA 4,5% + FRL 0,1% (sin IRPF).</p>
+            <input id="liquidacion-6" className={inp} type="number" min="0" max="100" step="0.1" placeholder={auto} value={s.descuentos} onChange={e => set("descuentos", e.target.value)} />
+            <p className="font-mono text-xs text-ink-muted mt-1">Para el salario vacacional, que se calcula sobre el líquido.{t && ` Vacío usa ${auto.replace(".", ",")}%: jubilación, FONASA sin cónyuge ni hijos y FRL a la fecha de egreso, sin IRPF.`}</p>
+            {s.egreso && !tasas && !s.descuentos && <p role="status" className="font-mono text-xs text-ink border-l-2 border-accent pl-3 mt-2">No hay tasas de aportes revisadas para el {fechaCorta(s.egreso)}: escribí el porcentaje de descuentos.</p>}
           </div>
         </div>
 
@@ -148,8 +113,8 @@ export default function LiquidacionPage() {
         ) : (
           <>
             {[
-              ["Antigüedad", `${r.diasAnt} días (${r.añosAnt.toFixed(2)} años)`],
-              s.tipo === "despido" && [`Indemnización por despido (${r.añosComputables} ${r.añosComputables === 1 ? "mes" : "meses"})`, fmt(r.indemnizacion)],
+              ["Antigüedad", fAntiguedad(r.ant)],
+              s.tipo === "despido" && [`Indemnización por despido (${plural(r.mesesIndemnizacion, "mes", "meses")})`, fmt(r.indemnizacion)],
               s.tipo !== "malaconducta" && [`Aguinaldo proporcional (desde ${fFecha(r.iniAg)}, ${r.diasAg} días)`, fmt(r.aguinaldo)],
               [`Licencia no gozada (${r.licGenerada.toFixed(2)} del año${r.licAnterior ? ` + ${r.licAnterior} anteriores` : ""} · ${r.diasAnuales} días/año)`, fmt(r.licencia)],
               [`Salario vacacional (líquido, ${(100 - r.desc * 100).toFixed(1)}%)`, fmt(r.salVacacional)],
@@ -168,7 +133,7 @@ export default function LiquidacionPage() {
       </div>
 
       <p className="nota-calc">
-        Indemnización: un mes de remuneración por año o fracción, con máximo de seis (Ley 10.489 art. 4); no corresponde por notoria mala conducta (Ley 12.597 art. 10). La ley limita a tres meses a quien tiene derecho a jubilación (art. 4, con la definición del art. 5 de la Ley 12.597): no se aplica aquí. La jurisprudencia suele integrar la base con las incidencias de aguinaldo, licencia y salario vacacional; ingresalas en el salario si corresponde. Aguinaldo: 1/12 de lo percibido desde el 1/12 o el 1/6 anterior (Ley 12.840). Licencia: 20 días anuales más uno cada cuatro años desde el quinto (Ley 12.590 arts. 1-2), jornal = sueldo/30 (art. 10), pago de lo no gozado al egreso (art. 9). Salario vacacional: 100% del jornal líquido (Ley 16.101 art. 4). Uruguay no tiene preaviso legal general. Montos nominales salvo el salario vacacional; no incluye trabajadores jornaleros ni regímenes especiales (domésticos, rurales, despido abusivo, embarazo, enfermedad, etc.).
+        La antigüedad se cuenta por aniversarios de calendario y el día del egreso cuenta como trabajado. Indemnización: un mes de remuneración por año o fracción, con máximo de seis (Ley 10.489 art. 4); no corresponde por notoria mala conducta (Ley 12.597 art. 10). La ley limita a tres meses a quien tiene derecho a jubilación (art. 4, con la definición del art. 5 de la Ley 12.597): no se aplica aquí. La jurisprudencia suele integrar la base con las incidencias de aguinaldo, licencia y salario vacacional; ingresalas en el salario si corresponde. Aguinaldo: 1/12 de lo percibido desde el 1/12 o el 1/6 anterior (Ley 12.840). Licencia: 20 días anuales y, con más de cinco años de antigüedad, un día más por cada cuatro años (Ley 12.590 arts. 1-2), jornal = sueldo/30 (art. 10), pago de lo no gozado al egreso (art. 9). Salario vacacional: 100% del jornal líquido (Ley 16.101 art. 4). Uruguay no tiene preaviso legal general. Montos nominales salvo el salario vacacional.
       </p>
     </div>
   );

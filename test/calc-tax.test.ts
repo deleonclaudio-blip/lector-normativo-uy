@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { irpfCat2, tasaDeducciones, tasaFonasaPersonal, irpfDependienteMensual, iassTramos, deduccionHijosMensual } from "@/lib/calc";
+import { APORTES } from "@/lib/valores";
 
+const T = APORTES[0].valor.fonasa;
 const BPC = 6864; // BPC 2026 (Decreto 11/026)
 
 describe("IRPF categoría II (T.O. 2023 T7 arts. 48-49)", () => {
@@ -31,14 +33,14 @@ describe("IRPF categoría II (T.O. 2023 T7 arts. 48-49)", () => {
 
 describe("FONASA personal (tasas BPS)", () => {
   it("hasta 2,5 BPC", () => {
-    expect(tasaFonasaPersonal(2 * BPC, BPC, false, true)).toBe(0.03);
-    expect(tasaFonasaPersonal(2 * BPC, BPC, true, false)).toBe(0.05);
+    expect(tasaFonasaPersonal(2 * BPC, BPC, false, true, T)).toBe(0.03);
+    expect(tasaFonasaPersonal(2 * BPC, BPC, true, false, T)).toBe(0.05);
   });
   it("más de 2,5 BPC", () => {
-    expect(tasaFonasaPersonal(3 * BPC, BPC, false, false)).toBe(0.045);
-    expect(tasaFonasaPersonal(3 * BPC, BPC, false, true)).toBe(0.06);
-    expect(tasaFonasaPersonal(3 * BPC, BPC, true, false)).toBe(0.065);
-    expect(tasaFonasaPersonal(3 * BPC, BPC, true, true)).toBe(0.08);
+    expect(tasaFonasaPersonal(3 * BPC, BPC, false, false, T)).toBe(0.045);
+    expect(tasaFonasaPersonal(3 * BPC, BPC, false, true, T)).toBe(0.06);
+    expect(tasaFonasaPersonal(3 * BPC, BPC, true, false, T)).toBe(0.065);
+    expect(tasaFonasaPersonal(3 * BPC, BPC, true, true, T)).toBe(0.08);
   });
 });
 

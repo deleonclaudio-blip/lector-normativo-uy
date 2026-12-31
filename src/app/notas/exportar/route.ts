@@ -1,10 +1,13 @@
+import { hasSession } from "@/lib/session";
 import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { listNotes, NOTE_KIND_LABEL } from "@/lib/annotations";
 
 export const dynamic = "force-dynamic";
 
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
+  // el filtro general ya lo exige; se vuelve a comprobar por si el filtro cambia
+  if (!(await hasSession())) return new NextResponse("Necesitás entrar con la contraseña.", { status: 401 });
   const withText = req.nextUrl.searchParams.get("texto") === "1";
   const db = getDb();
   const notes = listNotes(db);

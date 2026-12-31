@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { UI, UI_FECHA, paraInput, fmtValor, fechaTexto } from "@/lib/valores";
 import Link from "next/link";
+import { UsarUi, useFechaCalculo } from "@/components/Valores";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -13,7 +13,8 @@ export default function IrpfFraccionamientoPage() {
   const [superficieVendida, setSuperficieVendida] = useState("");
   const [precioVenta, setPrecioVenta] = useState("");
   const [uiAdquisicion, setUiAdquisicion] = useState("");
-  const [uiVenta, setUiVenta] = useState(paraInput(UI()));
+  const [uiVenta, setUiVenta] = useState("");
+  const [hoy] = useFechaCalculo();
 
   const r = useMemo(() => {
     const ca = pos(costoAdquisicion);
@@ -27,7 +28,7 @@ export default function IrpfFraccionamientoPage() {
     const fraccion = sv / st;
     const costoFraccion = ca * fraccion;
 
-    // Actualización del costo por UI si se ingresan ambos valores
+    // El costo se actualiza por UI: sin los dos valores no hay renta ni impuesto que mostrar
     let costoActualizado: number | null = null;
     let factorUI: number | null = null;
     if (uia > 0 && uiv > 0) {
@@ -35,14 +36,11 @@ export default function IrpfFraccionamientoPage() {
       costoActualizado = costoFraccion * factorUI;
     }
 
-    const baseIRPF = pv > 0 && costoActualizado != null
-      ? Math.max(0, pv - costoActualizado)
-      : pv > 0
-        ? Math.max(0, pv - costoFraccion)
-        : null;
+    const baseIRPF = pv > 0 && costoActualizado != null ? Math.max(0, pv - costoActualizado) : null;
+    const faltaUi = pv > 0 && costoActualizado == null;
     const irpf = baseIRPF != null ? baseIRPF * 0.12 : null; // IRPF Cat I: 12%
 
-    return { fraccion, costoFraccion, costoActualizado, factorUI, baseIRPF, irpf };
+    return { fraccion, costoFraccion, costoActualizado, factorUI, baseIRPF, irpf, faltaUi };
   }, [costoAdquisicion, superficieTotal, superficieVendida, precioVenta, uiAdquisicion, uiVenta]);
 
   return (
@@ -78,15 +76,16 @@ export default function IrpfFraccionamientoPage() {
             <input id="irpf-fraccionamiento-4" className={inp} type="number" min="0" placeholder="0" value={precioVenta} onChange={e => setPrecioVenta(e.target.value)} />
           </div>
         </div>
-        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// actualización por UI — opcional</p>
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// actualización por UI</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="irpf-fraccionamiento-5" className={lbl}>UI a la fecha de adquisición</label>
-            <input id="irpf-fraccionamiento-5" className={inp} type="text" placeholder="p.ej. 1,284" value={uiAdquisicion} onChange={e => setUiAdquisicion(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-5" className={lbl}>UI a la fecha de adquisición ($)</label>
+            <input id="irpf-fraccionamiento-5" className={inp} type="number" min="0" step="any" value={uiAdquisicion} onChange={e => setUiAdquisicion(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="irpf-fraccionamiento-6" className={lbl}>UI a la fecha de venta (al {fechaTexto(UI_FECHA())}: {fmtValor(UI(), 4)})</label>
-            <input id="irpf-fraccionamiento-6" className={inp} type="text" value={uiVenta} onChange={e => setUiVenta(e.target.value)} />
+            <label htmlFor="irpf-fraccionamiento-6" className={lbl}>UI a la fecha de venta ($)</label>
+            <input id="irpf-fraccionamiento-6" className={inp} type="number" min="0" step="any" value={uiVenta} onChange={e => setUiVenta(e.target.value)} />
+            <UsarUi fecha={hoy} usar={setUiVenta} />
           </div>
         </div>
       </div>
@@ -110,6 +109,7 @@ export default function IrpfFraccionamientoPage() {
                 <span className="font-mono text-sm text-ink">{v as string}</span>
               </div>
             ))}
+            {r.faltaUi && <p role="status" className="font-mono text-xs text-ink mt-3">Completá los dos valores de la UI para ver la renta y el IRPF. Se publican en bcu.gub.uy.</p>}
             {r.baseIRPF != null && (
               <div className="mt-3 space-y-2">
                 <div className="flex justify-between items-baseline py-2 rounded px-3" style={{ background: "rgba(var(--cyan-c),0.05)", border: "1px solid rgba(var(--cyan-c),0.2)" }}>

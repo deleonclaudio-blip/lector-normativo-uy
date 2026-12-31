@@ -21,8 +21,8 @@ const CALCS = [
   { href: "/calcular/sucesion",           label: "Sucesión",                     desc: "Legítima y porción disponible con descendientes y/o cónyuge.", grupo: "Civil" },
   { href: "/calcular/honorarios",         label: "Honorarios de abogado",        desc: "Arancel del Colegio de Abogados: escala básica en UR por proceso e instancia.", grupo: "Civil" },
   // Financiero / deuda
-  { href: "/calcular/intereses",          label: "Intereses moratorios",         desc: "Interés simple o compuesto sobre capital adeudado. Tasas DGI, BCU, BPS.", grupo: "Deuda" },
-  { href: "/calcular/reajuste",           label: "Reajuste histórico IPC / UI",  desc: "Actualización de montos históricos por variación del IPC o de la UI.", grupo: "Deuda" },
+  { href: "/calcular/intereses",          label: "Intereses moratorios",         desc: "Interés del 6% anual (D.L. 14.500) u otra tasa, sobre el valor actualizado por IPC.", grupo: "Deuda" },
+  { href: "/calcular/reajuste",           label: "Reajuste histórico IPC / UI",  desc: "Actualización por el IPC mensual del INE (D.L. 14.500 art. 2) o por la UI.", grupo: "Deuda" },
   { href: "/calcular/horas-extra",         label: "Horas extra",                  desc: "Ley 15.996: recargo 100% día hábil, 150% feriado o descanso; nocturnidad.", grupo: "Laboral" },
   { href: "/calcular/desempleo",           label: "Subsidio por desempleo",       desc: "DL 15.180: escala 66% a 40% del promedio de 6 meses, topes en BPC.", grupo: "Laboral" },
   { href: "/calcular/bps-autonomo",        label: "BPS unipersonal",              desc: "Aporte mensual de una unipersonal sin dependientes, según la tabla oficial del BPS.", grupo: "Laboral" },
@@ -32,9 +32,9 @@ const CALCS = [
   { href: "/calcular/pension-alimenticia", label: "Pensión alimenticia",          desc: "Rango orientativo según número de hijos e ingresos del obligado.", grupo: "Civil" },
   { href: "/calcular/gananciales",         label: "Liquidación de gananciales",   desc: "Sociedad conyugal: (activos − deudas) / 2 más bienes propios.", grupo: "Civil" },
   // Procesal
-  { href: "/calcular/plazos",             label: "Plazos procesales",            desc: "Vencimiento de términos: CGP, CPP 2017, Laboral y Amparo.", grupo: "Procesal" },
-  { href: "/calcular/prescripcion",        label: "Prescripción extintiva",       desc: "Civil, laboral, penal (CP art. 117) y TCA: fecha de prescripción.", grupo: "Procesal" },
-  { href: "/calcular/computo-pena",        label: "Cómputo de pena",              desc: "Preventiva imputable, fechas de 1/3, 1/2, 2/3 y fin de condena.", grupo: "Procesal" },
+  { href: "/calcular/plazos",             label: "Plazos procesales",            desc: "Vencimiento de términos: CGP, CPP 2017, Laboral y Amparo, con días declarados inhábiles.", grupo: "Procesal" },
+  { href: "/calcular/prescripcion",        label: "Prescripción y caducidad",     desc: "Civil, laboral, penal (CP art. 117) y TCA: fecha de vencimiento.", grupo: "Procesal" },
+  { href: "/calcular/computo-pena",        label: "Cómputo de pena",              desc: "Preventiva imputable, libertad anticipada (CPP 1980 y 2017) y fin de condena.", grupo: "Procesal" },
   // Deuda / actualización
   { href: "/calcular/actualizacion-dl14500", label: "Actualización D.L. 14.500 (IPC)", desc: "Reajuste de obligaciones de dinero reclamadas en juicio, por IPC.", grupo: "Deuda" },
   { href: "/calcular/actualizacion-ur",      label: "Actualización por UR",            desc: "Ajuste de obligaciones por variación de la Unidad Reajustable.", grupo: "Deuda" },
@@ -47,7 +47,7 @@ const CALCS = [
   { href: "/calcular/irpf-fraccionamiento",  label: "IRPF fraccionamiento inmueble",   desc: "Prorrateo del valor de adquisición por superficie vendida. Cat. I 12%.", grupo: "Tributario" },
   { href: "/calcular/honorarios-automotor",  label: "Honorarios automotores",          desc: "Honorario notarial pactado sobre el valor del vehículo, con IVA.", grupo: "Civil" },
   // Referencia
-  { href: "/calcular/valores",            label: "Valores tributarios",          desc: "BPC, salario mínimo, UI, IRAE mínimo y otros valores vigentes.", grupo: "Referencia" },
+  { href: "/calcular/valores",            label: "Valores tributarios",          desc: "BPC, salario mínimo y otros valores, según la fecha.", grupo: "Referencia" },
 ];
 
 const GRUPOS = [...new Set(CALCS.map(c => c.grupo))];

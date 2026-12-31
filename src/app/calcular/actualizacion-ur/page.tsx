@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { UR, VALORES, paraInput, fmtValor, mesTexto } from "@/lib/valores";
 import Link from "next/link";
+import { UsarUr } from "@/components/Valores";
 import { fmt, fmtN, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -10,7 +10,7 @@ const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1
 export default function ActualizacionURPage() {
   const [capital, setCapital] = useState("");
   const [urOrigen, setUrOrigen] = useState("");
-  const [urActual, setUrActual] = useState(paraInput(UR())); // último valor publicado: src/data/valores.json
+  const [urActual, setUrActual] = useState(""); // cambia todos los meses: no se precarga
 
   const r = useMemo(() => {
     const c = pos(capital);
@@ -45,11 +45,12 @@ export default function ActualizacionURPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="actualizacion-ur-2" className={lbl}>UR al momento de la obligación ($)</label>
-            <input id="actualizacion-ur-2" className={inp} type="text" placeholder="p.ej. 1000" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
+            <input id="actualizacion-ur-2" className={inp} type="number" min="0" step="any" value={urOrigen} onChange={e => setUrOrigen(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="actualizacion-ur-3" className={lbl}>UR actual ({mesTexto(VALORES.ur.mes!)}: ${fmtValor(UR(), 2)} — último valor publicado en impo.com.uy/valores)</label>
-            <input id="actualizacion-ur-3" className={inp} type="text" value={urActual} onChange={e => setUrActual(e.target.value)} />
+            <label htmlFor="actualizacion-ur-3" className={lbl}>UR actual ($)</label>
+            <input id="actualizacion-ur-3" className={inp} type="number" min="0" step="any" value={urActual} onChange={e => setUrActual(e.target.value)} />
+            <UsarUr usar={setUrActual} />
           </div>
         </div>
         <p className="font-mono text-xs text-ink-muted">

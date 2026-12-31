@@ -114,6 +114,8 @@ export const judgments = sqliteTable(
     cpp: text("cpp", { enum: ["2017", "1980"] }),
     // definitiva o interlocutoria (null = sin indicar)
     judgmentType: text("judgment_type", { enum: ["definitiva", "interlocutoria"] }),
+    // el tipo no lo dio la BJN ni una persona: se detectó en el texto. null = guardada antes de anotarlo
+    judgmentTypeAuto: integer("judgment_type_auto", { mode: "boolean" }),
     // resumen (el de la BJN o uno propio)
     summary: text("summary"),
     // fecha del encabezado del texto, calculada al guardar: null = sin calcular todavía, "" = el texto no trae fecha.
@@ -282,6 +284,69 @@ export const citationIndexState = sqliteTable("citation_index_state", {
   version: integer("version").notNull(),
   indexedAt: integer("indexed_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+// Días que la Suprema Corte (u otra autoridad judicial) declara inhábiles. Solo los «confirmado» entran en el cálculo de
+// plazos, y nadie más que el usuario confirma: todo lo demás entra «pendiente». No se borran: lo que no va, se descarta.
+export const nonworkingDays = sqliteTable(
+  "nonworking_days",
+  {
+    id: id(),
+    dates: text("dates", { mode: "json" }).$type<string[]>().notNull(), // fechas civiles ISO, en orden
+    scope: text("scope", { enum: ["pais", "ciudad", "sedes", "a_confirmar"] }).notNull(),
+    city: text("city"), // localidad de la sede, en «ciudad» y «sedes»
+    offices: text("offices", { mode: "json" }).$type<string[]>(), // una por oficina, en «sedes»
+    issuer: text("issuer").notNull(), // quién lo resolvió
+    resolution: text("resolution"), // "1598/2026"
+    resolvedAt: text("resolved_at"), // fecha civil ISO
+    sourceUrl: text("source_url"),
+    attachmentUrl: text("attachment_url"),
+    publishedAt: text("published_at"), // fecha civil ISO: puede ser posterior a los días declarados
+    status: text("status", { enum: ["pendiente", "confirmado", "descartado"] }).notNull().default("pendiente"),
+    note: text("note"),
+    // los datos salieron de la noticia o circular y nadie los cotejó con la resolución; se apaga al confirmar
+    unverified: integer("unverified", { mode: "boolean" }).notNull().default(false),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+    ...timestamps,
+  },
+  (t) => [
+    check("nonworking_days_scope", sql`${t.scope} in ('pais','ciudad','sedes','a_confirmar')`),
+    check("nonworking_days_status", sql`${t.status} in ('pendiente','confirmado','descartado')`),
+    // sin alcance definido no se puede confirmar, tampoco escribiendo directo en la base
+    check("nonworking_days_confirmed_scope", sql`${t.status} <> 'confirmado' or ${t.scope} <> 'a_confirmar'`),
+  ],
+);
+
+// Revisión automática del portal del Poder Judicial: una fila por listado (noticias, circulares).
+export const portalSources = sqliteTable("portal_sources", {
+  source: text("source", { enum: ["novedades", "circulares"] }).primaryKey(),
+  lastTryAt: integer("last_try_at", { mode: "timestamp_ms" }),
+  lastOkAt: integer("last_ok_at", { mode: "timestamp_ms" }), // última revisión completa
+  error: text("error"), // de la última revisión; null si terminó bien
+  runningSince: integer("running_since", { mode: "timestamp_ms" }), // turno tomado: no hay dos revisiones a la vez
+});
+
+// Todo lo publicado que se vio en los listados. Lo que no trata de días inhábiles también se anota (solo el título),
+// para saber hasta dónde se leyó y qué números de circular faltan.
+export const portalNotices = sqliteTable(
+  "portal_notices",
+  {
+    url: text("url").primaryKey(),
+    source: text("source", { enum: ["novedades", "circulares"] }).notNull(),
+    title: text("title").notNull(),
+    publishedAt: text("published_at").notNull(), // fecha civil ISO
+    relevant: integer("relevant", { mode: "boolean" }).notNull(),
+    // solo en las que tratan de días inhábiles:
+    text: text("text"),
+    dates: text("dates", { mode: "json" }).$type<string[]>(),
+    attachments: text("attachments", { mode: "json" }).$type<Array<{ text: string; url: string; opens: boolean }>>(),
+    error: text("error"), // no se pudo abrir la publicación
+    declarationIds: text("declaration_ids", { mode: "json" }).$type<string[]>(),
+    previousText: text("previous_text"), // hay un cambio sin ver: el texto que se había leído antes
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }),
+    ...timestamps,
+  },
+  (t) => [index("portal_notices_source_published").on(t.source, t.publishedAt)],
+);
 
 // Correcciones de fecha de sentencias (fecha registrada → fecha del encabezado del texto), por tandas,
 // para poder deshacer una tanda completa.

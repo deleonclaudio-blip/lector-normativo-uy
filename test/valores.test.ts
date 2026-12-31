@@ -1,8 +1,65 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { VALORES, validarValores, vigente, uiDelDia, fuenteOficial, type Valores } from "@/lib/valores";
+import { describe, expect, it } from "vitest";
+import { calcLiquidacion } from "@/lib/liquidacion";
+import { APORTES, BPC, MORA_BPS, moraBpsAnual, SMN, TOPE_JUB, UNIPERSONAL, VALORES, fuenteOficial, serieDe, uiEn, validarValores, valorEn, type Valores, type Vigente } from "@/lib/valores";
 
+const SERIES: Record<string, Vigente<unknown>[]> = { BPC, SMN, APORTES, UNIPERSONAL, TOPE_JUB, MORA_BPS };
+
+describe("valores con vigencia, en un solo lugar", () => {
+  it("31/12/2026: rige el valor revisado", () => {
+    expect(valorEn(BPC, "2026-12-31")).toMatchObject({ valor: 6864, norma: "Decreto 11/026 art. 1" });
+    expect(valorEn(SMN, "2026-12-31")?.valor).toBe(25383);
+    expect(valorEn(APORTES, "2026-12-31")?.valor).toMatchObject({ jubilatorio: 15, frl: 0.1, jubilatorioPatronal: 7.5, fonasaPatronal: 5, frlPatronal: 0.1, garantia: 0.025 });
+    expect(valorEn(UNIPERSONAL, "2026-12-31")?.valor[0]).toMatchObject({ gravado: 20328, totales: [9502, 8833, 10394, 9725, 5143, 4594] });
+  });
+  it("1/1/2027: sin valor revisado no devuelve el anterior", () => {
+    for (const [n, s] of Object.entries({ BPC, APORTES, UNIPERSONAL, TOPE_JUB, MORA_BPS })) expect(valorEn(s, "2027-01-01"), n).toBeNull();
+    expect(valorEn(SMN, "2028-01-01")).toBeNull();
+  });
+  it("antes de la primera vigencia y sin fecha, tampoco", () => {
+    for (const s of Object.values(SERIES)) {
+      expect(valorEn(s, "")).toBeNull();
+      expect(valorEn(s, "2018-12-31")).toBeNull();
+    }
+  });
+  it("el salario mínimo cambia el 1/7/2026", () => {
+    expect(valorEn(SMN, "2026-06-30")?.valor).toBe(24572);
+    expect(valorEn(SMN, "2026-07-01")?.valor).toBe(25383);
+  });
+  it.each([
+    ["2026-12-31", 25383, "Decreto 319/025 art. 2"],
+    ["2027-01-01", 26300, "Decreto 333/026 art. 1"],
+    ["2027-06-30", 26300, "Decreto 333/026 art. 1"],
+    ["2027-07-01", 27150, "Decreto 333/026 art. 2"],
+  ])("salario mínimo al %s: $ %i", (fecha, valor, norma) => {
+    expect(valorEn(SMN, fecha)).toMatchObject({ valor, norma });
+  });
+  it("cada valor tiene norma y fuente oficial, y las vigencias no se pisan", () => {
+    for (const s of Object.values(SERIES)) {
+      s.forEach((v, i) => {
+        expect(v.norma).not.toBe("");
+        expect(v.fuente).toMatch(/^https:\/\/www\.(impo\.com|bps\.gub)\.uy\//);
+        expect(v.desde <= v.hasta).toBe(true);
+        if (i) expect(v.desde > s[i - 1].hasta).toBe(true);
+      });
+    }
+  });
+  it("ningún otro archivo tiene estos valores escritos, ni la UR o la UI", () => {
+    const con = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f))
+      .filter((f) => /\b6\.?864\b|48\.048|61\.776|25\.?383\b|24\.?572\b|26\.?300\b|27\.?150\b|20\.?328\b|1\.?948[.,]97|6[.,]7337/.test(readFileSync(join("src", f), "utf8")));
+    expect(con.map((f) => f.replace(/\\/g, "/"))).toEqual(["lib/valores.ts"]);
+  });
+});
+
+it("liquidación: sin porcentaje de descuentos no calcula; 0 es un dato", () => {
+  const i = { tipo: "despido" as const, salario: "30000", ingreso: "2021-01-01", egreso: "2026-12-31", licAnterior: "0" };
+  expect(calcLiquidacion({ ...i, descuentos: "" })).toBeNull();
+  expect(calcLiquidacion({ ...i, descuentos: "0" })?.desc).toBe(0);
+});
+
+// ---- control del archivo que actualiza la tarea de los lunes ----
 const copia = (): Valores => JSON.parse(JSON.stringify(VALORES));
 
 describe("valores de las calculadoras (src/data/valores.json)", () => {
@@ -37,9 +94,12 @@ describe("valores de las calculadoras (src/data/valores.json)", () => {
     v.bpc.desde = "2099-01-01";
     expect(validarValores(v).join()).toMatch(/va en "proximos"/);
     const smn = { valor: 100, desde: "2026-07-01", norma: "x", fuente: "https://www.impo.com.uy/a", proximos: [{ valor: 110, desde: "2027-01-01", norma: "y", fuente: "https://www.impo.com.uy/b" }, { valor: 120, desde: "2027-07-01", norma: "z", fuente: "https://www.impo.com.uy/c" }] };
-    expect(vigente(smn, "2026-12-31").valor).toBe(100);
-    expect(vigente(smn, "2027-01-01").valor).toBe(110);
-    expect(vigente(smn, "2027-07-02").valor).toBe(120);
+    const s = serieDe(smn);
+    expect(valorEn(s, "2026-12-31")?.valor).toBe(100);
+    expect(valorEn(s, "2027-01-01")?.valor).toBe(110);
+    expect(valorEn(s, "2027-07-02")?.valor).toBe(120);
+    expect(valorEn(s, "2028-01-01")).toBeNull(); // sin valor para esa fecha no se usa el último
+    expect(valorEn(serieDe({ ...smn, proximos: [{ ...smn, valor: 130, desde: "2028-01-01", proximos: undefined }] }), "2027-06-01")).toBeNull(); // ni si falta un año del medio
   });
 
   it("rechaza un próximo con un salto exagerado", () => {
@@ -48,11 +108,11 @@ describe("valores de las calculadoras (src/data/valores.json)", () => {
     expect(validarValores(v).join()).toMatch(/demasiado/);
   });
 
-  it("la UI del día sale de la serie del INE; una serie con saltos se rechaza", () => {
+  it("la UI es la de ese día exacto de la serie del INE; una serie con saltos se rechaza", () => {
     const ui = { valor: 6.7389, fecha: "2026-12-20", norma: "INE", fuente: "https://www5.ine.gub.uy/x.xls", serie: { "2026-12-21": 6.7395, "2026-12-22": 6.7402 } };
-    expect(uiDelDia(ui, "2026-12-21")).toEqual({ valor: 6.7395, fecha: "2026-12-21" });
-    expect(uiDelDia(ui, "2026-12-30")).toEqual({ valor: 6.7402, fecha: "2026-12-22" });
-    expect(uiDelDia(ui, "2026-12-20").valor).toBe(6.7389);
+    expect(uiEn("2026-12-21", ui)).toEqual({ valor: 6.7395, fecha: "2026-12-21" });
+    expect(uiEn("2026-12-30", ui)).toBeNull(); // antes devolvía la última: ahora avisa que falta
+    expect(uiEn("2026-12-20", ui)?.valor).toBe(6.7389);
     const v = copia();
     v.ui = { ...ui, serie: { "2026-12-21": 7.5 } };
     expect(validarValores(v).join()).toMatch(/salto raro/);
@@ -77,4 +137,14 @@ describe("valores de las calculadoras (src/data/valores.json)", () => {
       for (const r of viejos) expect(s, `${d.name} tiene ${r}`).not.toMatch(r);
     }
   });
+});
+
+it("un valor anterior desordenado o posterior al vigente se rechaza", () => {
+  const v = copia();
+  v.smn.anteriores = [{ ...v.smn.anteriores![0], desde: "2026-08-01" }];
+  expect(validarValores(v).join()).toMatch(/anterior al vigente/);
+});
+
+it("recargo del BPS: 0,80% mensual capitalizado cada cuatro meses es 9,91% anual", () => {
+  expect(moraBpsAnual(MORA_BPS[0].valor)).toBe(9.91);
 });

@@ -1,5 +1,5 @@
 import { extractJudgmentMeta, guessCpp, findDates, looksLikeMaintenance, reflowPdfLines, type JudgmentMeta } from "@/lib/judgmentText";
-import { MAX_PDF_BYTES, pdfToText } from "@/lib/pdfText";
+import { MAX_PDF_BYTES, pdfToText, type PdfText } from "@/lib/pdfText";
 
 /**
  * Importar una sentencia desde un enlace del Poder Judicial, de a una y a pedido del usuario.
@@ -15,6 +15,8 @@ export interface ImportResult {
   values?: JudgmentMeta & { sourceUrl: string; text?: string };
   pdfUrl?: string;
   notice?: string;
+  /** solo si del PDF no se leyeron todas las páginas: el texto está incompleto */
+  partial?: { read: number; total: number };
 }
 
 export type Fetcher = (
@@ -45,12 +47,13 @@ export const defaultFetcher: Fetcher = async (url) => {
   return { url: res.url || url, status: res.status, contentType: type, body };
 };
 
-function decodeEntities(s: string): string {
+export function decodeEntities(s: string): string {
   const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", laquo: "«", raquo: "»", ordm: "º", deg: "°" };
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, code: string) => {
     if (code[0] === "#") {
       const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : all;
+      // fuera de Unicode, nulo o mitad de un par: no es un carácter; queda como vino en vez de cortar la importación
+      return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : all;
     }
     return named[code.toLowerCase()] ?? all;
   });
@@ -77,7 +80,8 @@ export function parseCasacionPage(html: string, pageUrl: string) {
   const rawTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
   const title = decodeEntities(rawTitle).replace(/\s*\|\s*Poder Judicial\s*$/i, "").replace(/\s+/g, " ").trim();
   const pdfHref = [...html.matchAll(/href\s*=\s*"([^"]+\.pdf)"/gi)].map((m) => m[1])[0];
-  const pdfUrl = pdfHref ? new URL(decodeEntities(pdfHref), pageUrl).toString() : undefined;
+  const href = pdfHref && decodeEntities(pdfHref);
+  const pdfUrl = href && URL.canParse(href, pageUrl) ? new URL(href, pageUrl).toString() : undefined;
   // en la carátula puede haber más de un IUE («Test. IUE …»): el del expediente va al final
   const iues = [...title.matchAll(/IUE\s*:?\s*(\d{1,4}\s*-\s*\d{1,7}\s*\/\s*\d{4})/gi)].map((m) => m[1].replace(/\s+/g, ""));
   const labelDate = findDates(title.slice(0, 12))[0]?.iso;
@@ -102,20 +106,24 @@ const PASTE_HINT = "Si preferís, abrí el PDF, copiá el texto, pegalo en «Tex
 
 type Values = NonNullable<ImportResult["values"]>;
 
+const paginas = (n: number) => `${n} ${n === 1 ? "página" : "páginas"}`;
+
 /** Texto y datos de una sentencia en PDF. Los datos del texto mandan sobre los de la página. */
 export async function judgmentFromPdf(bytes: Uint8Array, sourceUrl: string, base: Partial<Values> = {}): Promise<ImportResult> {
-  let raw: { text: string; pages: number };
+  let raw: PdfText;
   try {
     raw = await pdfToText(bytes);
   } catch (err) {
     return { ok: false, error: err instanceof Error && /PDF/.test(err.message) ? err.message : "No pude leer el PDF: puede estar dañado o protegido." };
   }
+  const partial = raw.read < raw.total ? { read: raw.read, total: raw.total } : undefined;
   if (raw.text.replace(/\s/g, "").length < 200) {
     return {
       ok: true,
       values: { ...base, sourceUrl },
+      partial,
       pdfUrl: sourceUrl || undefined,
-      notice: "El PDF no tiene texto seleccionable (parece una imagen escaneada): hay que copiarlo o transcribirlo a mano.",
+      notice: `${partial ? `Leí ${raw.read} de las ${raw.total} páginas del PDF y no tienen` : "El PDF no tiene"} texto seleccionable (parece una imagen escaneada): hay que copiarlo o transcribirlo a mano.`,
     };
   }
   const { text } = reflowPdfLines(raw.text, { force: true });
@@ -131,7 +139,8 @@ export async function judgmentFromPdf(bytes: Uint8Array, sourceUrl: string, base
     ok: true,
     values,
     pdfUrl: sourceUrl || undefined,
-    notice: `Leí el PDF (${raw.pages} ${raw.pages === 1 ? "página" : "páginas"}). Revisá los datos y el principio y el final del texto (encabezados o números de página) antes de guardar.`,
+    partial,
+    notice: `${partial ? `Leí ${raw.read} de las ${raw.total} páginas del PDF: el texto está incompleto.` : `Leí el PDF (${paginas(raw.total)}).`}${raw.empty ? ` Sin texto seleccionable (en blanco o escaneadas): ${paginas(raw.empty)}.` : ""} Revisá los datos y el principio y el final del texto (encabezados o números de página) antes de guardar.`,
   };
 }
 

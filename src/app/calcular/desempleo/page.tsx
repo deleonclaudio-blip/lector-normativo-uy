@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
-import { BPC, paraInput } from "@/lib/valores";
 import Link from "next/link";
+import { CampoBpc, useBpc } from "@/components/Valores";
 import { fmt, pos } from "@/lib/calc";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
@@ -20,14 +20,14 @@ type Causal = "despido" | "suspension";
 
 export default function DesempleoPage() {
   const [sal, setSal] = useState<string[]>(["", "", "", "", "", ""]);
-  const [bpc, setBpc] = useState(paraInput(BPC()));
+  const b = useBpc();
+  const bpcN = b.bpc;
   const [causal, setCausal] = useState<Causal>("despido");
   const [familia, setFamilia] = useState(false);
 
   const r = useMemo(() => {
     const vals = sal.map(v => pos(v) || 0);
-    if (!vals.some(v => v > 0)) return null;
-    const bpcN = pos(bpc) || BPC();
+    if (!vals.some(v => v > 0) || !bpcN) return null;
     const promedio = vals.reduce((a, b) => a + b, 0) / 6;
     const sup = familia ? 1.2 : 1; // art. 7.10
     const minimo = bpcN; // art. 7.7 (25 jornadas de 8 horas)
@@ -41,7 +41,7 @@ export default function DesempleoPage() {
     });
     const total = meses.reduce((a, m) => a + m.monto, 0);
     return { promedio, meses, total, minimo };
-  }, [sal, bpc, causal, familia]);
+  }, [sal, bpcN, causal, familia]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -72,10 +72,7 @@ export default function DesempleoPage() {
               <option value="suspension">Suspensión total (4 meses)</option>
             </select>
           </div>
-          <div>
-            <label htmlFor="desempleo-bpc" className={lbl}>BPC a la fecha de la causal ($)</label>
-            <input id="desempleo-bpc" className={inp} type="number" min="0" value={bpc} onChange={e => setBpc(e.target.value)} />
-          </div>
+          <CampoBpc id="desempleo-bpc" b={b} label="Fecha de la causal" />
         </div>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={familia} onChange={e => setFamilia(e.target.checked)} className="accent-accent" />
@@ -86,7 +83,7 @@ export default function DesempleoPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-1">
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// subsidio estimado</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Ingresá al menos un salario.</p>
+          <p className="font-mono text-xs text-ink-muted">{bpcN ? "Ingresá al menos un salario." : "Falta la BPC: completala para calcular."}</p>
         ) : (
           <>
             <div className="flex justify-between items-baseline py-1.5 border-b border-line">

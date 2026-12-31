@@ -4,7 +4,8 @@ import { useActionState, useRef, useState, useTransition, type FormEvent } from 
 import { importJudgmentAction, importJudgmentPdfAction, saveJudgmentAction, type ActionState } from "@/app/actions";
 import type { ImportResult } from "@/lib/judgmentImport";
 import { submitWithoutReset } from "@/lib/forms";
-import { extractJudgmentMeta, judgmentTypeFromText, reflowPdfLines } from "@/lib/judgmentText";
+import { extractJudgmentMeta, reflowPdfLines } from "@/lib/judgmentText";
+import { detectarTipo } from "@/lib/judgmentType";
 
 export interface JudgmentFormValues {
   documentId?: string;
@@ -69,6 +70,8 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
   const latest = useRef({ v, auto });
   latest.current = { v, auto };
   const [report, setReport] = useState<Report | null>(null);
+  // el texto del formulario viene de un PDF que no se leyó entero: se avisa también al guardar
+  const [partial, setPartial] = useState<ImportResult["partial"]>();
   const [url, setUrl] = useState("");
   const [importing, startImport] = useTransition();
   const bind = (k: Field) => ({
@@ -76,6 +79,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     value: v[k],
     onChange: (e: { target: { value: string } }) => {
       setV((old) => ({ ...old, [k]: e.target.value }));
+      if (k === "text" && !e.target.value.trim()) setPartial(undefined);
       setAuto((old) => (old.has(k) ? new Set([...old].filter((f) => f !== k)) : old));
     },
   });
@@ -99,6 +103,12 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     return changed;
   }
 
+  /** El tipo, con el número y la fecha que van a quedar en el formulario. */
+  const tipoDe = (text: string | undefined, meta: { judgmentNumber?: string; decidedAt?: string }) => {
+    const { v: now } = latest.current;
+    return (text && detectarTipo(now.judgmentNumber || meta.judgmentNumber || "", now.decidedAt || meta.decidedAt || "", text)) || undefined;
+  };
+
   function analyzeText() {
     if (!v.text.trim()) {
       setReport({ tone: "error", message: "Primero pegá el texto de la sentencia." });
@@ -111,7 +121,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       latest.current = { ...latest.current, v: { ...latest.current.v, text } };
       setV((old) => ({ ...old, text }));
     }
-    const changed = fill({ ...meta, judgmentType: judgmentTypeFromText(text) ?? undefined });
+    const changed = fill({ ...meta, judgmentType: tipoDe(text, meta) });
     const metaChanged = META_FIELDS.filter((f) => changed.includes(f)); // en el orden del formulario
     const parts: string[] = [];
     if (metaChanged.length) parts.push(`Completé ${listOf(metaChanged.map((f) => FIELD_NAMES[f]))}.`);
@@ -131,9 +141,12 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
     }
     const { text, cppWhy, ...meta } = r.values;
     const hadText = Boolean(latest.current.v.text.trim());
-    const changed = fill({ ...meta, judgmentType: (text && judgmentTypeFromText(text)) || undefined, text: hadText ? undefined : text });
+    const changed = fill({ ...meta, judgmentType: tipoDe(text, meta), text: hadText ? undefined : text });
     const filled = META_FIELDS.filter((f) => changed.includes(f)).map((f) => FIELD_NAMES[f]);
-    if (changed.includes("text")) filled.push("el texto");
+    if (changed.includes("text")) {
+      filled.push("el texto");
+      setPartial(r.partial);
+    }
     setReport({
       tone: "info",
       message: [
@@ -239,6 +252,7 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
       </div>
       <form onSubmit={submitWithoutReset(action)} className="space-y-4">
         {v.documentId && <input type="hidden" name="documentId" value={v.documentId} />}
+        {auto.has("judgmentType") && <input type="hidden" name="judgmentTypeAuto" value="1" />}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
             <label htmlFor="j-court" className={label}>
@@ -274,11 +288,12 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             <label htmlFor="j-type" className={label}>
               tipo
             </label>
-            <select id="j-type" {...bind("judgmentType")} className={input}>
-              <option value="">Sin indicar</option>
+            <select id="j-type" {...bind("judgmentType")} aria-describedby={auto.has("judgmentType") ? "j-type-help" : undefined} className={input}>
+              <option value="">Sin determinar</option>
               <option value="definitiva">Definitiva</option>
               <option value="interlocutoria">Interlocutoria</option>
             </select>
+            {auto.has("judgmentType") && <p id="j-type-help" className="font-mono text-xs text-ink-muted">Detectada automáticamente en el texto: confirmala.</p>}
           </div>
           <div className="space-y-1">
             <label htmlFor="j-cpp" className={label}>
@@ -344,12 +359,23 @@ export function JudgmentForm({ values }: { values?: JudgmentFormValues }) {
             {state.error}
           </p>
         )}
+        {partial && (
+          <div role="alert" className="rounded border border-accent bg-accent-soft p-3 font-mono text-xs text-accent">
+            <p>
+              <strong>Texto incompleto:</strong> leí {partial.read} de las {partial.total} páginas del PDF. {partial.total - partial.read === 1 ? `Falta la página ${partial.total}` : `Faltan las páginas ${partial.read + 1} a ${partial.total}`}: si
+              guardás así, la sentencia queda sin esa parte. Copiala del PDF y pegala al final del texto.
+            </p>
+            <button type="button" onClick={() => setPartial(undefined)} className="mt-2 underline hover:text-cyan">
+              Ya agregué lo que faltaba
+            </button>
+          </div>
+        )}
         <button
           type="submit"
           disabled={pending}
           className="rounded border border-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-paper disabled:opacity-60"
         >
-          {pending ? "guardando…" : v.documentId ? "guardar cambios" : "guardar sentencia"}
+          {pending ? "guardando…" : v.documentId ? "guardar cambios" : partial ? "guardar texto incompleto" : "guardar sentencia"}
         </button>
       </form>
     </div>

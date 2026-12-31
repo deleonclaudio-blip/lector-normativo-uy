@@ -99,6 +99,34 @@
       "when": 1797976808984,
       "tag": "0013_citas_en_sentencias",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798642433224,
+      "tag": "0014_dias_inhabiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798642434158,
+      "tag": "0015_declaraciones_2026",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798644167420,
+      "tag": "0016_revision_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798675246400,
+      "tag": "0017_tipo_detectado",
+      "breakpoints": true
     }
   ]
 }

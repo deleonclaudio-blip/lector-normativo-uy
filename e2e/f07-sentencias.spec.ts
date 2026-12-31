@@ -198,6 +198,23 @@ test.describe("F07 importar sentencias (FT24)", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Sentencia N° 57\/2025 – SCJ/ })).toBeVisible();
   });
 
+  test("F07-H6b un PDF de más de 300 páginas avisa que el texto quedó incompleto, también al guardar", async ({ page }) => {
+    const pdf = makePdf(Array.from({ length: 301 }, (_, i) => [{ x: 72, y: 700, text: `Contenido de la hoja ${i + 1}` }]));
+    await page.goto("/sentencias/nueva");
+    await hydrated(page);
+    await page.getByLabel("PDF de la sentencia").setInputFiles({ name: "larga.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
+    await page.getByRole("button", { name: "Leer PDF" }).click();
+    await expect(page.getByRole("status")).toContainText("Leí 300 de las 301 páginas del PDF: el texto está incompleto.");
+    await expect(page.getByRole("status")).not.toContainText("Leí el PDF (");
+    const aviso = page.getByRole("alert").filter({ hasText: "Texto incompleto" });
+    await expect(aviso).toContainText("leí 300 de las 301 páginas");
+    await expect(page.getByRole("button", { name: "Guardar texto incompleto" })).toBeVisible();
+    await checkA11y(page, "aviso de texto incompleto");
+    await page.getByRole("button", { name: "Ya agregué lo que faltaba" }).click();
+    await expect(aviso).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Guardar sentencia" })).toBeVisible();
+  });
+
   test("F07-H6 filtrar por tipo y por tema de la BJN", async ({ page }) => {
     const datos = [
       { numero: "10/2025", tipo: "interlocutoria", resumen: "DERECHO PROCESAL PENAL → MEDIDAS CAUTELARES → PRISIÓN PREVENTIVA" },

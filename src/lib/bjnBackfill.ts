@@ -1,6 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DB } from "@/db/client";
+import { enmascararCedulas } from "@/lib/cedulas";
 import { BJN_MATERIAS, BjnRateLimit, bjnSearch, bjnSummary, bjnType, bjnUrl, type BjnSearch } from "@/lib/bjn";
 
 /**
@@ -136,12 +137,12 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
     ).map((r) => [r.url, r]),
   );
   const upd = db.$client.prepare(
-    `update judgments set judgment_type = coalesce(judgment_type, ?), summary = coalesce(summary, ?), bjn_checked_at = ?
+    `update judgments set judgment_type = ?, judgment_type_auto = ?, summary = coalesce(summary, ?), bjn_checked_at = ?
      where document_id = ? and bjn_checked_at is null`,
   );
 
   const notFound = db.$client.prepare("update judgments set bjn_checked_at = ?, bjn_not_found = 1 where document_id = ?");
-  const current = db.$client.prepare("select judgment_type t, summary s from judgments where document_id = ?");
+  const current = db.$client.prepare("select judgment_type t, judgment_type_auto a, summary s from judgments where document_id = ?");
 
   const apply = (hits: { _id: string; _source: Record<string, unknown> }[]) => {
     const now = new Date().toISOString();
@@ -151,11 +152,14 @@ export async function runBjnBackfill(db: DB, opts: BackfillOptions = {}): Promis
         if (!row) continue;
         pending.delete(bjnUrl(hit._id));
         const type = bjnType(hit._source);
-        const summary = bjnSummary(hit._source);
-        const before = current.get(row.id) as { t: string | null; s: string | null };
-        upd.run(type, summary, now, row.id);
+        const raw = bjnSummary(hit._source);
+        const summary = raw && enmascararCedulas(raw).texto;
+        const before = current.get(row.id) as { t: string | null; a: number | null; s: string | null };
+        // el dato de la BJN completa lo que falta y manda sobre lo detectado; no pisa lo elegido a mano ni lo guardado antes
+        const usar = Boolean(type) && (!before.t || before.a === 1);
+        upd.run(usar ? type : before.t, usar ? 0 : before.a, summary, now, row.id);
         state.matched++;
-        if (!before.t && type) state.types++;
+        if (usar && type !== before.t) state.types++;
         if (!before.s && summary) state.summaries++;
       }
     })();

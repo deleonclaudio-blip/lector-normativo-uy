@@ -23,7 +23,7 @@ interface Line {
 }
 
 export const MAX_PDF_BYTES = 15 * 1024 * 1024;
-const MAX_PAGES = 300;
+export const MAX_PAGES = 300;
 
 function median(ns: number[]): number {
   if (!ns.length) return 0;
@@ -85,7 +85,16 @@ export function pageText(all: Line[]): string {
   return out.join("\n");
 }
 
-export async function pdfToText(bytes: Uint8Array): Promise<{ text: string; pages: number }> {
+export interface PdfText {
+  text: string;
+  /** páginas leídas: menos que `total` si el PDF pasa de MAX_PAGES */
+  read: number;
+  total: number;
+  /** páginas leídas en las que no había texto (en blanco o escaneadas) */
+  empty: number;
+}
+
+export async function pdfToText(bytes: Uint8Array): Promise<PdfText> {
   if (bytes.byteLength > MAX_PDF_BYTES) throw new Error("El PDF es demasiado grande (más de 15 MB).");
   if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) throw new Error("El archivo no es un PDF.");
   const pdf = await getDocumentProxy(bytes);
@@ -103,7 +112,7 @@ export async function pdfToText(bytes: Uint8Array): Promise<{ text: string; page
       }
       pages.push(pageText(linesOf(items)));
     }
-    return { text: pages.filter(Boolean).join("\n"), pages: pdf.numPages };
+    return { text: pages.filter(Boolean).join("\n"), read: n, total: pdf.numPages, empty: pages.filter((t) => !t).length };
   } finally {
     await pdf.cleanup();
   }

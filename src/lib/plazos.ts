@@ -1,5 +1,5 @@
 /**
- * Cómputo de plazos procesales (CGP arts. 93-95; LOT art. 86 en redacción de la Ley 19.830).
+ * Cómputo de plazos procesales (CGP arts. 93-96; LOT art. 86 en redacción de la Ley 19.830).
  * Todas las fechas se manejan en UTC a medianoche para evitar problemas de huso horario.
  */
 
@@ -15,6 +15,9 @@ export function parseISO(v: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   return m ? fecha(+m[1], +m[2], +m[3]) : null;
 }
+
+/** AAAA-MM-DD y día que existe en el calendario */
+export const esFechaValida = (v: string) => parseISO(v)?.toISOString().slice(0, 10) === v;
 
 function addDias(d: Date, n: number): Date {
   return new Date(d.getTime() + n * DIA);
@@ -72,17 +75,13 @@ export function esHabil(d: Date): boolean {
   return dow !== 0 && dow !== 6 && !esFeriado(d) && !esFeria(d) && !esTurismo(d);
 }
 
-function siguienteHabil(d: Date): Date {
-  let x = d;
-  while (!esHabil(x)) x = addDias(x, 1);
-  return x;
-}
-
 export interface Vencimiento {
   inicio: Date;
   vence: Date;
   prorrogado: boolean;
   regla: string;
+  /** días declarados inhábiles que el cálculo salteó (AAAA-MM-DD) */
+  declarados: string[];
 }
 
 /**
@@ -92,8 +91,23 @@ export interface Vencimiento {
  * - Años: días hábiles e inhábiles (art. 94, último inciso).
  * El plazo empieza el día hábil siguiente a la notificación (art. 93) y, si vence en día inhábil,
  * se prorroga al primer día hábil siguiente (art. 95).
+ * `inhabiles` son los días declarados inhábiles que alcanzan a la sede (art. 96.1). Son inhábiles, no feria:
+ * en los plazos de más de 15 días no suspenden y solo pesan en el comienzo y en el vencimiento.
  */
-export function calcularVencimiento(notif: Date, cantidad: number, unidad: UnidadPlazo): Vencimiento {
+export function calcularVencimiento(notif: Date, cantidad: number, unidad: UnidadPlazo, inhabiles: ReadonlySet<string> = new Set()): Vencimiento {
+  const declarados = new Set<string>();
+  const habil = (d: Date) => {
+    if (!esHabil(d)) return false;
+    const iso = d.toISOString().slice(0, 10);
+    if (!inhabiles.has(iso)) return true;
+    declarados.add(iso);
+    return false;
+  };
+  const siguienteHabil = (d: Date) => {
+    let x = d;
+    while (!habil(x)) x = addDias(x, 1);
+    return x;
+  };
   const inicio = siguienteHabil(addDias(notif, 1));
   let ultimo: Date;
   let regla: string;
@@ -104,7 +118,7 @@ export function calcularVencimiento(notif: Date, cantidad: number, unidad: Unida
     regla = "Años: se cuentan días hábiles e inhábiles (CGP art. 94)";
   } else if (cantidad <= 15) {
     let x = inicio, n = 1;
-    while (n < cantidad) { x = addDias(x, 1); if (esHabil(x)) n++; }
+    while (n < cantidad) { x = addDias(x, 1); if (habil(x)) n++; }
     ultimo = x;
     regla = "Hasta 15 días: sólo días hábiles (CGP art. 94)";
   } else {
@@ -114,5 +128,5 @@ export function calcularVencimiento(notif: Date, cantidad: number, unidad: Unida
     regla = "Más de 15 días: corridos, sin contar ferias judiciales ni Semana de Turismo (CGP art. 94)";
   }
   const vence = siguienteHabil(ultimo);
-  return { inicio, vence, prorrogado: !mismoDia(vence, ultimo), regla };
+  return { inicio, vence, prorrogado: !mismoDia(vence, ultimo), regla, declarados: [...declarados] };
 }

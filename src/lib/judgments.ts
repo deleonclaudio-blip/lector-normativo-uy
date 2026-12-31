@@ -2,10 +2,12 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 import { formatCivilDate } from "@/lib/format";
 import type { DB } from "@/db/client";
 import { documents, judgments, links, notes, sections } from "@/db/schema";
+import { enmascararCedulas } from "@/lib/cedulas";
 import { courtKey, pliegue } from "@/lib/courts";
 import { canonicalCourt } from "@/lib/courtMerge";
 import { citesSql, indexJudgmentCitations, type CiteTarget } from "@/lib/judgmentCitations";
-import { headerDate, judgmentTypeFromText } from "@/lib/judgmentText";
+import { headerDate } from "@/lib/judgmentText";
+import { detectarTipo, judgmentNumberKey, judgmentType, year4, type JudgmentType } from "@/lib/judgmentType";
 
 /** Fecha del encabezado, para guardar junto a la sentencia ("" si el texto no trae fecha). */
 export function headerColumns(text: string): { headerDate: string; headerPlaced: boolean } {
@@ -25,8 +27,10 @@ export interface JudgmentInput {
   cpp?: string;
   sourceUrl?: string;
   text: string;
-  /** "definitiva", "interlocutoria" o vacío; si falta, se toma de la cabecera del texto */
+  /** "definitiva", "interlocutoria" o vacío: el de la BJN o el elegido a mano. Si falta en una sentencia nueva, se detecta */
   judgmentType?: string;
+  /** el tipo lo propuso el formulario desde el texto: se guarda marcado como detectado */
+  judgmentTypeAuto?: boolean;
   summary?: string;
 }
 
@@ -53,6 +57,47 @@ export function validateJudgment(input: JudgmentInput): string | null {
   if (input.cpp && input.cpp !== "2017" && input.cpp !== "1980") return "El código procesal debe ser el de 2017 o el de 1980.";
   if (input.sourceUrl && !/^https?:\/\//.test(input.sourceUrl.trim())) return "El enlace debe empezar con http:// o https://.";
   return null;
+}
+
+// ---------- la misma sentencia escrita de otra forma ----------
+
+/**
+ * La misma sentencia ya guardada: mismo tribunal, número y año, salvo que se sepa que una es definitiva y la otra
+ * interlocutoria. La BJN numera aparte las de «i»: «i299/2013» y «299/2013» de fechas distintas son dos sentencias.
+ */
+function findDuplicate(db: Pick<DB, "select">, j: { court: string; num: string; decidedAt: string; text: string }, except?: string) {
+  const { key, digits, type: marked } = judgmentNumberKey(j.num, j.decidedAt);
+  const court = courtKey(j.court);
+  const type = judgmentType(j.num, j.decidedAt, j.text);
+  const rows = db
+    .select({ id: judgments.documentId, court: judgments.court, num: judgments.judgmentNumber, decidedAt: judgments.decidedAt })
+    .from(judgments)
+    .where(sql`replace(${judgments.judgmentNumber}, '.', '') like ${`%${digits}%`}`) // descarte rápido; decide la clave
+    .all();
+  for (const r of rows) {
+    if (r.id === except || !r.num || !r.decidedAt) continue;
+    const k = judgmentNumberKey(r.num, r.decidedAt);
+    if (k.key !== key || courtKey(r.court) !== court) continue;
+    if (k.type !== marked && r.decidedAt !== j.decidedAt) continue;
+    const text = db.select({ text: sections.text }).from(sections).where(and(eq(sections.documentId, r.id), eq(sections.key, "sentencia"))).get()?.text;
+    const other = judgmentType(r.num, r.decidedAt, text ?? "");
+    if (type && other && type !== other) continue;
+    return { id: r.id, court: r.court, label: key.replace("|", "/"), hint: !(type && other) && !marked && !k.type };
+  }
+  return null;
+}
+
+/** Manda el tipo que viene (BJN o elegido a mano). Si no viene, se detecta; al editar, el ya guardado no cambia solo. */
+function tipoColumns(db: DB, input: JudgmentInput, num: string): { judgmentType: JudgmentType | null; judgmentTypeAuto: boolean | null } {
+  const given = input.judgmentType === "definitiva" || input.judgmentType === "interlocutoria" ? input.judgmentType : null;
+  if (input.documentId && !input.judgmentTypeAuto) {
+    const old = db.select({ judgmentType: judgments.judgmentType, judgmentTypeAuto: judgments.judgmentTypeAuto }).from(judgments).where(eq(judgments.documentId, input.documentId)).get();
+    if (old && old.judgmentType === given) return old;
+    return { judgmentType: given, judgmentTypeAuto: false };
+  }
+  if (given && !input.judgmentTypeAuto) return { judgmentType: given, judgmentTypeAuto: false };
+  const found = detectarTipo(num, input.decidedAt, input.text);
+  return { judgmentType: found, judgmentTypeAuto: found !== null };
 }
 
 /** Crea o edita una sentencia. Devuelve el id del documento. */
@@ -85,34 +130,40 @@ export function saveJudgment(db: DB, input: JudgmentInput, now = new Date()): st
     iue: clean(input.iue),
     judges: clean(input.judges),
     cpp: input.cpp === "2017" || input.cpp === "1980" ? (input.cpp as "2017" | "1980") : null,
-    judgmentType:
-      input.judgmentType === "definitiva" || input.judgmentType === "interlocutoria"
-        ? (input.judgmentType as "definitiva" | "interlocutoria")
-        : judgmentTypeFromText(input.text),
-    summary: input.summary?.trim() ? judgmentParagraphs(input.summary) : null,
+    ...tipoColumns(db, input, num),
+    summary: input.summary?.trim() ? enmascararCedulas(judgmentParagraphs(input.summary)).texto : null,
     ...headerColumns(input.text),
   };
-  const text = judgmentParagraphs(input.text);
+  const text = enmascararCedulas(judgmentParagraphs(input.text)).texto; // única puerta de entrada: carga manual e importación
 
   const savedId = db.transaction((tx) => {
+    const rejectDuplicate = (except?: string) => {
+      const dup = findDuplicate(tx, { court, num, decidedAt: input.decidedAt, text }, except);
+      if (!dup) return;
+      if (except) {
+        // si ya coincidían antes de esta edición, se puede seguir corrigiendo el resto de la ficha
+        const old = tx
+          .select({ court: judgments.court, num: judgments.judgmentNumber, decidedAt: judgments.decidedAt, text: sections.text })
+          .from(judgments)
+          .innerJoin(sections, and(eq(sections.documentId, judgments.documentId), eq(sections.key, "sentencia")))
+          .where(eq(judgments.documentId, except))
+          .get();
+        if (old?.num && old.decidedAt && findDuplicate(tx, { court: old.court, num: old.num, decidedAt: old.decidedAt, text: old.text ?? "" }, except)?.id === dup.id) return;
+      }
+      const hint = !dup.hint ? "" : " Si una es definitiva y la otra interlocutoria, poné una «i» delante del número de la interlocutoria (i87/2023) y guardá de nuevo.";
+      throw new Error(`${except ? "Ya hay otra ficha de" : "Ya cargaste"} la sentencia N° ${dup.label} de ${dup.court}.${hint}`);
+    };
     if (input.documentId) {
       const exists = tx.select({ id: documents.id }).from(documents).where(and(eq(documents.id, input.documentId), eq(documents.kind, "sentencia"))).get();
       if (!exists) throw new Error("La sentencia ya no existe.");
+      rejectDuplicate(input.documentId);
       tx.update(documents).set(docValues).where(eq(documents.id, input.documentId)).run();
       tx.update(judgments).set(judgmentValues).where(eq(judgments.documentId, input.documentId)).run();
       tx.update(sections).set({ text }).where(and(eq(sections.documentId, input.documentId), eq(sections.key, "sentencia"))).run();
       return input.documentId;
     }
     // la misma sentencia puede venir con la sede larga (BJN) o abreviada (enlace o carga a mano): se compara por su clave
-    const key = courtKey(court);
-    const dup = tx
-      .select({ court: judgments.court })
-      .from(judgments)
-      .innerJoin(documents, eq(judgments.documentId, documents.id))
-      .where(and(eq(judgments.judgmentNumber, num), eq(documents.year, year)))
-      .all()
-      .find((r) => courtKey(r.court) === key);
-    if (dup) throw new Error(`Ya cargaste la sentencia N° ${num}/${year} de ${dup.court}.`);
+    rejectDuplicate();
     const { id } = tx.insert(documents).values(docValues).returning({ id: documents.id }).get();
     tx.insert(judgments).values({ documentId: id, ...judgmentValues }).run();
     tx.insert(sections)
@@ -205,7 +256,6 @@ export interface JudgmentQuery {
 
 const NOISE = new Set(["sentencia", "sentencias", "sent", "n", "no", "nro", "num", "numero", "iue", "ficha", "expediente", "exp", "de", "del", "la", "el", "en", "y", "lo", "justicia"]);
 const COURT_ABBR = new Set(["scj", "tap", "tac", "tat", "taf", "tca", "jlp", "jlco"]);
-const year4 = (y: string) => (y.length === 2 ? (Number(y) > 50 ? `19${y}` : `20${y}`) : y);
 
 export function parseJudgmentQuery(input: string): JudgmentQuery {
   const q: JudgmentQuery = { numbers: [], bare: [], iues: [], iueParts: [], courts: [], words: [] };
@@ -306,6 +356,7 @@ export function searchJudgments(db: DB, f: JudgmentFilter) {
       court: judgments.court,
       judgmentNumber: judgments.judgmentNumber,
       judgmentType: judgments.judgmentType,
+      judgmentTypeAuto: judgments.judgmentTypeAuto,
       decidedAt: judgments.decidedAt,
       matter: judgments.matter,
       iue: judgments.iue,

@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_DAYS, authMode, checkPassword, createSessionToken, safeNext } from "@/lib/auth";
-import { loginBlocked, recordLoginFailure } from "@/lib/rateLimit";
+import { delayLoginFailure, loginBlocked, recordLoginFailure } from "@/lib/rateLimit";
 
 export interface LoginState {
   error?: string;
@@ -16,7 +16,8 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (blocked) return { error: blocked };
   const password = form.get("password");
   if (typeof password !== "string" || !checkPassword(password)) {
-    recordLoginFailure(client);
+    recordLoginFailure(client); // antes de la demora: los intentos simultáneos también cuentan
+    await delayLoginFailure();
     return { error: "Contraseña incorrecta." };
   }
   (await cookies()).set(SESSION_COOKIE, createSessionToken(), {

@@ -1,0 +1,21 @@
+CREATE TABLE `nonworking_days` (
+	`id` text PRIMARY KEY NOT NULL,
+	`dates` text NOT NULL,
+	`scope` text NOT NULL,
+	`city` text,
+	`offices` text,
+	`issuer` text NOT NULL,
+	`resolution` text,
+	`resolved_at` text,
+	`source_url` text,
+	`attachment_url` text,
+	`published_at` text,
+	`status` text DEFAULT 'pendiente' NOT NULL,
+	`note` text,
+	`confirmed_at` integer,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	CONSTRAINT "nonworking_days_scope" CHECK("nonworking_days"."scope" in ('pais','ciudad','sedes','a_confirmar')),
+	CONSTRAINT "nonworking_days_status" CHECK("nonworking_days"."status" in ('pendiente','confirmado','descartado')),
+	CONSTRAINT "nonworking_days_confirmed_scope" CHECK("nonworking_days"."status" <> 'confirmado' or "nonworking_days"."scope" <> 'a_confirmar')
+);

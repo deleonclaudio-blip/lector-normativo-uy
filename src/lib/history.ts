@@ -61,10 +61,11 @@ function nextInstances(db: DB, documentIds: string[]): Array<{ from: string; to:
 
 /** Instancia por el nombre de la sede. Es orientativo: si no se reconoce, no se dice nada. */
 export function instanceOf(court: string): string | null {
-  const c = court.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  // «Tribunal Apelaciones Penal 1º Tº» y «Jdo.Ldo.» son las formas de la BJN
+  const c = court.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s.]+/g, " ").trim().toUpperCase();
   if (/^SCJ\b|SUPREMA CORTE/.test(c)) return "Suprema Corte";
-  if (/^TAP\b|^TAF\b|^TAC\b|^TAT\b|TRIBUNAL DE APELACIONES/.test(c)) return "Segunda instancia";
-  if (/^J[A-Z]{1,4}\b|JUZGADO/.test(c)) return "Primera instancia";
+  if (/^TAP\b|^TAF\b|^TAC\b|^TAT\b|TRIBUNAL (DE )?APELACIONES/.test(c)) return "Segunda instancia";
+  if (/^J[A-Z]{1,4}\b|JUZGADO|\bJDO LDO\b/.test(c)) return "Primera instancia";
   return null;
 }
 

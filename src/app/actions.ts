@@ -15,6 +15,10 @@ import { getDb } from "@/db/client";
 import { requireSession } from "@/lib/session";
 import { citeOptions, type CiteOption } from "@/lib/cite";
 import { takeImportSlot } from "@/lib/rateLimit";
+import { saveDeclaracion, setEstado } from "@/lib/declaraciones";
+import { e2eEnabled, pedirDePrueba } from "@/lib/testing";
+import { marcarCambioVisto, revisarPortal, type ResultadoRevision } from "@/lib/revision";
+import { FUENTES } from "@/lib/portal";
 import { deleteNote, isNoteKind, saveNote, toggleFavorite } from "@/lib/annotations";
 import { applyDateFixes, findDateMismatches, undoDateFixes } from "@/lib/dateFixes";
 import { startBjnBackfill } from "@/lib/bjnBackfill";
@@ -254,6 +258,7 @@ export async function saveJudgmentAction(_prev: ActionState, form: FormData): Pr
       judges: str(form, "judges"),
       cpp: str(form, "cpp"),
       judgmentType: str(form, "judgmentType"),
+      judgmentTypeAuto: str(form, "judgmentTypeAuto") === "1",
       summary: str(form, "summary"),
       sourceUrl: str(form, "sourceUrl"),
       text: str(form, "text"),
@@ -355,6 +360,81 @@ export async function deleteJudgmentAction(_prev: ActionState, form: FormData): 
   }
   revalidatePath("/sentencias");
   redirect("/sentencias");
+}
+
+const INHABILES = "/calcular/plazos/inhabiles";
+
+/** Guarda una declaración de días inhábiles; la confirma solo con el botón «Confirmar» y la casilla de revisión. */
+export async function saveDeclaracionAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireSession();
+  const confirmar = str(form, "intent") === "confirmar";
+  if (confirmar && !str(form, "revisado")) return { ok: false, error: "Para confirmar, marcá que leíste la resolución." };
+  let id: string;
+  try {
+    id = saveDeclaracion(
+      getDb(),
+      {
+        id: str(form, "id") || undefined,
+        fechas: str(form, "fechas"),
+        alcance: str(form, "alcance"),
+        localidad: str(form, "localidad"),
+        sedes: str(form, "sedes"),
+        organo: str(form, "organo"),
+        resolucion: str(form, "resolucion"),
+        fechaResolucion: str(form, "fechaResolucion"),
+        enlace: str(form, "enlace"),
+        adjunto: str(form, "adjunto"),
+        publicado: str(form, "publicado"),
+        nota: str(form, "nota"),
+        leida: str(form, "revisado") !== "",
+      },
+      confirmar,
+    );
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar la declaración." };
+  }
+  revalidatePath("/calcular/plazos", "layout");
+  redirect(`${INHABILES}#d-${id}`);
+}
+
+export async function setEstadoDeclaracionAction(form: FormData): Promise<void> {
+  await requireSession();
+  const estado = str(form, "estado");
+  if (estado !== "pendiente" && estado !== "descartado") return; // confirmar exige el formulario completo
+  setEstado(getDb(), str(form, "id"), estado);
+  revalidatePath("/calcular/plazos", "layout");
+}
+
+export interface RevisionState {
+  mensaje?: string;
+}
+
+const ESPERA_REVISION = 25_000;
+
+const resumenRevision = ({ fuente, estado, error, leidas, creadas, cambiadas }: ResultadoRevision): string => {
+  const { nombre } = FUENTES[fuente];
+  if (estado === "en_curso") return `${nombre}: ya hay otra revisión en curso.`;
+  if (estado === "fallo") return `${nombre}: no se pudo revisar (${error}).`;
+  return `${nombre}: ${leidas} leídas, ${creadas.length} pendientes nuevas, ${cambiadas.length} con cambios${error ? `; ${error}` : ""}.`;
+};
+
+/** «Revisar ahora»: si tarda, sigue sola y la pantalla lo dice. */
+export async function revisarPortalAction(_prev: RevisionState, _form: FormData): Promise<RevisionState> {
+  await requireSession();
+  const revision = revisarPortal(getDb(), e2eEnabled() ? { pedir: pedirDePrueba, pausa: 0 } : {}).catch((err) => {
+    console.error("Revisión del portal:", err);
+    return null;
+  });
+  const r = await Promise.race([revision, new Promise<"sigue">((ok) => setTimeout(ok, ESPERA_REVISION, "sigue"))]);
+  revalidatePath("/calcular/plazos", "layout");
+  if (r === "sigue") return { mensaje: "La revisión sigue en segundo plano. Recargá la página en un minuto." };
+  return { mensaje: r ? r.map(resumenRevision).join("\n") : "No se pudo revisar el portal." };
+}
+
+export async function marcarCambioVistoAction(form: FormData): Promise<void> {
+  await requireSession();
+  marcarCambioVisto(getDb(), str(form, "url"));
+  revalidatePath("/calcular/plazos", "layout");
 }
 
 // ---------- corrección de fechas de sentencias ----------

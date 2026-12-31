@@ -83,7 +83,7 @@ const CALCS: Array<{ href: string; label: string; sub: string }> = [
   { href: "/calcular/bps-autonomo",      label: "BPS unipersonal",        sub: "tabla oficial BPS" },
   { href: "/calcular/irae",              label: "IRAE",                   sub: "25% / mínimo patrimonio" },
   { href: "/calcular/prescripcion",      label: "Prescripción",           sub: "civil · laboral · penal" },
-  { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/3 · 1/2 · 2/3" },
+  { href: "/calcular/computo-pena",      label: "Cómputo de pena",        sub: "1/2 · 2/3 · fin" },
   { href: "/calcular/pension-alimenticia",label: "Pensión alim.",         sub: "CNA arts. 48-59" },
   { href: "/calcular/gananciales",       label: "Gananciales",            sub: "sociedad conyugal" },
   { href: "/calcular/actualizacion-dl14500", label: "Actual. D.L. 14.500", sub: "IPC · obligaciones" },

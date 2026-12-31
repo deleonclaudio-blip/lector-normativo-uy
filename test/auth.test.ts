@@ -41,6 +41,20 @@ describe("acceso con contraseña", () => {
     for (const bad of ["https://otro.com", "//otro.com", "/\\otro.com", "/\t/otro.com", "/\n/otro.com", "/\r//otro.com", "/login", 3, undefined]) expect(safeNext(bad)).toBe("/");
   });
 
+  it("una ruta que al normalizarse apunta a otro sitio vuelve al inicio", () => {
+    for (const bad of ["/.//evil.example/x", "/x/..//evil.example", "/%2e//evil.example", "/./%2E//evil.example", "//evil.example", "/\\evil.example", "/.\\/evil.example", "https://evil.example", ""]) {
+      expect(safeNext(bad), JSON.stringify(bad)).toBe("/");
+    }
+    // la barra codificada no separa el sitio: sigue siendo una ruta propia
+    expect(new URL(safeNext("/%2F/evil.example"), "https://cadef.uy").origin).toBe("https://cadef.uy");
+  });
+
+  it("las rutas propias con parámetros siguen funcionando", () => {
+    for (const ok of ["/", "/buscar?q=pena&vista=normas", "/buscar?q=art%C3%ADculo%202&desde=2030", "/doc/1?x=//a#art-3", "/buscar?q=https://otro.com", "/calcular/irpf-inmueble"]) {
+      expect(safeNext(ok)).toBe(ok);
+    }
+  });
+
   it("10 intentos fallidos por cliente en 15 minutos; después hay que esperar", () => {
     resetLoginLimits();
     const now = 1_000_000;

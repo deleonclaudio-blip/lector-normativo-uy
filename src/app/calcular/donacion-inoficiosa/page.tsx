@@ -1,43 +1,19 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { fmt, fmtN, pos } from "@/lib/calc";
+import { fmt, fmtN } from "@/lib/calc";
+import { calcularDonacion } from "@/lib/donacion";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
 
-// Código Civil art. 887: porción legitimaria 1/2, 2/3 o 3/4 según haya 1, 2 o 3+ hijos;
-// sin descendientes, la mitad para los ascendientes. El cónyuge no es legitimario (art. 885).
-function libreDisposicion(hijos: number, ascendientes: boolean): [number, string] {
-  if (hijos === 1) return [1 / 2, "1/2 (un hijo, art. 887)"];
-  if (hijos === 2) return [1 / 3, "1/3 (dos hijos, art. 887)"];
-  if (hijos >= 3) return [1 / 4, "1/4 (tres o más hijos, art. 887)"];
-  if (ascendientes) return [1 / 2, "1/2 (ascendientes, art. 887)"];
-  return [1, "Total (sin legitimarios)"];
-}
-
 export default function DonacionInoficiosaPage() {
   const [patrimonio, setPatrimonio] = useState("");
   const [donacion, setDonacion] = useState("");
-  const [hijos, setHijos] = useState("0");
+  const [hijos, setHijos] = useState("");
   const [ascendientes, setAscendientes] = useState(false);
 
-  const r = useMemo(() => {
-    const p = pos(patrimonio);
-    const d = pos(donacion);
-    const h = parseInt(hijos) || 0;
-    if (!p || p <= 0 || !d || d <= 0) return null;
-
-    const [frac, nota] = libreDisposicion(h, ascendientes);
-    // Art. 889: al líquido hereditario se suma imaginariamente el valor de las donaciones
-    const acervo = p + d;
-    const disponible = acervo * frac;
-    const legitima = acervo - disponible;
-    const inoficiosa = Math.max(0, d - disponible);
-    const pctLD = frac * 100;
-
-    return { acervo, legitima, disponible, inoficiosa, nota, pctLD, frac };
-  }, [patrimonio, donacion, hijos, ascendientes]);
+  const r = useMemo(() => calcularDonacion({ patrimonio, donacion, hijos, ascendientes }), [patrimonio, donacion, hijos, ascendientes]);
 
   return (
     <div className="mx-auto max-w-reading space-y-6">
@@ -53,16 +29,18 @@ export default function DonacionInoficiosaPage() {
         <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--color-cyan)" }}>// datos del donante</p>
         <div>
           <label htmlFor="donacion-inoficiosa-1" className={lbl}>Líquido hereditario, sin la donación ($)</label>
-          <input id="donacion-inoficiosa-1" className={inp} type="number" min="0" placeholder="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
+          <input id="donacion-inoficiosa-1" className={inp} type="number" min="0" value={patrimonio} onChange={e => setPatrimonio(e.target.value)} />
+          <p className="font-mono text-xs text-ink-muted mt-1">Bienes que quedaron a la muerte del donante menos las deudas. Si no quedó nada, poné 0.</p>
         </div>
         <div>
           <label htmlFor="donacion-inoficiosa-2" className={lbl}>Valor de la donación ($)</label>
-          <input id="donacion-inoficiosa-2" className={inp} type="number" min="0" placeholder="0" value={donacion} onChange={e => setDonacion(e.target.value)} />
+          <input id="donacion-inoficiosa-2" className={inp} type="number" min="0" value={donacion} onChange={e => setDonacion(e.target.value)} />
+          <p className="font-mono text-xs text-ink-muted mt-1">El que tenía al donarse, en UR (art. 1108), pasado a pesos de la misma fecha que el líquido.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="donacion-inoficiosa-3" className={lbl}>Número de hijos / descendientes</label>
-            <input id="donacion-inoficiosa-3" className={inp} type="number" min="0" max="20" placeholder="0" value={hijos} onChange={e => setHijos(e.target.value)} />
+            <input id="donacion-inoficiosa-3" className={inp} type="number" min="0" max="20" value={hijos} onChange={e => setHijos(e.target.value)} />
           </div>
           <div className="flex items-end pb-0.5">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -77,7 +55,7 @@ export default function DonacionInoficiosaPage() {
       <div className="rounded border border-line bg-surface p-4 space-y-1">
         <p className="font-mono text-xs uppercase tracking-widest mb-3" style={{ color: "var(--color-cyan)" }}>// resultado</p>
         {!r ? (
-          <p className="font-mono text-xs text-ink-muted">Ingresá patrimonio y donación.</p>
+          <p className="font-mono text-xs text-ink-muted">Completá el líquido hereditario (puede ser 0), la donación y el número de hijos (0 si no hay).</p>
         ) : (
           <>
             <div className="flex justify-between items-baseline py-1.5 border-b border-line">
@@ -116,7 +94,7 @@ export default function DonacionInoficiosaPage() {
       </div>
 
       <p className="nota-calc">
-        Código Civil. Art. 887: porción legitimaria de 1/2, 2/3 o 3/4 según haya uno, dos o tres o más hijos; sin descendientes, la mitad para los ascendientes. El cónyuge no es legitimario (art. 885). Art. 889: la porción se calcula sobre el líquido hereditario más el valor de las donaciones (acervo imaginario, art. 1108 y ss.). Art. 890: antes de reducir donaciones se reducen las disposiciones testamentarias. Supone una sola donación y ningún legado. La inoficiosidad no anula la donación de pleno derecho: requiere acción de reducción.
+        Código Civil. Art. 887: porción legitimaria de 1/2, 2/3 o 3/4 según haya uno, dos o tres o más hijos; sin descendientes, la mitad para los ascendientes. El cónyuge no es legitimario (art. 885). Art. 889: la porción se calcula sobre el líquido hereditario más el valor de las donaciones (acervo imaginario), estimadas en unidades reajustables al tiempo de la donación (art. 1108). Art. 890: antes de reducir donaciones se reducen las disposiciones testamentarias. Supone una sola donación y ningún legado. La inoficiosidad no anula la donación de pleno derecho: requiere acción de reducción de los herederos forzosos, con el cálculo de los bienes al tiempo de la muerte (art. 1639).
       </p>
     </div>
   );

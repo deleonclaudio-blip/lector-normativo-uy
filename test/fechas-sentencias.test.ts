@@ -106,7 +106,7 @@ describe("tipo y resumen de la sentencia", () => {
     expect(judgmentTypeFromText("Para sentencia definitiva, autos contra la\ndefinitiva Nº 12/2024 del Tribunal")).toBe("definitiva");
   });
 
-  it("las ya cargadas toman el tipo del texto en segundo plano, sin pisar el elegido", () => {
+  it("las ya cargadas conservan el tipo que tenían, o ninguno, al completar la fecha en segundo plano", () => {
     const db = openDb(":memory:");
     migrateDb(db);
     const texto = "Sentencia Nº 1\n\nMontevideo, 1 de marzo de 2024.\n\nVISTOS: Para sentencia interlocutoria.";
@@ -117,7 +117,7 @@ describe("tipo y resumen de la sentencia", () => {
     db.$client.exec("update judgments set header_date = null where document_id = '" + b + "'");
     while (backfillHeaderDates(db, 1) > 0);
     const tipo = (id: string) => db.select({ t: judgments.judgmentType }).from(judgments).where(eq(judgments.documentId, id)).get()?.t;
-    expect(tipo(a)).toBe("interlocutoria");
+    expect(tipo(a)).toBeNull();
     expect(tipo(b)).toBe("definitiva");
   });
 
