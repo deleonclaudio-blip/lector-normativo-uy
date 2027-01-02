@@ -112,10 +112,15 @@ export const APORTES: Vigente<TasasAportes>[] = [
   },
 ];
 
-/** Aporte patronal al Fondo de Garantía de Créditos Laborales, en %. El Poder Ejecutivo puede reducirlo o suspenderlo: se revisa por año. */
+/**
+ * Aporte patronal al Fondo de Garantía de Créditos Laborales, en %. Solo empleadores del ámbito del BPS: el art. 6 del
+ * Decreto 77/019, que lo extendía a las demás cajas, fue anulado con efectos generales y absolutos (SENTENCIA_GARANTIA).
+ * Si el Poder Ejecutivo lo reduce o lo suspende (mismo art. 10, inc. 3), ese tramo va como una vigencia más.
+ */
 export const GARANTIA: Vigente<number>[] = [
-  { desde: "2019-01-01", hasta: "2026-12-31", valor: 0.025, norma: "Ley 19.690 art. 10", fuente: "https://www.impo.com.uy/bases/leyes/19690-2018/10" },
+  { desde: "2019-01-01", hasta: SIN_PLAZO, revisado: "2027-01-02", valor: 0.025, norma: "Ley 19.690 art. 10", fuente: "https://www.impo.com.uy/bases/leyes/19690-2018/10" },
 ];
+export const SENTENCIA_GARANTIA = { norma: "sentencia TCA 348/022", fuente: "https://www.impo.com.uy/bases/sentencias-tca-originales/348-2022" };
 
 /** Escalas del IRPF y del IASS y demás tasas del T.O. 2023 (en lib/calc.ts): hasta cuándo están revisadas. */
 export const ESCALAS_REVISADAS_HASTA = "2026-12-31";

@@ -144,12 +144,14 @@ test("F09-H5 salario: usa la BPC y los aportes de la fecha; si faltan, avisa y l
   await expect(main).toContainText("Tasas de aportes fijadas por ley: Leyes 16.713 art. 181"); // no vencen
   await expect(main).toContainText(/última revisión: \d{2}\/\d{2}\/\d{4}/);
   await expect(page.getByLabel("Jubilatorio personal")).toHaveCount(0);
-  await expect(main).toContainText("Falta la tasa del Fondo de Garantía para el 01/01/2099");
+  await expect(page.getByLabel("Fondo de garantía")).toHaveCount(0);
+  await expect(main).toContainText(/Fondo de Garantía de Créditos Laborales, 0,025% patronal: Ley 19\.690 art\. 10, desde el 01\/01\/2019 \(última revisión: \d{2}\/\d{2}\/\d{4}\)/);
+  await expect(main).toContainText("Corresponde a los empleadores del ámbito del BPS, no a los afiliados a la Caja Bancaria o a la Caja Notarial (sentencia TCA 348/022)");
+  await expect(main).toContainText("El Poder Ejecutivo puede reducirlo o suspenderlo");
+  await expect(main).toContainText("puede subir el FRL hasta 0,125%");
   await expect(main).not.toContainText("BPS jubilación (");
   await checkA11y(page, "salario sin valores revisados");
   await bpc.fill("7000");
-  await expect(main).toContainText("Faltan las tasas de aportes: completalas");
-  await page.getByLabel("Fondo de garantía").fill("0.025");
   await expect(main).toContainText("Falta el tope jubilatorio para el 01/01/2099");
   await expect(main).not.toContainText("BPS jubilación (");
   await page.getByLabel("Tope de los aportes jubilatorios ($)").fill("300000");
@@ -305,6 +307,22 @@ test("F09-E2 aportes: los jubilatorios (7,5% y 15%) hasta el tope por defecto; l
   await expect(main).toContainText("19.689 art. 17 (FRL)");
   await expect(main).toContainText("FONASA, FRL y Fondo de Garantía se calculan sobre el total del sueldo");
   await expect(main).not.toContainText("60.000"); // 400.000 × 15% sin tope: el error de antes
+});
+
+test("F09-E2b aportes: en 2027 el Fondo de Garantía sigue en 0,025% sin pedirlo", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 4, 12));
+  await page.goto("/calcular/aportes-patronales");
+  await hydrated(page);
+  const main = page.locator("main");
+  await page.getByLabel("BPC a esa fecha ($)").fill("7000");
+  await page.getByLabel("Tope de los aportes jubilatorios ($)").fill("300000");
+  await page.getByLabel("Tasa del seguro de accidentes, BSE (%)").fill("0");
+  await page.getByLabel("Salario nominal mensual ($)").fill("100000");
+  await page.getByRole("button", { name: /ver detalle/ }).click();
+  await expect(page.getByLabel("Fondo de garantía")).toHaveCount(0);
+  await expect(main).toContainText(/Fondo garantía \(0,025%\)\s*\$\s*25/);
+  await expect(main).toContainText("sentencia TCA 348/022");
+  await expect(main).toContainText(/112\.625/); // 100.000 + 12,625%
 });
 
 test("F09-E3 aportes: en el régimen de transición los jubilatorios van sin tope", async ({ page }) => {

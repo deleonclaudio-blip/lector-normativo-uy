@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Fuente, fechaCorta } from "@/components/Valores";
+import { Fuente, NOTA_FRL, fechaCorta } from "@/components/Valores";
 import { fmt } from "@/lib/calc";
 import { APORTES, valorEn } from "@/lib/valores";
 import { calcLiquidacion, type Antiguedad, type Egreso, type LiquidacionInputs as Inputs } from "@/lib/liquidacion";
@@ -99,7 +99,7 @@ export default function LiquidacionPage() {
             <label htmlFor="liquidacion-6" className={lbl}>Descuentos personales (%)</label>
             <input id="liquidacion-6" className={inp} type="number" min="0" max="100" step="0.1" placeholder={auto} value={s.descuentos} onChange={e => set("descuentos", e.target.value)} />
             <p className="font-mono text-xs text-ink-muted mt-1">Para el salario vacacional, que se calcula sobre el líquido.{t && ` Vacío usa ${auto.replace(".", ",")}%: jubilación, FONASA sin cónyuge ni hijos y FRL a la fecha de egreso, sin IRPF.`}</p>
-            {tasas && <p className="font-mono text-xs text-ink-muted mt-1">Tasas fijadas por ley: <Fuente v={tasas} />.</p>}
+            {tasas && <p className="font-mono text-xs text-ink-muted mt-1">Tasas fijadas por ley: <Fuente v={tasas} />. {NOTA_FRL}</p>}
             {s.egreso && !tasas && !s.descuentos && <p role="status" className="font-mono text-xs text-ink border-l-2 border-accent pl-3 mt-2">No hay tasas de aportes revisadas para el {fechaCorta(s.egreso)}: escribí el porcentaje de descuentos.</p>}
           </div>
         </div>

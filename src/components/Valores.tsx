@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { hoyLocal, pos, tasaFonasaPersonal } from "@/lib/calc";
-import { APORTES, BPC, ESCALAS_REVISADAS_HASTA, GARANTIA, TOPE_JUB, VALORES, fmtValor, mesTexto, uiEn, valorEn, type TasasFonasa, type Vigente } from "@/lib/valores";
+import { APORTES, BPC, ESCALAS_REVISADAS_HASTA, GARANTIA, SENTENCIA_GARANTIA, TOPE_JUB, VALORES, fmtValor, mesTexto, uiEn, valorEn, type TasasFonasa, type Vigente } from "@/lib/valores";
 
 const inp = "w-full rounded border border-line bg-paper px-3 py-2 font-mono text-sm text-ink focus:outline-none focus:border-accent focus:shadow-[0_0_0_1px_rgba(var(--accent-c),0.2)] transition-all";
 const lbl = "block font-mono text-xs uppercase tracking-wide text-ink-muted mb-1";
@@ -104,7 +104,18 @@ const fraccion = <K extends string>(t: Record<K, number>) => Object.fromEntries(
 
 export function CamposAportes({ id, a }: { id: string; a: ReturnType<typeof useAportes> }) {
   if (!a.fecha) return null;
-  const ley = a.v && <p className="font-mono text-xs text-ink-muted">Tasas de aportes fijadas por ley: <Fuente v={a.v} />.{a.g && <> Fondo de Garantía: <Fuente v={a.g} />.</>}</p>;
+  const ley = a.v && (
+    <div className="space-y-2 font-mono text-xs text-ink-muted">
+      <p>Tasas de aportes fijadas por ley: <Fuente v={a.v} />. {NOTA_FRL}</p>
+      {a.g && (
+        <p>
+          Fondo de Garantía de Créditos Laborales, {num(a.g.valor)}% patronal: <Fuente v={a.g} />. Corresponde a los empleadores del ámbito del BPS, no a los afiliados
+          a la Caja Bancaria o a la Caja Notarial (<a href={SENTENCIA_GARANTIA.fuente} target="_blank" rel="noreferrer" className="underline hover:text-accent">{SENTENCIA_GARANTIA.norma}</a>).
+          El Poder Ejecutivo puede reducirlo o suspenderlo.
+        </p>
+      )}
+    </div>
+  );
   if (!a.faltan.length) return ley;
   const ultima = GARANTIA.findLast((x) => x.hasta < a.fecha);
   return (
@@ -171,6 +182,8 @@ export function CampoTope({ id, t }: { id: string; t: ReturnType<typeof useTopeJ
     </div>
   );
 }
+
+export const NOTA_FRL = "El Poder Ejecutivo puede subir el FRL hasta 0,125% (Ley 19.689 art. 17).";
 
 /** Las normas del tope, para la nota al pie. */
 export const NOTA_TOPE =

@@ -150,7 +150,7 @@ Hay valores que cambian con el tiempo. Revisalos antes de usar un resultado:
 | IPC | Reajuste e intereses | `npm run update-ipc` (ver abajo) |
 | BPC | Salario, aportes patronales, desempleo, IASS, IRPF independiente y Valores tributarios | Sola, cada lunes: `src/data/valores.json` |
 | Tasas de aportes fijadas por ley | Salario, aportes patronales y liquidación de egreso | `src/lib/valores.ts`. No vencen: se muestran con su norma y la fecha de la última revisión |
-| Tasa del Fondo de Garantía | Salario y aportes patronales | `src/lib/valores.ts`, por año |
+| Tasa del Fondo de Garantía | Salario y aportes patronales | `src/lib/valores.ts`. La fija la ley y no vence, pero el Poder Ejecutivo puede reducirla o suspenderla: se carga a mano |
 | Tabla del BPS | BPS unipersonal | `src/lib/valores.ts` |
 | Salario mínimo | Valores tributarios | A mano, en `src/data/valores.json` («proximos»); la tarea de los lunes lo pasa a vigente |
 | Tope jubilatorio | Salario, aportes patronales y Valores tributarios | Solo, cada lunes: `src/data/valores.json` |

@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calcLiquidacion } from "@/lib/liquidacion";
-import { APORTES, BPC, GARANTIA, MORA_BPS, moraBpsAnual, SMN, TOPE_JUB, UNIPERSONAL, VALORES, fuenteOficial, serieDe, uiEn, validarValores, valorEn, type Valores, type Vigente } from "@/lib/valores";
+import { APORTES, BPC, GARANTIA, MORA_BPS, moraBpsAnual, SENTENCIA_GARANTIA, SMN, TOPE_JUB, UNIPERSONAL, VALORES, fuenteOficial, serieDe, uiEn, validarValores, valorEn, type Valores, type Vigente } from "@/lib/valores";
 
 const SERIES: Record<string, Vigente<unknown>[]> = { BPC, SMN, APORTES, GARANTIA, UNIPERSONAL, TOPE_JUB, MORA_BPS };
-const CON_PLAZO = Object.entries(SERIES).filter(([n]) => n !== "APORTES"); // las tasas fijadas por ley no vencen
+const CON_PLAZO = Object.entries(SERIES).filter(([n]) => n !== "APORTES" && n !== "GARANTIA"); // las tasas fijadas por ley no vencen
 
 describe("valores con vigencia, en un solo lugar", () => {
   it("31/12/2026: rige el valor revisado", () => {
@@ -28,7 +28,14 @@ describe("valores con vigencia, en un solo lugar", () => {
       expect(v.valor).toEqual({ jubilatorio: 15, frl: 0.1, jubilatorioPatronal: 7.5, fonasaPatronal: 5, frlPatronal: 0.1, fonasa: { hasta25Bpc: { sinConyuge: 3, conConyuge: 5 }, mas25Bpc: { solo: 4.5, hijos: 6, conyuge: 6.5, conyugeHijos: 8 } } });
       expect(v.revisado).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(v.norma).toMatch(/16\.713 art\. 181.*18\.083 art\. 87.*18\.211 arts\. 61 y 66.*19\.689 art\. 17/);
+      expect(valorEn(GARANTIA, f)).toMatchObject({ valor: 0.025, norma: "Ley 19.690 art. 10", revisado: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     }
+  });
+  it("ninguna pantalla cita el art. 6 del Decreto 77/019, anulado por la sentencia TCA 348/022", () => {
+    const con = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx$/.test(f) && /77\/0?19\b/.test(readFileSync(join("src", f), "utf8")));
+    expect(con).toEqual([]);
+    expect(SENTENCIA_GARANTIA.norma).toBe("sentencia TCA 348/022");
+    expect(fuenteOficial(SENTENCIA_GARANTIA.fuente)).toBe(true);
   });
   it("antes de la primera vigencia y sin fecha, tampoco", () => {
     for (const s of Object.values(SERIES)) {
